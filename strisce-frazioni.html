@@ -1,0 +1,2056 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Le strisce delle frazioni</title>
+<style>
+  :root {
+    --ink: #2d3142;
+    --muted: #6b7088;
+    --line: #e6e2dc;
+    --soft: #f1eee7;
+    --soft-dark: #e0dacd;
+    --red: #b8352c;
+    --radius: 18px;
+    --shadow: 0 6px 24px rgba(45, 49, 66, 0.10);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: 'Nunito', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+    color: var(--ink);
+    background: #ffffff;
+    display: flex; flex-direction: column;
+    height: 100vh; height: 100dvh;
+    padding: 8px 16px 12px;
+    gap: 10px;
+    overflow: hidden;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* ---------- intestazione ---------- */
+  header {
+    flex: none;
+    display: grid; grid-template-columns: 1fr auto 1fr;
+    align-items: center; gap: 12px;
+  }
+  .titolo h1 { font-size: 1.5rem; font-weight: 900; line-height: 1.1; }
+  .titolo p { font-size: 0.85rem; font-weight: 700; color: var(--muted); }
+  a.logo { display: flex; flex-direction: column; align-items: center; gap: 3px; text-decoration: none; }
+  a.logo img { width: 60px; height: 60px; border-radius: 50%; object-fit: cover; display: block; background: #fff; box-shadow: var(--shadow); }
+  a.logo span { font-size: 14px; color: #8a8a8a; white-space: nowrap; }
+  .destra { justify-self: end; display: flex; align-items: center; gap: 8px; }
+  .btn.liv { gap: 0; font-size: .95rem; min-height: 46px; background: #fff; border: 2px solid var(--line); box-shadow: 0 3px 0 var(--line); }
+  .btn.liv span { color: var(--muted); font-weight: 700; }
+  .btn.icona { width: 46px; min-height: 46px; padding: 0; background: transparent; box-shadow: none; color: var(--muted); }
+  .btn.icona:hover { background: var(--soft); }
+  .btn.icona svg { width: 22px; height: 22px; }
+  nav.modi { flex: none; align-self: center; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; background: var(--soft); padding: 4px; border-radius: 14px; }
+  .modi button {
+    font-family: inherit; font-weight: 800; font-size: .98rem;
+    border: none; border-radius: 10px; padding: 8px 12px; min-height: 46px;
+    background: transparent; color: var(--muted); cursor: pointer; white-space: nowrap;
+  }
+  .modi button b { font-weight: 900; margin-right: 4px; }
+  .modi button.on { background: #fff; color: var(--ink); box-shadow: 0 2px 8px rgba(45,49,66,.12); }
+
+  /* ---------- layout principale ---------- */
+  main {
+    flex: 1; min-height: 0;
+    display: grid; grid-template-columns: minmax(0, 1fr) 300px;
+    gap: 14px;
+  }
+  .card { background: #fff; border-radius: var(--radius); box-shadow: var(--shadow); border: 1px solid #f0ede7; }
+
+  #stage { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; }
+  #consegna {
+    flex: none; padding: 12px 18px 4px;
+    font-size: 1.12rem; font-weight: 800; line-height: 1.35;
+  }
+  #msg { flex: none; padding: 0 18px; min-height: 1.4em; font-size: 1rem; font-weight: 700; color: var(--muted); line-height: 1.35; }
+  #msg.forte { color: var(--ink); }
+  #scena { flex: 1; min-height: 0; position: relative; }
+  #scena svg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: block; touch-action: none; user-select: none; -webkit-user-select: none; }
+  #svg text { font-family: 'Nunito', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif; pointer-events: none; }
+  .strip, [data-disp], [data-knob], [data-tacca] { cursor: pointer; }
+  .alzata { filter: drop-shadow(0 6px 8px rgba(45,49,66,.28)); }
+
+  #comandi {
+    flex: none;
+    border-top: 2px dashed #eee8dc;
+    padding: 10px 14px;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px;
+  }
+  .grp { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: center; }
+  .sep { width: 1px; height: 34px; background: var(--line); margin: 0 4px; }
+
+  .btn {
+    font-family: inherit; font-weight: 800; font-size: 1.02rem;
+    border: none; border-radius: 12px; padding: 10px 16px; min-height: 48px;
+    cursor: pointer; color: var(--ink); background: var(--soft);
+    box-shadow: 0 3px 0 var(--soft-dark);
+    transition: transform .08s, background .15s;
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    touch-action: manipulation;
+  }
+  .btn:hover { background: #e6e1d6; }
+  .btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--soft-dark); }
+  .btn.dark { background: var(--ink); color: #fff; box-shadow: 0 3px 0 #171a24; }
+  .btn.dark:hover { background: #3c4157; }
+  .btn:disabled { opacity: .4; cursor: default; }
+  .btn.freccia { width: 56px; padding: 0; }
+  .btn.freccia svg { width: 22px; height: 22px; }
+  .btn.tessera { min-width: 58px; padding: 6px 10px; font-size: 1.35rem; background: #fff; border: 2px solid var(--line); box-shadow: 0 3px 0 var(--line); }
+  .btn.tessera:hover { background: #f7f5f0; }
+  .btn.tessera.on { border-color: var(--ink); background: #f7f5f0; }
+
+  /* simbolo dell'intero */
+  .cup { display: inline-block; width: .56em; height: .62em; border: .11em solid currentColor; border-top: 0; vertical-align: -0.02em; margin-left: .06em; }
+  .riga { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; width: 100%; }
+  .picker { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; padding: 2px 6px; border: 2px solid var(--line); border-radius: 12px; background: #fffdf8; }
+  .picker .pr { display: flex; align-items: center; gap: 4px; }
+  .picker .pv { min-width: 34px; text-align: center; font-size: 1.35rem; font-weight: 900; }
+  .picker .pb { width: 90%; height: 3px; background: var(--ink); border-radius: 2px; }
+  .btn.mini { width: 40px; min-height: 36px; padding: 0; font-size: 1.3rem; }
+  .elenco { display: flex; flex-direction: column; gap: 6px; font-size: 1.25rem; }
+  .elenco div { padding: 4px 8px; border-radius: 10px; background: #f7f5f0; }
+  .scelta.col { flex-direction: column; }
+  .scelta.col button { min-height: 42px; text-align: left; padding: 0 12px; }
+  .btn.wide { width: 100%; }
+
+  /* schermata iniziale */
+  #inizio { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 10px; }
+  #inizio h2 { font-size: 1.6rem; font-weight: 900; text-align: center; }
+  #inizio .carte { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; max-width: 1100px; }
+  #inizio .carta { width: 300px; min-height: 150px; text-align: left; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 8px; padding: 18px 20px; background: #fff; border: 2px solid var(--line); box-shadow: var(--shadow); border-radius: var(--radius); }
+  #inizio .carta:hover { border-color: var(--ink); background: #fff; }
+  #inizio .carta b { font-size: 1.25rem; font-weight: 900; }
+  #inizio .carta span { font-size: .95rem; font-weight: 700; color: var(--muted); line-height: 1.35; }
+
+  /* impostazioni */
+  .modale { position: fixed; inset: 0; background: rgba(45,49,66,.35); display: flex; align-items: center; justify-content: center; padding: 12px; z-index: 10; }
+  .dialogo { width: min(560px, 100%); max-height: 100%; overflow-y: auto; padding: 18px 20px; display: flex; flex-direction: column; gap: 14px; }
+  .dialogo h2 { font-size: 1.2rem; font-weight: 900; }
+  .dialogo h3 { font-size: .82rem; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); font-weight: 800; margin-bottom: 6px; }
+  .chips { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+  .chip { font-family: inherit; min-height: 56px; border-radius: 12px; border: 2px solid var(--line); background: #fff; color: var(--muted); font-size: 1.3rem; cursor: pointer; }
+  .chip[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: #fff; }
+  .chip[aria-pressed="true"] .q { color: #fff; }
+  .chip:disabled { cursor: default; opacity: .55; }
+
+  /* frazioni impilate */
+  .fr { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; line-height: 1; font-size: .78em; font-weight: 900; margin: 0 1px; }
+  .fr > span { display: block; padding: 0 2px; }
+  .fr > span + span { border-top: 2px solid currentColor; padding-top: 1px; }
+  .q { white-space: nowrap; font-weight: 900; color: var(--ink); }
+
+  .scrittura {
+    min-height: 56px; min-width: 260px; flex: 1 1 260px; max-width: 520px;
+    border: 2px dashed var(--line); border-radius: 12px; background: #fffdf8;
+    display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; padding: 4px 12px;
+    font-size: 1.55rem; font-weight: 900;
+  }
+  .scrittura .vuota { font-size: 1rem; font-weight: 700; color: var(--muted); }
+
+  /* ---------- pannello ---------- */
+  aside { min-height: 0; overflow-y: auto; padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 12px; }
+  aside h2 { font-size: 0.82rem; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); font-weight: 800; margin-bottom: 8px; }
+  .nota { font-size: .9rem; font-weight: 700; color: var(--muted); line-height: 1.35; }
+  .domande { list-style: none; display: flex; flex-direction: column; gap: 7px; }
+  .domande li { font-size: .92rem; font-weight: 700; line-height: 1.32; padding-left: 14px; position: relative; }
+  .domande li::before { content: ""; position: absolute; left: 0; top: .5em; width: 6px; height: 6px; border-radius: 50%; background: var(--ink); }
+  .box { border: 2px dashed var(--line); border-radius: 14px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+  .scelta { display: flex; gap: 6px; background: var(--soft); padding: 4px; border-radius: 12px; }
+  .scelta button { flex: 1; font-family: inherit; font-weight: 800; font-size: 1rem; border: none; border-radius: 9px; min-height: 44px; background: transparent; color: var(--muted); cursor: pointer; padding: 0 6px; }
+  .scelta button.on { background: #fff; color: var(--ink); box-shadow: 0 2px 6px rgba(45,49,66,.12); }
+  .scelta button.on .q { color: var(--ink); }
+  .scelta button .q { color: inherit; }
+  .switch {
+    display: flex; align-items: center; gap: 10px; width: 100%;
+    font-family: inherit; font-weight: 800; font-size: .98rem; color: var(--ink); text-align: left;
+    background: #fff; border: 2px solid var(--line); border-radius: 12px;
+    padding: 8px 10px; min-height: 48px; cursor: pointer; touch-action: manipulation;
+  }
+  .switch .tr { flex: none; width: 46px; height: 28px; border-radius: 14px; background: var(--soft-dark); position: relative; transition: background .15s; }
+  .switch .tr::after { content: ""; position: absolute; top: 4px; left: 4px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.2); transition: left .15s; }
+  .switch[aria-pressed="true"] { border-color: var(--ink); }
+  .switch[aria-pressed="true"] .tr { background: var(--ink); }
+  .switch[aria-pressed="true"] .tr::after { left: 22px; }
+  .hidden { display: none !important; }
+
+  /* ---------- schermi medi: modalità sotto al logo ---------- */
+  @media (max-width: 1100px) {
+    .titolo h1 { font-size: 1.15rem; }
+    .titolo p { display: none; }
+  }
+  @media (max-width: 760px) {
+    .titolo { visibility: hidden; }
+    .btn.liv .lungo { display: none; }
+    .destra { flex-direction: column; align-items: flex-end; gap: 2px; }
+    .btn.icona { width: 40px; min-height: 36px; }
+    #inizio .carta { width: 100%; min-height: 0; padding: 12px 14px; }
+    #inizio h2 { font-size: 1.2rem; }
+    .chips { grid-template-columns: repeat(4, 1fr); }
+  }
+  /* ---------- schermi stretti / verticali ---------- */
+  @media (max-width: 900px), (max-aspect-ratio: 1/1) {
+    body { padding: 6px 8px 8px; gap: 5px; }
+    nav.modi { gap: 2px; }
+    .btn.liv { min-height: 40px; font-size: .85rem; padding: 6px 10px; }
+    .picker .pv { font-size: 1.1rem; min-width: 28px; }
+    .btn.mini { width: 36px; min-height: 32px; }
+    .modi button { font-size: .86rem; padding: 6px 8px; min-height: 40px; }
+    .modi .lungo, #comandi .lungo { display: none; }
+    main { display: flex; flex-direction: column; gap: 6px; }
+    #stage { flex: 1; min-height: 0; }
+    aside { flex: none; max-height: 24vh; padding: 8px 12px; gap: 8px; }
+    aside .come { display: none; }
+    #consegna { font-size: .95rem; padding: 8px 12px 2px; }
+    #msg { font-size: .88rem; padding: 0 12px; }
+    #comandi { padding: 6px 8px; gap: 5px; }
+    #comandi .grp { gap: 4px; }
+    .sep { display: none; }
+    .btn { min-height: 44px; font-size: .92rem; padding: 8px 11px; }
+    .btn.freccia { width: 46px; }
+    .btn.tessera { min-width: 46px; font-size: 1.15rem; padding: 4px 6px; }
+    .scrittura { min-height: 48px; font-size: 1.3rem; min-width: 0; flex: 1 1 140px; }
+    .switch { min-height: 42px; font-size: .9rem; }
+    .scelta button { min-height: 40px; font-size: .92rem; }
+  }
+  @media (max-height: 760px) and (min-aspect-ratio: 1/1) {
+    aside { gap: 8px; padding: 10px 14px 12px; }
+    .domande { gap: 4px; }
+    .domande li { font-size: .86rem; }
+    #consegna { font-size: 1rem; padding: 8px 16px 2px; }
+    #comandi { padding: 6px 10px; }
+    .btn { min-height: 44px; }
+  }
+  @media (max-height: 520px) and (min-aspect-ratio: 1/1) {
+    body { padding: 4px 8px 6px; gap: 4px; }
+    a.logo img { width: 60px; height: 60px; }
+    a.logo span { font-size: 12px; }
+    main { display: grid; grid-template-columns: minmax(0, 1fr) 180px; gap: 6px; }
+    body { position: relative; }
+    .titolo { visibility: hidden; }
+    nav.modi { position: absolute; top: 12px; left: 8px; }
+    body.quarta #stage { display: grid; grid-template-columns: minmax(0, 1fr) minmax(200px, 42%); grid-template-rows: auto auto minmax(0, 1fr); }
+    body.quarta #consegna { grid-column: 1; grid-row: 1; }
+    body.quarta #msg { grid-column: 1; grid-row: 2; }
+    body.quarta #scena { grid-column: 1; grid-row: 3; }
+    body.quarta #comandi { grid-column: 2; grid-row: 1 / span 3; border-top: 0; border-left: 2px dashed #eee8dc; overflow-y: auto; align-content: flex-start; }
+    aside { max-height: none; padding: 8px 10px; }
+    aside .come { display: none; }
+    #consegna { font-size: .85rem; padding: 6px 10px 0; }
+    #msg { font-size: .8rem; padding: 0 10px; }
+    #comandi { padding: 4px 6px; gap: 4px; }
+    .btn { min-height: 38px; font-size: .85rem; padding: 6px 9px; }
+    .btn.tessera { min-width: 40px; font-size: 1rem; padding: 2px 5px; }
+    .scrittura { min-height: 40px; font-size: 1.1rem; min-width: 160px; }
+    .switch { min-height: 38px; font-size: .85rem; }
+    .scelta button { min-height: 36px; font-size: .85rem; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="titolo">
+    <h1>Le strisce delle frazioni</h1>
+    <p>Frazioni di lunghezze</p>
+  </div>
+  <a class="logo" href="https://matematichenonsinasce.com/" target="_blank" rel="noopener">
+    <img src="https://raw.githubusercontent.com/rdiianni-alt/matematichenonsinasce/main/logo.png" alt="Matematiche non si nasce">
+    <span>Matematiche non si nasce</span>
+  </a>
+  <div class="destra">
+    <button type="button" class="btn liv hidden" id="livBtn">Livello<span class="lungo" id="livNome"></span></button>
+    <button type="button" class="btn icona" id="impBtn" aria-label="Impostazioni per l'insegnante" title="Impostazioni per l'insegnante">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
+    </button>
+  </div>
+</header>
+
+<nav class="modi hidden" id="modi" aria-label="Modalità"></nav>
+
+<section id="inizio">
+  <h2>Scegli il livello</h2>
+  <div class="carte">
+    <button type="button" class="btn carta" data-liv="terza"><b>Classe terza</b><span>Le strisce e le unità frazionarie: fare ordine, ricostruire l'intero, cambiare modulo, la linea dei numeri.</span></button>
+    <button type="button" class="btn carta" data-liv="fino"><b>Classe quarta – fino all'intero</b><span>La retta delle frazioni da 0 a 1: comporre frazioni, frazioni equivalenti, la tacca misteriosa, somme e sottrazioni.</span></button>
+    <button type="button" class="btn carta" data-liv="oltre"><b>Classe quarta – oltre l'intero</b><span>La retta delle frazioni da 0 a 3: andare oltre l'1, gli interi nascosti, somme con gli interi nascosti.</span></button>
+  </div>
+</section>
+
+<div id="impost" class="modale hidden" role="dialog" aria-modal="true" aria-label="Impostazioni per l'insegnante">
+  <div class="card dialogo" id="impostCorpo"></div>
+</div>
+
+<main class="hidden">
+  <section id="stage" class="card">
+    <p id="consegna"></p>
+    <p id="msg" aria-live="polite"></p>
+    <div id="scena">
+      <svg id="svg" viewBox="0 0 1000 660" preserveAspectRatio="xMidYMid meet" aria-label="Il tavolo con le strisce">
+        <defs>
+          <linearGradient id="gNastro" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#fff" stop-opacity=".35"/>
+            <stop offset=".45" stop-color="#fff" stop-opacity="0"/>
+            <stop offset="1" stop-color="#000" stop-opacity=".10"/>
+          </linearGradient>
+          <linearGradient id="gCann" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#000" stop-opacity=".06"/>
+            <stop offset=".22" stop-color="#fff" stop-opacity=".65"/>
+            <stop offset=".45" stop-color="#fff" stop-opacity=".08"/>
+            <stop offset="1" stop-color="#000" stop-opacity=".20"/>
+          </linearGradient>
+          <pattern id="pCarta" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(40)">
+            <rect width="7" height="7" fill="none"/>
+            <line x1="0" y1="0" x2="0" y2="7" stroke="#fff" stroke-opacity=".38" stroke-width="2"/>
+          </pattern>
+        </defs>
+        <g id="gBg"></g>
+        <g id="gStrips"></g>
+        <g id="gFg"></g>
+        <g id="gDrag"></g>
+      </svg>
+    </div>
+    <div id="comandi"></div>
+  </section>
+
+  <aside id="pannello" class="card"></aside>
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  /* =========================================================
+     COSTANTI
+     Il modulo A è lungo 600 unità SVG: 600 si divide
+     esattamente per 2, 3, 4 e 6, quindi ogni unità frazionaria
+     ha una lunghezza intera, calcolata e non disegnata a occhio.
+     ========================================================= */
+  var A = 600;              // lunghezza del modulo A
+  var H = 30;               // altezza di una striscia
+  var MODV = { A: 600, B: 360, C: 240 };   // A : B : C = 100 : 60 : 40
+  var TOL = 5;              // tolleranza del taglio (unità, meno dell'1% di A)
+  var INK = '#2d3142', MUTED = '#6b7088', RED = '#b8352c';
+  var NS = 'http://www.w3.org/2000/svg';
+  var PALETTE = ['#a9c8dd', '#f2c9a8', '#b8d8ab', '#e8bccb', '#ddd1a2', '#c6badf', '#f0d995',
+                 '#acd6cd', '#e8b1a3', '#cbd2d9', '#d8bf98', '#bccdea', '#d5e2a8', '#e2c4e0'];
+  var NOMI = { 2: 'due', 3: 'tre', 4: 'quattro', 6: 'sei' };
+
+  var $ = function (id) { return document.getElementById(id); };
+  var svg = $('svg');
+  var gBg = $('gBg'), gStrips = $('gStrips'), gFg = $('gFg'), gDrag = $('gDrag');
+
+  function rnd(n) { return Math.floor(Math.random() * n); }
+  function pick(a) { return a[rnd(a.length)]; }
+  function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = rnd(i + 1), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  function el(tag, attrs, parent) {
+    var e = document.createElementNS(NS, tag);
+    for (var k in attrs) if (attrs.hasOwnProperty(k)) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  function txt(parent, x, y, s, size, attrs) {
+    var a = { x: x, y: y, 'font-size': size, 'font-weight': 800, fill: INK };
+    for (var k in attrs) if (attrs.hasOwnProperty(k)) a[k] = attrs[k];
+    var t = el('text', a, parent); t.textContent = s; return t;
+  }
+  function svuota(g) { while (g.firstChild) g.removeChild(g.firstChild); }
+  function scuro(hex, f) {
+    var n = parseInt(hex.slice(1), 16);
+    var r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+    r = Math.round(r * (1 - f)); g = Math.round(g * (1 - f)); b = Math.round(b * (1 - f));
+    return 'rgb(' + r + ',' + g + ',' + b + ')';
+  }
+  function antenato(node, attr) {
+    while (node && node !== svg) {
+      if (node.getAttribute && node.getAttribute(attr) !== null) return node;
+      node = node.parentNode;
+    }
+    return null;
+  }
+  function pl(n, uno, tanti) { return n === 1 ? uno : tanti; }
+
+  /* ---------- livello e impostazioni ---------- */
+  var livello = null;                       // 'terza' | 'fino' | 'oltre'
+  var NOMI_LIV = { terza: 'Classe terza', fino: 'Classe quarta – fino all\'intero', oltre: 'Classe quarta – oltre l\'intero' };
+  var impost = {
+    sym: { terza: 'A', fino: '⊔', oltre: '⊔' },
+    unita: { 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 0, 8: 1, 9: 0, 10: 1, 11: 0, 12: 1, 24: 0 }
+  };
+  var TUTTE = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 24];
+  function SYM() { return impost.sym[livello || 'terza']; }
+  function ATTIVE() {
+    if (livello === 'terza') return [2, 3, 4, 6];
+    var a = TUTTE.filter(function (d) { return impost.unita[d]; });
+    return a.length ? a : [2, 4];
+  }
+  // l'intero da solo: «A» oppure «1⊔»
+  function INT() { return SYM() === 'A' ? 'A' : '1⊔'; }
+  function INTH() { return SYM() === 'A' ? '<span class="q">A</span>' : iH(1, '⊔'); }
+  function adI() { return SYM() === 'A' ? 'ad A' : 'a ' + INTH(); }
+
+  /* ---------- frazioni scritte bene ---------- */
+  function symH(l) { return l === '⊔' ? '<span class="cup"></span>' : l; }
+  // HTML: frazione impilata seguita dal simbolo dell'intero
+  function fN(num, den, lettera) {
+    return '<span class="q"><span class="fr"><span>' + num + '</span><span>' + den + '</span></span>' +
+      (lettera ? '&#8201;' + symH(lettera) : '') + '</span>';
+  }
+  function fH(den, lettera) {
+    if (den === 1) return lettera === '⊔' ? iH(1, '⊔') : '<span class="q">' + lettera + '</span>';
+    return fN(1, den, lettera);
+  }
+  function iH(k, lettera) { return '<span class="q">' + k + (lettera ? (lettera === '⊔' ? '' : '&#8201;') + symH(lettera) : '') + '</span>'; }
+  function tokH(toks, lettera) {
+    lettera = lettera || SYM();
+    return toks.map(function (t) {
+      if (t.op) return ' <span class="q">' + t.op + '</span> ';
+      if (t.k !== undefined) return iH(t.k, lettera);
+      return fN(t.n, t.d, lettera);
+    }).join('');
+  }
+
+  // SVG: il simbolo (A oppure ⊔) a partire da x0, sulla linea di base
+  function simbS(p, x0, base, lettera, fs, color) {
+    if (lettera === '⊔') {
+      var w = fs * 0.58, h = fs * 0.64;
+      el('path', { d: 'M' + (x0 + 1) + ',' + (base - h) + ' V' + base + ' H' + (x0 + w) + ' V' + (base - h), fill: 'none', stroke: color, 'stroke-width': Math.max(1.4, fs * 0.1), 'stroke-linejoin': 'miter' }, p);
+      return w;
+    }
+    txt(p, x0, base, lettera, fs, { 'text-anchor': 'start', fill: color, 'font-weight': 900 });
+    return fs * 0.72;
+  }
+  function larghSimb(lettera, size) { return lettera ? size * 0.28 + (lettera === '⊔' ? size * 0.76 : size * 0.94) : 0; }
+  function larghFr(num, den, size, lettera) {
+    var nd = Math.max(String(num).length, String(den).length);
+    return size * 0.6 * nd + 6 + larghSimb(lettera, size);
+  }
+  function larghInt(k, size, lettera) { return String(k).length * size * 0.8 + (lettera === '⊔' ? size * 0.06 + size * 0.76 : larghSimb(lettera, size)); }
+  // SVG: frazione impilata num/den con il simbolo; restituisce la larghezza
+  function fS2(p, x, cy, num, den, size, lettera, anchor, color) {
+    color = color || INK;
+    var nd = Math.max(String(num).length, String(den).length);
+    var fw = size * 0.6 * nd + 6, W = larghFr(num, den, size, lettera);
+    var x0 = anchor === 'start' ? x : anchor === 'end' ? x - W : x - W / 2;
+    var cx = x0 + fw / 2;
+    txt(p, cx, cy - size * 0.14, String(num), size, { 'text-anchor': 'middle', fill: color, 'font-weight': 900 });
+    el('line', { x1: cx - fw / 2 + 1, y1: cy, x2: cx + fw / 2 - 1, y2: cy, stroke: color, 'stroke-width': Math.max(1.5, size * 0.1) }, p);
+    txt(p, cx, cy + size * 0.86, String(den), size, { 'text-anchor': 'middle', fill: color, 'font-weight': 900 });
+    if (lettera) simbS(p, x0 + fw + size * 0.28, cy + size * 0.44, lettera, size * 1.3, color);
+    return W;
+  }
+  // SVG: un numero intero seguito dal simbolo (1⊔, 2⊔ ...)
+  function intS(p, x, cy, k, size, lettera, anchor, color) {
+    color = color || INK;
+    var W = larghInt(k, size, lettera), x0 = anchor === 'start' ? x : anchor === 'end' ? x - W : x - W / 2;
+    var fs = size * 1.3, tw = String(k).length * size * 0.8;
+    txt(p, x0, cy + size * 0.44, String(k), fs, { 'text-anchor': 'start', fill: color, 'font-weight': 900 });
+    if (lettera) simbS(p, x0 + tw + (lettera === '⊔' ? size * 0.06 : size * 0.28), cy + size * 0.44, lettera, fs, color);
+    return W;
+  }
+  // compatibile con la versione di terza: frazione unitaria
+  function fS(p, x, cy, den, size, lettera, anchor, color) {
+    if (den === 1) {
+      if (lettera === '⊔') return intS(p, x, cy, 1, size, '⊔', anchor || 'middle', color);
+      txt(p, x, cy + size * 0.45, lettera, size * 1.3, { 'text-anchor': anchor || 'middle', fill: color || INK, 'font-weight': 900 });
+      return size * 0.95;
+    }
+    return fS2(p, x, cy, 1, den, size, lettera, anchor, color);
+  }
+  // SVG: una scrittura fatta di tessere
+  function larghTok(t, size, lettera) {
+    if (t.op) return size * 1.3;
+    if (t.k !== undefined) return larghInt(t.k, size, lettera);
+    return larghFr(t.n, t.d, size, lettera);
+  }
+  function larghExpr(toks, size, lettera) { var w = 0; toks.forEach(function (t) { w += larghTok(t, size, lettera) + 4; }); return w - 4; }
+  function exprS(p, x, cy, toks, size, anchor, color) {
+    var lettera = SYM(), W = larghExpr(toks, size, lettera);
+    var x0 = anchor === 'start' ? x : anchor === 'end' ? x - W : x - W / 2;
+    toks.forEach(function (t) {
+      if (t.op) txt(p, x0 + size * 0.65, cy + size * 0.45, t.op, size * 1.25, { 'text-anchor': 'middle', fill: color || INK, 'font-weight': 900 });
+      else if (t.k !== undefined) intS(p, x0, cy, t.k, size, lettera, 'start', color);
+      else fS2(p, x0, cy, t.n, t.d, size, lettera, 'start', color);
+      x0 += larghTok(t, size, lettera) + 4;
+    });
+    return W;
+  }
+
+  /* =========================================================
+     STRISCE
+     ========================================================= */
+  var uid = 1;
+  function nuova(len, o) {
+    o = o || {};
+    return { id: uid++, len: len, den: o.den || 0, mod: o.mod || 'A',
+             mat: o.mat !== undefined ? o.mat : rnd(3),
+             color: o.color || pick(PALETTE), loc: null };
+  }
+
+  // forma della striscia: 0 nastro, 1 carta, 2 cannuccia
+  function forma(g, len, mat, color) {
+    var bordo = scuro(color, 0.3);
+    if (mat === 0) {
+      el('rect', { x: 0.5, y: 0.5, width: len - 1, height: H - 1, rx: 2, fill: color, stroke: bordo, 'stroke-width': 1 }, g);
+      el('rect', { x: 0.5, y: 0.5, width: len - 1, height: H - 1, rx: 2, fill: 'url(#gNastro)' }, g);
+      if (len > 14) {
+        el('line', { x1: 5, y1: 5.5, x2: len - 5, y2: 5.5, stroke: '#fff', 'stroke-opacity': .75, 'stroke-width': 1.3, 'stroke-dasharray': '5 4' }, g);
+        el('line', { x1: 5, y1: H - 5.5, x2: len - 5, y2: H - 5.5, stroke: '#fff', 'stroke-opacity': .75, 'stroke-width': 1.3, 'stroke-dasharray': '5 4' }, g);
+      }
+    } else if (mat === 1) {
+      el('rect', { x: 0.5, y: 0.5, width: len - 1, height: H - 1, rx: 1, fill: color, stroke: bordo, 'stroke-width': 1 }, g);
+      el('rect', { x: 0.5, y: 0.5, width: len - 1, height: H - 1, rx: 1, fill: 'url(#pCarta)' }, g);
+    } else {
+      var r = Math.min(10, len / 2 - 1);
+      el('rect', { x: 0.5, y: 0.5, width: len - 1, height: H - 1, rx: r, fill: color, stroke: bordo, 'stroke-width': 1 }, g);
+      el('rect', { x: 0.5, y: 0.5, width: len - 1, height: H - 1, rx: r, fill: 'url(#gCann)' }, g);
+    }
+  }
+
+  var etichette = false;   // interruttore per l'insegnante
+
+  function disegnaStriscia(parent, s, x, y, k, flags, attrName) {
+    flags = flags || {};
+    var a = { transform: 'translate(' + x + ',' + y + ') scale(' + k + ')', 'class': 'strip' };
+    a[attrName || 'data-id'] = attrName === 'data-disp' ? flags.disp : s.id;
+    var g = el('g', a, parent);
+    forma(g, s.len, s.mat, s.color);
+    if (flags.sel) el('rect', { x: -3, y: -3, width: s.len + 6, height: H + 6, rx: 7, fill: 'none', stroke: INK, 'stroke-width': 3, 'vector-effect': 'non-scaling-stroke' }, g);
+    if (flags.wrong) el('rect', { x: -3, y: -3, width: s.len + 6, height: H + 6, rx: 7, fill: 'none', stroke: RED, 'stroke-width': 3, 'stroke-dasharray': '7 4', 'vector-effect': 'non-scaling-stroke' }, g);
+    if (etichette && k >= 0.5) {
+      var lab = M().etichetta ? M().etichetta(s) : (s.den ? { den: s.den, mod: SYM() } : null);
+      var w = lab ? (lab.den === 1 ? (lab.mod === '⊔' ? 40 : 30) : (lab.den >= 10 ? 56 : 48)) : 0;
+      if (lab && s.len >= w + 4) {
+        el('rect', { x: s.len / 2 - w / 2, y: 2, width: w, height: H - 4, rx: 6, fill: '#fff', 'fill-opacity': .9 }, g);
+        fS(g, s.len / 2, H / 2, lab.den, 10.5, lab.mod, 'middle');
+      }
+    }
+    return g;
+  }
+
+  function disegnaModulo(g, x0, y, len, lettera) {
+    el('rect', { x: x0, y: y, width: len, height: H, rx: 3, fill: '#ece5d5', stroke: INK, 'stroke-width': 1.8 }, g);
+    el('line', { x1: x0 + 3, y1: y + 6, x2: x0 + len - 3, y2: y + 6, stroke: '#fff', 'stroke-opacity': .7, 'stroke-width': 2 }, g);
+    if (lettera === '⊔') intS(g, x0 - 12, y + 15, 1, 17, '⊔', 'end');
+    else txt(g, x0 - 12, y + 23, lettera, 24, { 'text-anchor': 'end', 'font-weight': 900 });
+  }
+
+  function guida(g, x, y1, y2) {
+    el('line', { x1: x, y1: y1, x2: x, y2: y2, stroke: '#b9b1a1', 'stroke-width': 1.4, 'stroke-dasharray': '4 5' }, g);
+  }
+
+  /* =========================================================
+     DATI DELLA MODALITÀ: strisce e liste (piste, scatole, mazzi)
+     ========================================================= */
+  var D = null;
+  function byId(id) { for (var i = 0; i < D.strips.length; i++) if (D.strips[i].id === id) return D.strips[i]; return null; }
+  function stacca(s) {
+    if (s.loc && s.loc.list) {
+      var a = D.lists[s.loc.list], i = a.indexOf(s.id);
+      if (i >= 0) a.splice(i, 1);
+    }
+    s.loc = null;
+  }
+  function metti(s, loc) {
+    stacca(s);
+    s.loc = loc;
+    if (loc.list) D.lists[loc.list].push(s.id);
+    if (D.strips.indexOf(s) < 0) D.strips.push(s);
+  }
+  function togli(s) {
+    stacca(s);
+    var i = D.strips.indexOf(s);
+    if (i >= 0) D.strips.splice(i, 1);
+  }
+  function lunghezza(list) {
+    var t = 0; D.lists[list].forEach(function (id) { t += byId(id).len; }); return t;
+  }
+  function sulTavolo() { return D.strips.filter(function (s) { return s.loc && s.loc.type === 'free'; }); }
+
+  function siTocca(x, y, w, altri) {
+    for (var i = 0; i < altri.length; i++) {
+      var o = altri[i];
+      if (x < o.x + o.w + 10 && x + w + 10 > o.x && y < o.y + H + 8 && y + H + 8 > o.y) return true;
+    }
+    return false;
+  }
+  function postoLibero(len, r, altri, caso) {
+    var xmax = r.x + r.w - len - 8, ymax = r.y + r.h - H - 8, i, x, y;
+    if (caso) for (i = 0; i < 500; i++) {
+      x = Math.round(r.x + 8 + Math.random() * Math.max(0, xmax - r.x - 8));
+      y = Math.round(r.y + 8 + Math.random() * Math.max(0, ymax - r.y - 8));
+      if (!siTocca(x, y, len, altri)) return { x: x, y: y };
+    }
+    for (y = r.y + 8; y <= ymax; y += H + 10)
+      for (x = r.x + 8; x <= xmax; x += 10)
+        if (!siTocca(x, y, len, altri)) return { x: x, y: y };
+    return { x: Math.round(r.x + 8 + Math.random() * Math.max(0, xmax - r.x - 8)), y: Math.round(r.y + 8 + Math.random() * Math.max(0, ymax - r.y - 8)) };
+  }
+  function rettangoliTavolo(escluso) {
+    return sulTavolo().filter(function (s) { return s !== escluso; }).map(function (s) { return { x: s.loc.x, y: s.loc.y, w: s.len }; });
+  }
+
+  /* =========================================================
+     STATO GENERALE
+     ========================================================= */
+  var modo = 1;
+  var sel = null;        // { id } striscia scelta, oppure { disp } in modalità 4
+  var segnate = {};      // id -> { target, tl } strisce col bordo rosso
+  var posizioni = {};    // id -> { x, y, k } dall'ultimo disegno
+  function M() { return LIV[livello || 'terza'].m[modo]; }
+  function dentro(p, r) { return p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h; }
+
+  var msgEl = $('msg');
+  function di(html, forte) { msgEl.innerHTML = html || ''; msgEl.className = forte ? 'forte' : ''; }
+
+  /* ---------- posizioni delle strisce ---------- */
+  function impagina() {
+    var out = [], G = M().geom();
+    for (var id in D.lists) {
+      if (!D.lists.hasOwnProperty(id)) continue;
+      var g = G[id]; if (!g) continue;
+      var arr = D.lists[id];
+      if (g.kind === 'track') {
+        var x = g.x0;
+        arr.forEach(function (i) { var s = byId(i); out.push({ s: s, x: x, y: g.y, k: 1 }); x += s.len; });
+      } else if (g.kind === 'stack') {
+        arr.forEach(function (i, j) { out.push({ s: byId(i), x: g.x, y: g.y + j * g.step, k: 1 }); });
+      } else { // scatola
+        var n = arr.length, step = n ? Math.min(H * g.k + 4, (g.h - g.top - 8 - H * g.k) / Math.max(1, n - 1)) : 0;
+        arr.forEach(function (i, j) { out.push({ s: byId(i), x: g.x + 10, y: g.y + g.top + j * step, k: g.k }); });
+      }
+    }
+    D.strips.forEach(function (s) { if (s.loc && s.loc.type === 'free') out.push({ s: s, x: s.loc.x, y: s.loc.y, k: 1 }); });
+    return out;
+  }
+
+  function disegna() {
+    var m = M();
+    svg.setAttribute('viewBox', m.vb().join(' '));
+    svuota(gBg); svuota(gStrips); svuota(gFg); svuota(gDrag);
+    m.sfondo(gBg);
+    posizioni = {};
+    if (D) {
+      impagina().forEach(function (o) {
+        posizioni[o.s.id] = o;
+        disegnaStriscia(gStrips, o.s, o.x, o.y, o.k, { sel: sel && sel.id === o.s.id, wrong: !!segnate[o.s.id] });
+      });
+    }
+    if (m.primoPiano) m.primoPiano(gFg);
+  }
+
+  /* ---------- posare una striscia ---------- */
+  function posa(s, p, come, off) {
+    var zz = M().zone(), z = null;
+    for (var i = 0; i < zz.length; i++) if (dentro(p, zz[i].rect)) { z = zz[i]; break; }
+    if (!z) return false;
+    if (z.type === 'trash') { togli(s); return true; }
+    if (z.type === 'free') {
+      var x, y, r = z.rect;
+      if (come === 'drag') { x = p.x - off.x; y = p.y - off.y; } else { x = p.x - s.len / 2; y = p.y - H / 2; }
+      x = s.len > r.w - 8 ? r.x + 4 : clamp(x, r.x + 4, r.x + r.w - s.len - 4);
+      y = clamp(y, r.y + 4, r.y + r.h - H - 4);
+      metti(s, { type: 'free', x: Math.round(x), y: Math.round(y) });
+      return true;
+    }
+    if (z.type === 'track') {
+      if (s.loc && s.loc.list === z.list) return true;
+      if (z.maxU !== undefined) {
+        var su = 0; D.lists[z.list].forEach(function (id) { su += byId(id).u; });
+        if (su + s.u > z.maxU) { di(z.pieno); return 'pieno'; }
+      } else if (z.max && lunghezza(z.list) + s.len > z.max) { di(z.pieno); return 'pieno'; }
+      metti(s, { type: 'list', list: z.list });
+      return true;
+    }
+    if (z.type === 'box') { if (!(s.loc && s.loc.list === z.list)) metti(s, { type: 'list', list: z.list }); return true; }
+    return false;
+  }
+  function dopoMossa(s, esito) {
+    if (esito === true) {
+      if (s) delete segnate[s.id];
+      di('');
+      if (M().dopo) M().dopo(s);
+    }
+    sel = null;
+    disegna();
+  }
+
+  /* =========================================================
+     MODALITÀ 1 – Mi aiutate a fare ordine?
+     ========================================================= */
+  var m1 = {
+    D: null,
+    tavolo: { x: 6, y: 136, w: 988, h: 336 },
+    vb: function () { return [0, 0, 1000, 660]; },
+    scatole: function () { return [1, 2, 3, 4, 6].map(function (d, i) { return { id: 'b' + d, den: d, x: 14 + i * 196, y: 484, w: 188, h: 170 }; }); },
+    init: function () {
+      this.D = D = { strips: [], lists: { r1: [], r2: [], b1: [], b2: [], b3: [], b4: [], b6: [] } };
+      var quanti = { 1: 1 + rnd(2), 2: 2 + rnd(2), 3: 2 + rnd(3), 4: 2 + rnd(3), 6: 3 + rnd(3) };
+      var lista = [], d, i, self = this;
+      for (d in quanti) for (i = 0; i < quanti[d]; i++) lista.push(nuova(A / d, { den: +d }));
+      lista.sort(function (a, b) { return b.len - a.len; });
+      var occupati = [];
+      lista.forEach(function (s) {
+        var p = postoLibero(s.len, self.tavolo, occupati, true);
+        occupati.push({ x: p.x, y: p.y, w: s.len });
+        s.loc = { type: 'free', x: p.x, y: p.y };
+      });
+      D.strips = shuffle(lista);
+    },
+    geom: function () {
+      var g = { r1: { kind: 'track', x0: 50, y: 52 }, r2: { kind: 'track', x0: 50, y: 90 } };
+      this.scatole().forEach(function (b) { g[b.id] = { kind: 'box', x: b.x, y: b.y, w: b.w, h: b.h, k: 0.28, top: 62 }; });
+      return g;
+    },
+    zone: function () {
+      var pieno = 'In questa fila del banco di prova non c\'è più posto.';
+      var z = [
+        { type: 'track', list: 'r1', rect: { x: 0, y: 0, w: 1000, h: 71 }, max: 940, pieno: pieno },
+        { type: 'track', list: 'r2', rect: { x: 0, y: 71, w: 1000, h: 60 }, max: 940, pieno: pieno }
+      ];
+      this.scatole().forEach(function (b) { z.push({ type: 'box', list: b.id, rect: b }); });
+      z.push({ type: 'free', rect: this.tavolo });
+      return z;
+    },
+    sfondo: function (g) {
+      el('rect', { x: 6, y: 4, width: 988, height: 124, rx: 14, fill: '#fbfaf6', stroke: '#e6e2dc', 'stroke-width': 2 }, g);
+      txt(g, 984, 32, 'banco di prova', 16, { 'text-anchor': 'end', fill: MUTED });
+      guida(g, 50, 10, 124); guida(g, 650, 10, 124);
+      disegnaModulo(g, 50, 14, A, SYM());
+      el('rect', { x: 50, y: 52, width: 940, height: H, rx: 4, fill: 'none', stroke: '#ece7dc', 'stroke-width': 1.5 }, g);
+      el('rect', { x: 50, y: 90, width: 940, height: H, rx: 4, fill: 'none', stroke: '#ece7dc', 'stroke-width': 1.5 }, g);
+      var t = this.tavolo;
+      el('rect', { x: t.x, y: t.y, width: t.w, height: t.h, rx: 14, fill: '#f8f5ef', stroke: '#ebe5d9', 'stroke-width': 2 }, g);
+      this.scatole().forEach(function (b) {
+        el('rect', { x: b.x, y: b.y, width: b.w, height: b.h, rx: 12, fill: '#f3eee4', stroke: '#d6ccb8', 'stroke-width': 2 }, g);
+        el('rect', { x: b.x + 6, y: b.y + 6, width: b.w - 12, height: 48, rx: 9, fill: '#fff' }, g);
+        if (b.den === 1) {
+          fS(g, b.x + b.w / 2, b.y + 22, 1, SYM() === 'A' ? 19 : 15, SYM(), 'middle');
+          txt(g, b.x + b.w / 2, b.y + 48, 'il modulo intero', 12.5, { 'text-anchor': 'middle', fill: MUTED, 'font-weight': 700 });
+        } else {
+          fS(g, b.x + b.w / 2, b.y + 22, b.den, 14, SYM(), 'middle');
+          txt(g, b.x + b.w / 2, b.y + 50, 'di ' + NOMI[b.den] + ' parti di ' + INT() + ', una', 12.5, { 'text-anchor': 'middle', fill: MUTED, 'font-weight': 700 });
+        }
+      });
+    },
+    controlla: function () {
+      segnate = {};
+      var sbagliate = 0, nelleScatole = 0;
+      [1, 2, 3, 4, 6].forEach(function (d) {
+        D.lists['b' + d].forEach(function (id) {
+          nelleScatole++;
+          var s = byId(id);
+          if (s.den !== d) { segnate[id] = { target: A / d, tl: fH(d, SYM()) }; sbagliate++; }
+        });
+      });
+      var tav = sulTavolo().length, banco = D.lists.r1.length + D.lists.r2.length, parti = [];
+      if (!nelleScatole) parti.push('Le scatole sono ancora vuote.');
+      else if (!sbagliate) parti.push(tav || banco ? 'Le strisce nelle scatole sono tutte nella scatola della loro lunghezza.' : 'Ogni striscia è nella scatola della sua lunghezza.');
+      else parti.push((sbagliate === 1 ? 'Una striscia è in una scatola che non è quella della sua lunghezza: ha' : sbagliate + ' strisce sono in una scatola che non è quella della loro lunghezza: hanno') + ' il bordo rosso. Toccala per sapere di più.');
+      if (tav) parti.push(tav === 1 ? 'Sul tavolo c\'è ancora una striscia.' : 'Sul tavolo ci sono ancora ' + tav + ' strisce.');
+      if (banco) parti.push(banco === 1 ? 'Sul banco di prova c\'è una striscia.' : 'Sul banco di prova ci sono ' + banco + ' strisce.');
+      di(parti.join(' '), true);
+      disegna();
+    }
+  };
+
+  /* =========================================================
+     MODALITÀ 2 – Ricostruire l'intero
+     ========================================================= */
+  var m2 = {
+    D: null, den: 2, P: 0, fatti: null,
+    py: function (i) { return 72 + i * 58; },
+    vb: function () { return [0, 0, 1000, Math.max(this.py(this.P), 70 + this.D.strips.length * 36) + 8]; },
+    init: function () {
+      var coppie = this.den === 2 ? [[3, 5], [5, 3], [3, 7], [7, 3]] : [[3, 5], [5, 3], [5, 7], [7, 5]];
+      var c = pick(coppie), mats = shuffle([0, 1, 2]), cols = shuffle(PALETTE.slice()), lista = [], i;
+      for (i = 0; i < c[0]; i++) lista.push(nuova(A / this.den, { den: this.den, mat: mats[0], color: cols[0] }));
+      for (i = 0; i < c[1]; i++) lista.push(nuova(A / this.den, { den: this.den, mat: mats[1], color: cols[1] }));
+      shuffle(lista);
+      this.P = Math.floor(lista.length / this.den) + 1;
+      this.D = D = { strips: lista, lists: { deck: [] } };
+      for (i = 0; i < this.P; i++) D.lists['p' + i] = [];
+      lista.forEach(function (s) { s.loc = { type: 'list', list: 'deck' }; D.lists.deck.push(s.id); });
+      this.fatti = null;
+    },
+    geom: function () {
+      var g = { deck: { kind: 'stack', x: 690, y: 72, step: 36 } };
+      for (var i = 0; i < this.P; i++) g['p' + i] = { kind: 'track', x0: 50, y: this.py(i) };
+      return g;
+    },
+    zone: function () {
+      var z = [], h = this.vb()[3];
+      for (var i = 0; i < this.P; i++) z.push({ type: 'track', list: 'p' + i, rect: { x: 0, y: this.py(i) - 13, w: 680, h: 58 }, max: A,
+        pieno: 'Questa striscia sulla pista non ci sta: andrebbe oltre la fine di ' + INT() + '.' });
+      z.push({ type: 'box', list: 'deck', rect: { x: 680, y: 0, w: 320, h: h } });
+      return z;
+    },
+    sfondo: function (g) {
+      disegnaModulo(g, 50, 16, A, SYM());
+      guida(g, 650, 10, this.py(this.P - 1) + 38);
+      txt(g, 690, 58, 'il mazzo', 16, { fill: MUTED });
+      for (var i = 0; i < this.P; i++) {
+        var y = this.py(i);
+        el('rect', { x: 48, y: y - 3, width: 604, height: H + 6, rx: 6, fill: '#fbfaf7', stroke: '#cfc7b6', 'stroke-width': 1.6, 'stroke-dasharray': '6 5' }, g);
+        txt(g, 24, y + 22, String(i + 1), 18, { 'text-anchor': 'middle', fill: MUTED });
+      }
+    },
+    primoPiano: function (g) {
+      if (!this.fatti) return;
+      for (var i = 0; i < this.P; i++) if (this.fatti[i]) txt(g, 658, this.py(i) + 22, '= ' + INT(), 17, { fill: INK, 'font-weight': 900 });
+    },
+    dopo: function () { this.fatti = null; },
+    controlla: function () {
+      var fatti = {}, n = 0, misti = [], meta = [], self = this;
+      for (var i = 0; i < this.P; i++) {
+        var L = lunghezza('p' + i);
+        if (L === A) {
+          fatti[i] = true; n++;
+          var mm = {}; D.lists['p' + i].forEach(function (id) { mm[byId(id).mat] = 1; });
+          if (Object.keys(mm).length > 1) misti.push(i + 1);
+        } else if (L > 0) meta.push(i + 1);
+      }
+      this.fatti = fatti;
+      var parti = ['Interi formati: ' + n + '.'];
+      if (misti.length) parti.push((misti.length === 1 ? 'Nella pista ' + misti[0] : 'Nelle piste ' + misti.join(', ')) +
+        ' ci sono strisce di materiali diversi: messe in fila sono lunghe quanto ' + INTH() + ', quindi formano un intero.');
+      if (meta.length) parti.push((meta.length === 1 ? 'La pista ' + meta[0] + ' non arriva' : 'Le piste ' + meta.join(', ') + ' non arrivano') + ' ancora alla fine di ' + INTH() + '.');
+      var tot = D.strips.length, max = Math.floor(tot / this.den), resto = tot - n * this.den;
+      if (n === max) parti.push(resto ? (resto === 1 ? 'Resta una striscia: da sola è più corta di ' + INTH() + '.' : 'Restano ' + resto + ' strisce: messe in fila sono più corte di ' + INTH() + ', quindi con queste non si forma un altro intero.') : 'Tutte le strisce sono state usate.');
+      else if (D.lists.deck.length) parti.push('Nel mazzo ci sono ancora ' + D.lists.deck.length + ' ' + pl(D.lists.deck.length, 'striscia', 'strisce') + '.');
+      di(parti.join(' '), true);
+      disegna();
+    }
+  };
+
+  /* =========================================================
+     MODALITÀ 3 – Cambiamo modulo
+     ========================================================= */
+  var m3 = {
+    parte: 1, mod: 'B', dati: null, taglio: 150, rotolo: null,
+    quali: 2, tessere: [], ris: null, aspetto: null,
+    init: function () {
+      var self = this;
+      this.dati = {};
+      ['A', 'B', 'C'].forEach(function (m) { self.dati[m] = { strips: [], lists: { banco: [], b2: [], b3: [] } }; });
+      this.rotolo = { mat: rnd(3), color: pick(PALETTE) };
+      this.taglio = 90 + rnd(320);
+      this.tessere = []; this.ris = null;
+      this.aspetto = {};
+      ['A', 'B', 'C'].forEach(function (m) { [2, 3].forEach(function (d) { self.aspetto[m + d] = { mat: rnd(3), color: pick(PALETTE) }; }); });
+      this.usa();
+    },
+    usa: function () { D = this.parte === 1 ? this.dati[this.mod] : { strips: [], lists: {} }; },
+    vb: function () { return this.parte === 1 ? [0, 0, 1000, 620] : [0, 0, 1000, 390]; },
+    tavolo: { x: 6, y: 210, w: 988, h: 222 },
+    scatole: function () { return [{ id: 'b2', den: 2, x: 10, y: 444, w: 485, h: 168 }, { id: 'b3', den: 3, x: 505, y: 444, w: 485, h: 168 }]; },
+    geom: function () {
+      if (this.parte !== 1) return {};
+      var g = { banco: { kind: 'track', x0: 70, y: 56 } };
+      this.scatole().forEach(function (b) { g[b.id] = { kind: 'box', x: b.x, y: b.y, w: b.w, h: b.h, k: 0.5, top: 62 }; });
+      return g;
+    },
+    zone: function () {
+      var z = [
+        { type: 'track', list: 'banco', rect: { x: 0, y: 0, w: 1000, h: 102 }, max: 920, pieno: 'Sul banco di prova non c\'è più posto.' },
+        { type: 'trash', rect: { x: 0, y: 102, w: 1000, h: 104 } },
+        { type: 'free', rect: this.tavolo }
+      ];
+      this.scatole().forEach(function (b) { z.push({ type: 'box', list: b.id, rect: b }); });
+      return z;
+    },
+    etichetta: function (s) {
+      if (this.parte !== 1) return null;
+      var L = MODV[this.mod];
+      if (Math.abs(s.len - L / 2) <= TOL) return { den: 2, mod: this.mod };
+      if (Math.abs(s.len - L / 3) <= TOL) return { den: 3, mod: this.mod };
+      return null;
+    },
+    sfondo: function (g) { if (this.parte === 1) this.sfondo1(g); else this.sfondo2(g); },
+    sfondo1: function (g) {
+      var L = MODV[this.mod], mod = this.mod;
+      el('rect', { x: 6, y: 4, width: 988, height: 94, rx: 14, fill: '#fbfaf6', stroke: '#e6e2dc', 'stroke-width': 2 }, g);
+      txt(g, 984, 32, 'banco di prova', 16, { 'text-anchor': 'end', fill: MUTED });
+      guida(g, 70, 10, 200); guida(g, 70 + L, 10, 94);
+      disegnaModulo(g, 70, 16, L, mod);
+      el('rect', { x: 70, y: 56, width: 920, height: H, rx: 4, fill: 'none', stroke: '#ece7dc', 'stroke-width': 1.5 }, g);
+      // rotolo
+      var r = this.rotolo, yS = 134, fine = 70 + this.taglio;
+      var pezzo = el('g', { transform: 'translate(36,' + yS + ')' }, g);
+      forma(pezzo, 34 + this.taglio, r.mat, r.color);
+      el('circle', { cx: 36, cy: yS + 14, r: 30, fill: r.color, stroke: scuro(r.color, 0.3), 'stroke-width': 1.5 }, g);
+      el('circle', { cx: 36, cy: yS + 14, r: 20, fill: 'none', stroke: scuro(r.color, 0.18), 'stroke-width': 1.2 }, g);
+      el('circle', { cx: 36, cy: yS + 14, r: 9, fill: '#fff', stroke: scuro(r.color, 0.3), 'stroke-width': 1.2 }, g);
+      el('line', { x1: fine, y1: yS - 10, x2: fine, y2: yS + H + 10, stroke: INK, 'stroke-width': 2, 'stroke-dasharray': '5 4' }, g);
+      txt(g, 984, 150, 'il rotolo', 16, { 'text-anchor': 'end', fill: MUTED });
+      var t = this.tavolo;
+      el('rect', { x: t.x, y: t.y, width: t.w, height: t.h, rx: 14, fill: '#f8f5ef', stroke: '#ebe5d9', 'stroke-width': 2 }, g);
+      this.scatole().forEach(function (b) {
+        el('rect', { x: b.x, y: b.y, width: b.w, height: b.h, rx: 12, fill: '#f3eee4', stroke: '#d6ccb8', 'stroke-width': 2 }, g);
+        el('rect', { x: b.x + 6, y: b.y + 6, width: b.w - 12, height: 48, rx: 9, fill: '#fff' }, g);
+        fS(g, b.x + 70, b.y + 28, b.den, 15, mod, 'middle');
+        txt(g, b.x + 118, b.y + 37, 'di ' + NOMI[b.den] + ' parti di ' + mod + ', una', 15, { fill: MUTED, 'font-weight': 700 });
+      });
+    },
+    primoPiano: function (g) {
+      if (this.parte !== 1) return;
+      var x = 70 + this.taglio, y = 186;
+      var k = el('g', { 'data-knob': '1' }, g);
+      el('circle', { cx: x, cy: y, r: 28, fill: 'transparent' }, k);
+      el('line', { x1: x, y1: 168, x2: x, y2: y - 10, stroke: INK, 'stroke-width': 2.5 }, k);
+      el('circle', { cx: x, cy: y, r: 13, fill: INK }, k);
+      el('path', { d: 'M' + (x - 5) + ',' + y + ' l-4,0 M' + (x + 5) + ',' + y + ' l4,0', stroke: '#fff', 'stroke-width': 2, 'stroke-linecap': 'round' }, k);
+    },
+    setTaglio: function (v) { this.taglio = clamp(Math.round(v), 10, 920); disegna(); },
+    taglia: function () {
+      var s = nuova(this.taglio, { mat: this.rotolo.mat, color: this.rotolo.color, mod: this.mod });
+      var p = postoLibero(s.len, this.tavolo, rettangoliTavolo(null), false);
+      metti(s, { type: 'free', x: p.x, y: p.y });
+      di('La striscia tagliata è sul tavolo. Puoi provarla sul banco di prova o metterla in una scatola.');
+      disegna();
+    },
+    sfondo2: function (g) {
+      var self = this, mods = ['A', 'B', 'C'], x0 = 110;
+      guida(g, x0, 6, this.ris ? 384 : 262);
+      mods.forEach(function (m, i) { disegnaModulo(g, x0, 14 + i * 38, MODV[m], m); });
+      txt(g, 984, 30, 'i moduli', 16, { 'text-anchor': 'end', fill: MUTED });
+      el('line', { x1: 20, y1: 132, x2: 980, y2: 132, stroke: '#eee8dc', 'stroke-width': 2, 'stroke-dasharray': '6 6' }, g);
+      mods.forEach(function (m, i) {
+        var y = 148 + i * 38, a = self.aspetto[m + self.quali];
+        var gg = el('g', { transform: 'translate(' + x0 + ',' + y + ')' }, g);
+        forma(gg, MODV[m] / self.quali, a.mat, a.color);
+        fS(g, x0 - 14, y + 13, self.quali, 12, m, 'end');
+      });
+      if (this.ris) {
+        el('line', { x1: 20, y1: 268, x2: 980, y2: 268, stroke: '#eee8dc', 'stroke-width': 2, 'stroke-dasharray': '6 6' }, g);
+        txt(g, 984, 290, 'in fila', 16, { 'text-anchor': 'end', fill: MUTED });
+        [this.ris.L, this.ris.R].forEach(function (lato, r) {
+          var y = 290 + r * 48, x = x0;
+          lato.forEach(function (t) {
+            var a = self.aspetto[t.mod + t.den], len = MODV[t.mod] / t.den;
+            var gg = el('g', { transform: 'translate(' + x + ',' + y + ')' }, g);
+            forma(gg, len, a.mat, a.color);
+            x += len;
+          });
+          var xx = Math.min(x + 16, 900);
+          lato.forEach(function (t, j) {
+            if (j) { txt(g, xx, y + 21, '+', 20, { fill: MUTED }); xx += 18; }
+            xx += fS(g, xx, y + 13, t.den, 11, t.mod, 'start', MUTED) + 8;
+          });
+        });
+      }
+    },
+    controlla: function () { if (this.parte === 1) this.controlla1(); else this.valuta(); },
+    controlla1: function () {
+      segnate = {};
+      var mod = this.mod, L = MODV[mod], righe = [];
+      this.scatole().forEach(function (b) {
+        var ids = D.lists[b.id]; if (!ids.length) return;
+        var target = L / b.den, tl = fH(b.den, mod), ok = 0, lunghe = 0, corte = 0;
+        ids.forEach(function (id) {
+          var d = byId(id).len - target;
+          if (Math.abs(d) <= TOL) ok++;
+          else { if (d > 0) lunghe++; else corte++; segnate[id] = { target: target, tl: tl }; }
+        });
+        var p = [];
+        if (ok) p.push(ok + ' ' + pl(ok, 'striscia', 'strisce') + ' della lunghezza giusta');
+        if (lunghe) p.push(lunghe + ' ' + pl(lunghe, 'striscia più lunga', 'strisce più lunghe') + ' di ' + tl);
+        if (corte) p.push(corte + ' ' + pl(corte, 'striscia più corta', 'strisce più corte') + ' di ' + tl);
+        righe.push('Nella scatola ' + tl + ': ' + p.join(', ') + '.');
+      });
+      di(righe.length ? righe.join(' ') : 'Le scatole sono ancora vuote: taglia una striscia e mettila in una scatola.', true);
+      disegna();
+    },
+    valuta: function () {
+      var t = this.tessere, cmp = [], i;
+      for (i = 0; i < t.length; i++) if (t[i].op && t[i].op !== '+') cmp.push(i);
+      var ben = cmp.length === 1;
+      function lato(a) {
+        if (!a.length || a.length % 2 === 0) return null;
+        for (var j = 0; j < a.length; j++) { if (j % 2 === 0 && a[j].op) return null; if (j % 2 === 1 && a[j].op !== '+') return null; }
+        return a.filter(function (x) { return !x.op; });
+      }
+      var L = ben ? lato(t.slice(0, cmp[0])) : null, R = ben ? lato(t.slice(cmp[0] + 1)) : null;
+      if (!L || !R) {
+        this.ris = null;
+        di('Per fare una scrittura servono due parti con un segno in mezzo, per esempio ' + fH(2, 'A') + ' &gt; ' + fH(2, 'B') + ' oppure ' + fH(2, 'A') + ' = ' + fH(2, 'B') + ' + ' + fH(2, 'C') + '.', true);
+        disegna(); return;
+      }
+      function val(a) { var s = 0; a.forEach(function (x) { s += MODV[x.mod] / x.den; }); return s; }
+      var vL = val(L), vR = val(R), op = t[cmp[0]].op;
+      var vera = op === '>' ? vL > vR : op === '<' ? vL < vR : vL === vR;
+      function nome(a) {
+        var s = a.map(function (x) { return fH(x.den, x.mod); });
+        return a.length === 1 ? s[0] : s.slice(0, -1).join(', ') + ' e ' + s[s.length - 1] + ' messe in fila';
+      }
+      var pluL = L.length > 1;
+      var rel = vL > vR ? (pluL ? 'sono più lunghe di ' : 'è più lunga di ') :
+                vL < vR ? (pluL ? 'sono più corte di ' : 'è più corta di ') :
+                          (pluL ? 'sono lunghe quanto ' : 'è lunga quanto ');
+      this.ris = { L: L, R: R };
+      di('La scrittura è <b>' + (vera ? 'vera' : 'falsa') + '</b>: ' + nome(L) + ' ' + rel + nome(R) + '.', true);
+      disegna();
+    }
+  };
+
+  /* =========================================================
+     MODALITÀ 4 – Sulla linea dei numeri
+     ========================================================= */
+  var VALORE = { '2': 300, '3': 200, '4': 150, '6': 100, '1': 600 };
+  var m4 = {
+    D: null, Y: 230, X0: 80, mostraA: true, confronta: false,
+    tacche: [], selT: -1, disp: [],
+    vb: function () { return [0, 0, 1000, 410]; },
+    init: function () {
+      this.D = D = { strips: [], lists: { line: [] } };
+      this.tacche = []; this.selT = -1;
+      this.disp = shuffle([2, 3, 4, 6]).map(function (d) { return { den: d, mat: rnd(3), color: pick(PALETTE) }; });
+    },
+    geom: function () { return { line: { kind: 'track', x0: this.X0, y: this.Y - H } }; },
+    zone: function () {
+      return [{ type: 'track', list: 'line', rect: { x: 20, y: 40, w: 970, h: 275 }, max: 880, pieno: 'Sulla linea non c\'è più posto.' },
+              { type: 'trash', rect: { x: -100, y: -100, w: 1200, h: 700 } }];
+    },
+    dispY: function () { return 352; },
+    creaDaDisp: function (i) { var d = this.disp[i]; return nuova(A / d.den, { den: d.den, mat: d.mat, color: d.color }); },
+    toccaTacca: function (i) {
+      this.selT = i;
+      var tc = this.tacche[i];
+      di(tc.rossa ? this.dettaglio(tc) : (tc.lab ? (tc.et ? '' : 'Scegli l\'etichetta della tacca.') : 'Questa tacca si segna senza etichetta.'), tc.rossa);
+      disegna(); this.aggiornaTessere();
+    },
+    dispX: function (i) { var x = this.X0; for (var j = 0; j < i; j++) x += A / this.disp[j].den + 40; return x; },
+    sfondo: function (g) {
+      var Y = this.Y, X0 = this.X0, X1 = X0 + A, self = this;
+      if (this.mostraA) { disegnaModulo(g, X0, 64, A, SYM()); guida(g, X0, 94, Y); guida(g, X1, 94, Y); }
+      el('line', { x1: X0 - 22, y1: Y, x2: 968, y2: Y, stroke: INK, 'stroke-width': 3, 'stroke-linecap': 'round' }, g);
+      el('path', { d: 'M978,' + Y + ' l-14,-8 l0,16 Z', fill: INK }, g);
+      [X0, X1].forEach(function (x, i) {
+        el('line', { x1: x, y1: Y - 14, x2: x, y2: Y + 14, stroke: INK, 'stroke-width': 3 }, g);
+        txt(g, x, Y + 48, String(i), 28, { 'text-anchor': 'middle', 'font-weight': 900 });
+      });
+      if (this.confronta) {
+        [2, 3, 4, 6].forEach(function (d) {
+          var x = X0 + A / d;
+          el('line', { x1: x, y1: Y - 4, x2: x, y2: Y + 18, stroke: MUTED, 'stroke-width': 2.5 }, g);
+          fS(g, x, Y + 36, d, 15, '', 'middle', MUTED);
+        });
+      }
+      txt(g, X0, 336, 'Prendi una striscia:', 17, { fill: MUTED });
+    },
+    primoPiano: function (g) {
+      var Y = this.Y, X0 = this.X0, self = this;
+      this.tacche.forEach(function (t, i) {
+        var x = X0 + t.v, scelta = i === self.selT, col = t.rossa ? RED : INK;
+        var tg = el('g', { 'data-tacca': i }, g);
+        el('rect', { x: x - 18, y: Y - 92, width: 36, height: 108, fill: 'transparent' }, tg);
+        el('line', { x1: x, y1: Y - 40, x2: x, y2: Y + 12, stroke: col, 'stroke-width': scelta ? 4 : 3 }, tg);
+        if (t.lab) {
+          el('rect', { x: x - 18, y: Y - 88, width: 36, height: 48, rx: 8, fill: '#fff', stroke: t.rossa ? RED : (scelta ? INK : '#b9b1a1'), 'stroke-width': scelta ? 3 : 2, 'stroke-dasharray': t.et ? 'none' : '5 4' }, tg);
+          if (t.et === '1') txt(tg, x, Y - 54, '1', 26, { 'text-anchor': 'middle', 'font-weight': 900, fill: col });
+          else if (t.et) fS(tg, x, Y - 64, +t.et, 15, '', 'middle', col);
+        }
+      });
+      this.disp.forEach(function (d, i) {
+        var s = { id: 0, len: A / d.den, mat: d.mat, color: d.color, den: d.den };
+        disegnaStriscia(g, s, self.dispX(i), 352, 1, { disp: i, sel: sel && sel.disp === i }, 'data-disp');
+      });
+    },
+    dopo: function () {
+      if (lunghezza('line') === A) {
+        var ids = D.lists.line, uguali = true;
+        ids.forEach(function (id) { if (byId(id).len !== byId(ids[0]).len) uguali = false; });
+        di(uguali ? 'In fila, ' + ids.length + ' strisce uguali arrivano esattamente a 1.' : 'La fila di strisce arriva esattamente a 1.', true);
+      }
+    },
+    segna: function () {
+      var v = lunghezza('line'), i;
+      if (!v) { di('Prima metti almeno una striscia sulla linea, a partire dallo 0.'); return; }
+      for (i = 0; i < this.tacche.length; i++) if (this.tacche[i].v === v) { this.selT = i; di('Qui c\'è già una tacca.'); disegna(); this.aggiornaTessere(); return; }
+      var lab = VALORE[2] === v || VALORE[3] === v || VALORE[4] === v || VALORE[6] === v || VALORE[1] === v;
+      this.tacche.push({ v: v, lab: lab, et: '' });
+      this.selT = this.tacche.length - 1;
+      di(lab ? 'Scegli l\'etichetta della tacca.' : 'Questa tacca si segna senza etichetta.');
+      disegna(); this.aggiornaTessere();
+    },
+    etichetta1: function (e) {
+      var t = this.tacche[this.selT];
+      if (!t || !t.lab) return;
+      t.et = e; t.rossa = false;
+      di(''); disegna(); this.aggiornaTessere();
+    },
+    aggiornaTessere: function () {
+      var t = this.tacche[this.selT], ok = !!(t && t.lab);
+      var bb = document.querySelectorAll('[data-et]');
+      for (var i = 0; i < bb.length; i++) {
+        bb[i].disabled = !ok;
+        bb[i].className = 'btn tessera' + (ok && t.et === bb[i].getAttribute('data-et') ? ' on' : '');
+      }
+    },
+    dettaglio: function (t) {
+      var nm = t.et === '1' ? '<span class="q">1</span>' : fH(+t.et, '');
+      var d = t.v - VALORE[t.et];
+      if (!d) return 'La tacca con l\'etichetta ' + nm + ' è proprio al posto di ' + nm + '.';
+      return 'La tacca con l\'etichetta ' + nm + ' è ' + (d > 0 ? 'più lontana dallo 0' : 'più vicina allo 0') + ' del posto di ' + nm + '.';
+    },
+    controlla: function () {
+      var con = this.tacche.filter(function (t) { return t.lab && t.et; });
+      var senza = this.tacche.filter(function (t) { return t.lab && !t.et; }).length, self = this;
+      if (!this.tacche.length) { di('Non ci sono ancora tacche da controllare.', true); return; }
+      var giuste = 0, parti = [];
+      con.forEach(function (t) { t.rossa = t.v !== VALORE[t.et]; if (!t.rossa) giuste++; });
+      if (con.length && con.length <= 2) con.forEach(function (t) { parti.push(self.dettaglio(t)); });
+      else if (con.length) {
+        parti.push(giuste === con.length ? 'Ogni etichetta è al posto giusto.' :
+          (giuste ? giuste + ' ' + pl(giuste, 'etichetta è', 'etichette sono') + ' al posto giusto. ' : '') +
+          (con.length - giuste) + ' ' + pl(con.length - giuste, 'tacca ha', 'tacche hanno') + ' il bordo rosso: toccala per sapere di più.');
+      }
+      if (senza) parti.push(senza === 1 ? 'Una tacca aspetta ancora l\'etichetta.' : senza + ' tacche aspettano ancora l\'etichetta.');
+      if (!parti.length) parti.push('Le tacche segnate non hanno bisogno di etichetta.');
+      di(parti.join(' '), true);
+      disegna();
+    }
+  };
+
+  /* =========================================================
+     CLASSE QUARTA – LA RETTA DELLE FRAZIONI
+     Ogni posizione si conta in «unità minime» intere: l'intero
+     vale U = 27720, che si divide esattamente per 2, 3, ..., 12
+     e per 24. Una tacca è sempre un numero intero di unità
+     minime (una frazione esatta, mai un decimale approssimato):
+     ²⁄₄ e ½ cadono esattamente sullo stesso punto.
+     ========================================================= */
+  var U = 27720;
+  var MENO = '−';
+  function mcd(a, b) { a = Math.abs(a); b = Math.abs(b); while (b) { var t = a % b; a = b; b = t; } return a; }
+  function uFr(n, d) { return n * U / d; }
+  function geoQ() { return livello === 'oltre' ? { X0: 50, L: 300, n: 3 } : { X0: 70, L: 840, n: 1 }; }
+  function maxU() { return geoQ().n * U; }
+  function comune(b, d) { return ATTIVE().some(function (e) { return e % b === 0 && e % d === 0; }); }
+  function nomeFr(n, d) { return fN(n, d, SYM()); }
+  function misto(k, n, d) { return iH(k, SYM()) + ' <span class="q">+</span> ' + nomeFr(n, d); }
+  function vicino(v, T) { return v < T ? 'più vicina allo 0' : 'più lontana dallo 0'; }
+  function unoAcaso(a, b) { return a + rnd(b - a + 1); }   // intero tra a e b compresi
+
+  // legge una scrittura fatta di tessere: membri separati da «=»
+  function analizza(tok) {
+    var membri = [[]], i, j;
+    for (i = 0; i < tok.length; i++) { if (tok[i].op === '=') membri.push([]); else membri[membri.length - 1].push(tok[i]); }
+    var out = [];
+    for (i = 0; i < membri.length; i++) {
+      var m = membri[i];
+      if (!m.length || m.length % 2 === 0) return null;
+      var val = 0, segno = 1, meno = false;
+      for (j = 0; j < m.length; j++) {
+        var t = m[j];
+        if (j % 2 === 1) { if (t.op !== '+' && t.op !== MENO) return null; segno = t.op === '+' ? 1 : -1; if (t.op === MENO) meno = true; continue; }
+        if (t.op) return null;
+        val += segno * (t.k !== undefined ? t.k * U : uFr(t.n, t.d));
+      }
+      var tipo = m.length === 1 ? (m[0].k !== undefined ? 'int' : 'fr') :
+        (m.length === 3 && !meno && m[0].k !== undefined && m[2].k === undefined && m[2].n < m[2].d ? 'misto' : 'somma');
+      out.push({ val: val, tipo: tipo, toks: m });
+    }
+    return out;
+  }
+  function tuttiUguali(a) { for (var i = 1; i < a.length; i++) if (a[i].val !== a[0].val) return false; return true; }
+  function falsaMsg(a) {
+    var i = 1; while (a[i].val === a[0].val) i++;
+    return 'La scrittura è falsa: ' + tokH(a[0].toks) + ' e ' + tokH(a[i].toks) + ' non arrivano alla stessa tacca: ' +
+      tokH(a[i].toks) + ' è ' + vicino(a[i].val, a[0].val) + '.';
+  }
+  function scritturaQ(q) {
+    if (!q.tok.length) return null;
+    var a = analizza(q.tok);
+    if (!a) { di('Questa scrittura non si legge bene: tra due numeri ci vuole un segno, e non si può cominciare o finire con un segno.', true); return false; }
+    return a;
+  }
+  function binari(ks) { return (ks.length === 1 ? 'del binario ' : 'dei binari ') + ks.map(function (k) { return k + 1; }).join(' e '); }
+
+  function creaQ(o) {
+    var q = {
+      nb: 1, D: null, tacche: [], selT: -1, disp: [], ultimo: 0, tok: [], start: [0, 0, 0], fisse: [], scrive: true,
+      Y: function () { return 34 + this.nb * 46; },
+      rowY: function (k) { return this.Y() - H - k * 46; },
+      X: function (u) { var g = geoQ(); return g.X0 + g.L * u / U; },
+      init: function () {
+        this.disp = ATTIVE().map(function (d) { return { den: d, mat: rnd(3), color: pick(PALETTE) }; });
+        this.nuova();
+      },
+      nuova: function () { this.pulisci(); },
+      pulisci: function () {
+        this.D = D = { strips: [], lists: {} };
+        for (var k = 0; k < this.nb; k++) D.lists['b' + k] = [];
+        this.tacche = []; this.selT = -1; this.tok = []; this.ultimo = 0; this.start = [0, 0, 0];
+        if (this.partenze) this.partenze();
+      },
+      fineU: function (k) { var t = this.start[k]; D.lists['b' + k].forEach(function (id) { t += byId(id).u; }); return t; },
+      pieno: function (k) { return D.lists['b' + k].length > 0; },
+      tray: function () {
+        var g = geoQ(), x = g.X0, y = this.Y() + 134, pos = [];
+        this.disp.forEach(function (d, i) {
+          var w = g.L / d.den;
+          if (x + w > 985 && x > g.X0) { x = g.X0; y += 44; }
+          pos[i] = { x: x, y: y }; x += w + 18;
+        });
+        return { pos: pos, fine: y + H };
+      },
+      vb: function () { return [0, 0, 1000, this.tray().fine + 12]; },
+      dispX: function (i) { return this.tray().pos[i].x; },
+      dispY: function (i) { return this.tray().pos[i].y; },
+      creaDaDisp: function (i) { var d = this.disp[i], s = nuova(geoQ().L / d.den, { den: d.den, mat: d.mat, color: d.color }); s.u = U / d.den; return s; },
+      etichetta: function (s) { return s.den ? { den: s.den, mod: SYM() } : null; },
+      geom: function () {
+        var g = {};
+        for (var k = 0; k < this.nb; k++) g['b' + k] = { kind: 'track', x0: this.X(this.start[k]), y: this.rowY(k) };
+        return g;
+      },
+      zone: function () {
+        var z = [], fine = geoQ().n;
+        for (var k = 0; k < this.nb; k++)
+          z.push({ type: 'track', list: 'b' + k, rect: { x: 0, y: this.rowY(k) - 8, w: 1000, h: k === 0 ? 76 : 46 },
+            maxU: maxU() - this.start[k], pieno: 'Questo modulo andrebbe oltre ' + iH(fine, SYM()) + ': la retta finisce lì.' });
+        z.push({ type: 'trash', rect: { x: -200, y: -200, w: 1400, h: 2000 } });
+        return z;
+      },
+      coincidenze: function () {
+        var per = {}, out = [], k, chiave;
+        for (k = 0; k < this.nb; k++) if (this.pieno(k)) { chiave = String(this.fineU(k)); (per[chiave] = per[chiave] || []).push(k); }
+        for (chiave in per) if (per.hasOwnProperty(chiave) && per[chiave].length > 1) out.push({ u: +chiave, k: per[chiave] });
+        return out;
+      },
+      sfondo: function (g) {
+        var self = this, G = geoQ(), Y = this.Y(), top = this.rowY(this.nb - 1) - 8, fine = this.X(maxU()), k;
+        if (livello === 'oltre') {
+          el('rect', { x: this.X(U), y: top, width: G.L, height: Y - top, fill: '#f6f1e6' }, g);
+          el('rect', { x: this.X(2 * U), y: top, width: G.L, height: Y - top, fill: '#ecf0f4' }, g);
+        }
+        for (k = 0; k < this.nb; k++) {
+          var x0 = this.X(this.start[k]);
+          el('rect', { x: x0, y: this.rowY(k), width: fine - x0, height: H, rx: 4, fill: 'none', stroke: '#e3dccd', 'stroke-width': 1.5, 'stroke-dasharray': '5 5' }, g);
+          if (this.nb > 1) txt(g, 22, this.rowY(k) + 21, String(k + 1), 17, { 'text-anchor': 'middle', fill: MUTED });
+          if (this.start[k]) guida(g, x0, this.rowY(k) - 4, Y);
+        }
+        var fr = Math.min(fine + 56, 994);
+        el('line', { x1: G.X0 - 22, y1: Y, x2: fr - 10, y2: Y, stroke: INK, 'stroke-width': 3, 'stroke-linecap': 'round' }, g);
+        el('path', { d: 'M' + fr + ',' + Y + ' l-14,-8 l0,16 Z', fill: INK }, g);
+        var et = [], i;
+        for (i = 0; i <= G.n; i++) (function (i) {
+          var x = self.X(i * U);
+          el('line', { x1: x, y1: Y - 14, x2: x, y2: Y + 14, stroke: INK, 'stroke-width': 3 }, g);
+          et.push({ x: x, w: i ? larghInt(i, 18, SYM()) : 16, f: function (cy) {
+            if (i) intS(g, x, cy, i, 18, SYM(), 'middle'); else txt(g, x, cy + 8, '0', 23, { 'text-anchor': 'middle', 'font-weight': 900 });
+          } });
+        })(i);
+        this.fisse.forEach(function (f) {
+          var x = self.X(f.u);
+          el('line', { x1: x, y1: top + 2, x2: x, y2: Y + 14, stroke: INK, 'stroke-width': 3 }, g);
+          if (f.misteriosa) et.push({ x: x, w: 30, f: function (cy) {
+            el('rect', { x: x - 15, y: cy - 18, width: 30, height: 36, rx: 7, fill: '#fff', stroke: INK, 'stroke-width': 2, 'stroke-dasharray': '4 3' }, g);
+            txt(g, x, cy + 8, '?', 22, { 'text-anchor': 'middle', 'font-weight': 900 });
+          } });
+          else et.push({ x: x, w: larghExpr(f.toks, 15, SYM()), f: function (cy) { exprS(g, x, cy, f.toks, 15, 'middle'); } });
+        });
+        this.tacche.forEach(function (t) {
+          if (t.nome) et.push({ x: self.X(t.u), w: larghExpr(t.nome, 15, SYM()), f: function (cy) { exprS(g, self.X(t.u), cy, t.nome, 15, 'middle'); } });
+        });
+        et.sort(function (a, b) { return a.x - b.x; });
+        var liv = [];
+        et.forEach(function (e) {
+          var l = 0;
+          while (l < 1 && liv[l] !== undefined && liv[l] > e.x - e.w / 2 - 6) l++;
+          liv[l] = e.x + e.w / 2;
+          var cy = Y + 38 + l * 40;
+          if (l) el('line', { x1: e.x, y1: Y + 16, x2: e.x, y2: cy - 20, stroke: '#b9b1a1', 'stroke-width': 1.2, 'stroke-dasharray': '2 3' }, g);
+          e.f(cy);
+        });
+        txt(g, G.X0, Y + 124, 'Prendi un modulo:', 17, { fill: MUTED });
+      },
+      primoPiano: function (g) {
+        var self = this, Y = this.Y(), top = this.rowY(this.nb - 1) - 6, tray = this.tray();
+        this.coincidenze().forEach(function (c) {
+          var x = self.X(c.u), kmax = Math.max.apply(null, c.k);
+          el('line', { x1: x, y1: self.rowY(kmax) - 8, x2: x, y2: Y + 14, stroke: INK, 'stroke-width': 3 }, g);
+          el('circle', { cx: x, cy: self.rowY(kmax) - 10, r: 5, fill: INK }, g);
+        });
+        this.tacche.forEach(function (t, i) {
+          var x = self.X(t.u), scelta = i === self.selT, col = t.rossa ? RED : INK;
+          var tg = el('g', { 'data-tacca': i }, g);
+          el('rect', { x: x - 12, y: top - 14, width: 24, height: Y + 34 - top, fill: 'transparent' }, tg);
+          el('line', { x1: x, y1: top, x2: x, y2: Y + 14, stroke: col, 'stroke-width': scelta ? 4 : 2.5 }, tg);
+          el('path', { d: 'M' + (x - 7) + ',' + (top - 11) + ' l14,0 l-7,10 Z', fill: scelta ? col : '#fff', stroke: col, 'stroke-width': 1.5 }, tg);
+        });
+        this.disp.forEach(function (d, i) {
+          var s = { id: 0, len: geoQ().L / d.den, mat: d.mat, color: d.color, den: d.den };
+          disegnaStriscia(g, s, tray.pos[i].x, tray.pos[i].y, 1, { disp: i, sel: sel && sel.disp === i }, 'data-disp');
+        });
+      },
+      dopo: function (s) {
+        if (s && s.loc && s.loc.list) this.ultimo = +s.loc.list.slice(1);
+        this.tacche.forEach(function (t) { t.rossa = false; });
+        var m = this.avviso ? this.avviso() : '', u = this.ultimo;
+        if (!m && this.nb > 1) this.coincidenze().forEach(function (c) {
+          if (c.k.indexOf(u) >= 0) m = 'Le file ' + binari(c.k) + ' finiscono sulla stessa tacca.';
+        });
+        if (m) di(m, true);
+      },
+      segna: function () {
+        var k = this.ultimo, j, i;
+        if (!this.pieno(k)) for (j = 0; j < this.nb; j++) if (this.pieno(j)) k = j;
+        if (!this.pieno(k)) { di('Prima accosta almeno un modulo sulla retta.'); return; }
+        var v = this.fineU(k);
+        for (i = 0; i < this.tacche.length; i++) if (this.tacche[i].u === v) { this.selT = i; di('Qui c\'è già una tacca.'); disegna(); return; }
+        this.tacche.push({ u: v, nome: null });
+        this.selT = this.tacche.length - 1;
+        di(this.dopoSegna ? this.dopoSegna() : 'La tacca è segnata alla fine della fila ' + binari([k]) + '.');
+        disegna();
+      },
+      toccaTacca: function (i) { this.selT = this.selT === i ? -1 : i; di(this.selT >= 0 ? 'Tacca scelta.' : ''); disegna(); },
+      togliModulo: function () {
+        var l = D.lists['b' + this.ultimo], k;
+        if (!l.length) for (k = 0; k < this.nb; k++) if (D.lists['b' + k].length) l = D.lists['b' + k];
+        if (l.length) togli(byId(l[l.length - 1]));
+        di(''); disegna();
+      },
+      cancellaTacca: function () {
+        if (!this.tacche.length) return;
+        this.tacche.splice(this.selT >= 0 ? this.selT : this.tacche.length - 1, 1);
+        this.selT = -1; di(''); disegna();
+      },
+      taccaAttiva: function () { return this.tacche[this.selT] || this.tacche[this.tacche.length - 1] || null; }
+    };
+    for (var k in o) if (o.hasOwnProperty(k)) q[k] = o[k];
+    return q;
+  }
+
+  /* ---------- quarta, fino all'intero ---------- */
+  var q11 = creaQ({
+    nome: 'Componi', nb: 1, scrive: false, altra: 'Un\'altra frazione',
+    come: ['I moduli si accostano in fila a partire dallo 0, senza buchi.', 'Quando la fila arriva dove pensi, premi Segna una tacca e poi Controlla.'],
+    nuova: function () {
+      var d = pick(ATTIVE());
+      this.T = { n: d === 2 ? 1 : unoAcaso(2, d - 1), d: d };
+      this.pulisci();
+    },
+    consegna: function () { return 'Trova sulla retta la tacca ' + nomeFr(this.T.n, this.T.d) + ': accosta i moduli a partire dallo 0, poi segna la tacca alla fine della fila.'; },
+    controlla: function () {
+      var t = this.taccaAttiva(), T = uFr(this.T.n, this.T.d), nm = nomeFr(this.T.n, this.T.d);
+      if (!t) { di(this.pieno(0) ? 'Segna una tacca alla fine della fila, poi premi Controlla.' : 'Accosta i moduli sulla retta a partire dallo 0.', true); return; }
+      if (t.u === T) { t.nome = [{ n: this.T.n, d: this.T.d }]; t.rossa = false; di('La tacca è proprio a ' + nm + '.', true); }
+      else { t.rossa = true; di('Questa tacca è ' + vicino(t.u, T) + ' di ' + nm + '.', true); }
+      disegna();
+    }
+  });
+
+  var q12 = creaQ({
+    nome: 'Equivalenti', nb: 3, altra: false,
+    come: ['Su ogni binario accosta moduli tutti uguali, diversi da un binario all\'altro.', 'Quando due file finiscono sulla stessa tacca compare una linea verticale.', 'Scrivi l\'uguaglianza con le tessere e premi Controlla.'],
+    consegna: function () { return 'Frazioni equivalenti: accosta moduli diversi sui tre binari. Quando le file finiscono sulla stessa tacca, scrivi l\'uguaglianza, per esempio ' + nomeFr(1, 2) + ' = ' + nomeFr(2, 4) + '.'; },
+    controlla: function () {
+      var a = scritturaQ(this);
+      if (a === false) return;
+      if (!a) {
+        var c = this.coincidenze();
+        di(c.length ? 'Le file ' + binari(c[0].k) + ' finiscono sulla stessa tacca: ora scrivi l\'uguaglianza con le tessere.' : 'Per ora nessuna coppia di file finisce sulla stessa tacca.', true);
+        return;
+      }
+      if (a.length < 2) { di('Per scrivere un\'uguaglianza servono almeno due frazioni, con il segno = in mezzo.', true); return; }
+      if (tuttiUguali(a)) di('La scrittura è vera: ' + a.map(function (m) { return tokH(m.toks); }).join(', ') + ' arrivano ' + (a.length === 2 ? 'tutte e due' : 'tutte') + ' alla stessa tacca.', true);
+      else di(falsaMsg(a), true);
+    }
+  });
+
+  var q13 = creaQ({
+    nome: 'Tacca misteriosa', nb: 2, altra: 'Un\'altra tacca', nomi: [],
+    come: function () { return ['Accosta i moduli dallo 0 fino alla tacca con il punto di domanda.', 'Puoi provare file diverse sui due binari.', 'Un nome può essere una frazione sola oppure una somma, come ' + nomeFr(2, 8) + ' <span class="q">+</span> ' + nomeFr(1, 4) + '.']; },
+    nuova: function () {
+      var d = pick(ATTIVE()), n;
+      do { n = unoAcaso(1, d - 1); } while (mcd(n, d) !== 1);
+      this.M = uFr(n, d); this.nomi = [];
+      this.fisse = [{ u: this.M, misteriosa: true }];
+      this.pulisci();
+    },
+    consegna: function () { return 'La tacca misteriosa: accosta i moduli dallo 0 fino a raggiungerla, poi dalle un nome con le tessere. Una tacca può avere tanti nomi.'; },
+    avviso: function () {
+      for (var k = 0; k < this.nb; k++) if (this.pieno(k) && this.fineU(k) === this.M) return 'La fila ' + binari([k]) + ' arriva proprio alla tacca misteriosa.';
+      return '';
+    },
+    controlla: function () {
+      var a = scritturaQ(this);
+      if (a === false) return;
+      if (!a) { di(this.avviso() || 'Accosta i moduli dallo 0 fino alla tacca misteriosa, poi scrivi il suo nome con le tessere.', true); return; }
+      if (a.length !== 1) { di('Scrivi un nome alla volta, senza il segno =.', true); return; }
+      var v = a[0].val;
+      if (v !== this.M) { di('Il nome ' + tokH(a[0].toks) + ' indica una tacca ' + vicino(v, this.M) + ' di quella misteriosa.', true); return; }
+      var chiave = JSON.stringify(a[0].toks), nuovo = true;
+      this.nomi.forEach(function (n) { if (JSON.stringify(n) === chiave) nuovo = false; });
+      if (nuovo) this.nomi.push(a[0].toks);
+      this.tok = [];
+      costruisci();
+      di((nuovo ? 'Sì: ' : 'Questo nome c\'è già: ') + tokH(a[0].toks) + ' è un nome della tacca misteriosa.' +
+        (this.nomi.length > 1 ? ' Tutti i nomi trovati indicano la stessa tacca: ' + this.nomi.map(function (n) { return tokH(n); }).join(' <span class="q">=</span> ') + '.' : ' Prova a trovarne altri.'), true);
+    }
+  });
+
+  var q14 = creaQ({
+    nome: 'Somme e sottrazioni', nb: 2, altra: 'Un\'altra prova', tipo: 'somma', multipli: true,
+    nuova: function () {
+      var A_ = ATTIVE(), i, b, d, a, c, ok = false, self = this;
+      this.nb = this.tipo === 'somma' ? 2 : 1;
+      for (i = 0; i < 600 && !ok; i++) {
+        b = pick(A_); d = pick(A_);
+        if (this.tipo === 'somma') {
+          var mult = b !== d && (d % b === 0 || b % d === 0);
+          if (this.multipli ? !mult : (d % b === 0 || b % d === 0 || !comune(b, d))) continue;
+        } else if (this.tipo === 'buco') {
+          if (b === d || !comune(b, d)) continue;
+        } else {
+          if (b === d || !comune(b, d) || (i < 300 && d % b !== 0)) continue;
+        }
+        a = unoAcaso(1, Math.max(1, b - 1)); c = unoAcaso(1, Math.max(1, d - 1));
+        if (this.tipo === 'somma') ok = uFr(a, b) + uFr(c, d) <= U;
+        else ok = uFr(c, d) > uFr(a, b);
+      }
+      if (!ok) { b = 2; d = 4; a = 1; c = 3; }
+      this.P = { a: a, b: b, c: c, d: d };
+      var Au = uFr(a, b), Cu = uFr(c, d);
+      if (this.tipo === 'somma') { this.T = Au + Cu; this.fisse = []; }
+      else if (this.tipo === 'buco') { this.T = Cu - Au; this.fisse = [{ u: Au, toks: [{ n: a, d: b }] }, { u: Cu, toks: [{ n: c, d: d }] }]; }
+      else { this.T = Cu - Au; this.fisse = [{ u: Cu, toks: [{ n: c, d: d }] }]; }
+      this.pulisci();
+    },
+    partenze: function () { if (this.tipo === 'buco') this.start[0] = uFr(this.P.a, this.P.b); },
+    frase: function () {
+      var P = this.P;
+      if (this.tipo === 'somma') return nomeFr(P.a, P.b) + ' <span class="q">+</span> ' + nomeFr(P.c, P.d);
+      return nomeFr(P.c, P.d) + ' <span class="q">' + MENO + '</span> ' + nomeFr(P.a, P.b);
+    },
+    consegna: function () {
+      var P = this.P;
+      if (this.tipo === 'somma') return 'Somma misteriosa: quanto fa ' + this.frase() + '? Sul binario 1 accosta i moduli delle due frazioni. Sul binario 2 cerca un modulo che, ripetuto, arrivi alla stessa tacca. Poi scrivi il risultato come una sola frazione.';
+      if (this.tipo === 'buco') return 'Tappiamo il buco: trova i moduli che riempiono esattamente lo spazio tra ' + nomeFr(P.a, P.b) + ' e ' + nomeFr(P.c, P.d) + '. Poi scrivi quanto fa ' + this.frase() + '.';
+      return 'La frazione mancante: ' + nomeFr(P.a, P.b) + ' <span class="q">+ ? =</span> ' + nomeFr(P.c, P.d) + '. Accosta i moduli dallo 0: prima ' + nomeFr(P.a, P.b) + ', poi quelli che mancano. Scrivi la frazione che manca.';
+    },
+    come: ['I moduli si accostano in fila senza buchi.', 'Se due file finiscono sulla stessa tacca compare una linea verticale.', 'Per scrivere il risultato come una sola frazione serve un modulo che stia un numero intero di volte in tutte le frazioni.'],
+    avviso: function () {
+      var P = this.P, E = this.fineU(0);
+      if (this.tipo === 'somma') {
+        if (this.pieno(0) && this.pieno(1) && E === this.fineU(1)) {
+          var l = D.lists.b1, d0 = byId(l[0]).den, uguali = true;
+          l.forEach(function (id) { if (byId(id).den !== d0) uguali = false; });
+          if (uguali) return 'Con ' + l.length + ' ' + pl(l.length, 'modulo', 'moduli') + ' da ' + nomeFr(1, d0) + ' arrivi alla stessa tacca della fila del binario 1.';
+        }
+        return '';
+      }
+      if (!this.pieno(0)) return '';
+      var C = uFr(P.c, P.d);
+      if (this.tipo === 'buco') return E === C ? 'Il buco è riempito esattamente.' : (E > C ? 'La fila va oltre ' + nomeFr(P.c, P.d) + '.' : '');
+      return E === C ? 'La fila arriva proprio a ' + nomeFr(P.c, P.d) + '.' : (E > C ? 'La fila va oltre ' + nomeFr(P.c, P.d) + '.' : '');
+    },
+    unita: function (e) {
+      var P = this.P;
+      if (e % P.b === 0 && e % P.d === 0) return ' Il modulo ' + nomeFr(1, e) + ' sta un numero intero di volte sia in ' + nomeFr(P.a, P.b) + ' sia in ' + nomeFr(P.c, P.d) + '.';
+      return '';
+    },
+    controlla: function () {
+      var a = scritturaQ(this), P = this.P, T = this.T, E = this.fineU(0), C = uFr(P.c, P.d);
+      if (a === false) return;
+      if (!a) {
+        if (!this.pieno(0)) { di(this.tipo === 'buco' ? 'Accosta i moduli a partire dalla tacca ' + nomeFr(P.a, P.b) + '.' : 'Accosta i moduli sul binario 1, a partire dallo 0.', true); return; }
+        if (this.tipo === 'somma') di(E === T ? 'La fila del binario 1 è lunga quanto ' + this.frase() + '. Ora scrivi il risultato come una sola frazione.' : 'La fila del binario 1 è ' + (E < T ? 'più corta' : 'più lunga') + ' di ' + this.frase() + '.', true);
+        else if (this.tipo === 'buco') di(E === C ? 'Il buco è riempito esattamente. Ora scrivi quanto fa ' + this.frase() + '.' : (E < C ? 'La fila si ferma prima di ' : 'La fila va oltre ') + nomeFr(P.c, P.d) + '.', true);
+        else di(E === C ? 'La fila arriva proprio a ' + nomeFr(P.c, P.d) + '. Ora scrivi la frazione che manca.' : (E < C ? 'La fila si ferma prima di ' : 'La fila va oltre ') + nomeFr(P.c, P.d) + '.', true);
+        return;
+      }
+      if (!tuttiUguali(a)) { di(falsaMsg(a), true); return; }
+      var r = a[a.length - 1];
+      if (this.tipo === 'manca' && a.length > 1) { di(r.val === C ? 'La scrittura è vera.' : 'La scrittura è vera, ma non arriva a ' + nomeFr(P.c, P.d) + '.', true); return; }
+      if (r.val !== T) {
+        var cosa = this.tipo === 'manca' ? 'Con ' + tokH(r.toks) + ' la somma arriva a una tacca ' + vicino(r.val + uFr(P.a, P.b), C) + ' di ' + nomeFr(P.c, P.d) + '.' :
+          tokH(r.toks) + ' è ' + vicino(r.val, T) + ' del risultato di ' + this.frase() + '.';
+        di(cosa, true); return;
+      }
+      if (r.tipo === 'int') {
+        var tutto = ' <span class="q">=</span> ' + tokH(r.toks) + '.';
+        if (this.tipo === 'somma') di('Vero: ' + this.frase() + tutto + ' Le due frazioni insieme formano un intero.', true);
+        else if (this.tipo === 'buco') di('Vero: ' + this.frase() + tutto, true);
+        else di('Vero: ' + nomeFr(P.a, P.b) + ' <span class="q">+</span> ' + tokH(r.toks) + ' <span class="q">=</span> ' + nomeFr(P.c, P.d) + '.', true);
+        return;
+      }
+      if (r.tipo !== 'fr') { di('Il valore è giusto: ora prova a scriverlo come una sola frazione.', true); return; }
+      var e = r.toks[0].d;
+      if (this.tipo === 'somma') di('Vero: ' + this.frase() + ' <span class="q">=</span> ' + tokH(r.toks) + '.' + this.unita(e), true);
+      else if (this.tipo === 'buco') di('Vero: ' + this.frase() + ' <span class="q">=</span> ' + tokH(r.toks) + '.' + this.unita(e), true);
+      else di('Vero: ' + nomeFr(P.a, P.b) + ' <span class="q">+</span> ' + tokH(r.toks) + ' <span class="q">=</span> ' + nomeFr(P.c, P.d) + '.', true);
+    }
+  });
+
+  /* ---------- quarta, oltre l'intero ---------- */
+  var q21 = creaQ({
+    nome: 'Oltre l\'1', nb: 1, altra: false,
+    come: ['Le file possono andare oltre il primo intero, fino al terzo.', 'Segna una tacca alla fine della fila, poi scrivi il suo nome e premi Controlla.', 'Per dare il nome a un\'altra tacca, toccala.'],
+    consegna: function () { return 'Andiamo oltre l\'1: accosta i moduli dallo 0 e supera ' + iH(1, SYM()) + '. Segna una tacca alla fine della fila e scrivi il suo nome.'; },
+    controlla: function () {
+      var t = this.taccaAttiva();
+      if (!t) { di(this.pieno(0) ? 'Segna una tacca alla fine della fila, poi scrivi il suo nome.' : 'Accosta i moduli a partire dallo 0.', true); return; }
+      var a = scritturaQ(this);
+      if (a === false) return;
+      if (!a) { di('Scrivi il nome della tacca con le tessere, poi premi Controlla.', true); return; }
+      if (!tuttiUguali(a)) { di(falsaMsg(a), true); return; }
+      var r = a[a.length - 1];
+      if (r.val !== t.u) { t.rossa = true; di('Il nome ' + tokH(r.toks) + ' indica una tacca ' + vicino(r.val, t.u) + ' di questa.', true); disegna(); return; }
+      var extra = '';
+      if (r.tipo === 'fr' && t.u > U && t.u % U) {
+        var f = r.toks[0], k = Math.floor(f.n / f.d);
+        extra = ' Si può scrivere anche ' + misto(k, f.n - k * f.d, f.d) + '.';
+      }
+      t.nome = r.toks; t.rossa = false; this.tok = [];
+      costruisci(); disegna();
+      di('Sì: ' + tokH(r.toks) + ' è il nome di questa tacca.' + extra, true);
+    }
+  });
+
+  var q22 = creaQ({
+    nome: 'Interi nascosti', nb: 1, altra: 'Un\'altra frazione', verso: 'fm',
+    come: function () { return ['Costruisci la frazione accostando i moduli dallo 0.', 'Guarda quanti interi supera la fila.', 'Un numero misto si scrive con le tessere degli interi, per esempio ' + misto(2, 1, 3) + '.']; },
+    nuova: function () {
+      var d = pick(ATTIVE()), n;
+      do { n = unoAcaso(d + 1, 3 * d - 1); } while (n % d === 0);
+      this.T = { n: n, d: d }; this.k = Math.floor(n / d); this.r = n % d;
+      this.pulisci();
+    },
+    nome1: function () { return this.verso === 'fm' ? nomeFr(this.T.n, this.T.d) : misto(this.k, this.r, this.T.d); },
+    consegna: function () {
+      return this.verso === 'fm' ?
+        'Gli interi nascosti: costruisci ' + this.nome1() + ' con i moduli. Quanti interi ci sono dentro? Poi scrivila come interi più una frazione.' :
+        'Gli interi nascosti: costruisci ' + this.nome1() + ' con i moduli, poi scrivilo come una sola frazione.';
+    },
+    avviso: function () { return this.pieno(0) && this.fineU(0) === uFr(this.T.n, this.T.d) ? 'La fila arriva proprio a ' + this.nome1() + '.' + (this.verso === 'fm' ? ' Quanti interi ci sono dentro?' : '') : ''; },
+    controlla: function () {
+      var a = scritturaQ(this), T = uFr(this.T.n, this.T.d), E = this.fineU(0);
+      if (a === false) return;
+      if (!a) {
+        if (!this.pieno(0)) di('Accosta i moduli a partire dallo 0.', true);
+        else di(E === T ? 'La fila arriva proprio a ' + this.nome1() + '. Ora scrivila con le tessere.' : 'La fila è ' + (E < T ? 'più corta' : 'più lunga') + ' di ' + this.nome1() + '.', true);
+        return;
+      }
+      if (!tuttiUguali(a)) { di(falsaMsg(a), true); return; }
+      var r = a[a.length - 1];
+      if (r.val !== T) { di(tokH(r.toks) + ' indica una tacca ' + vicino(r.val, T) + ' di ' + this.nome1() + '.', true); return; }
+      if (this.verso === 'fm') {
+        if (r.tipo === 'misto') di('Vero: ' + nomeFr(this.T.n, this.T.d) + ' <span class="q">=</span> ' + tokH(r.toks) + '. Dentro ci sono ' + this.k + ' ' + pl(this.k, 'intero', 'interi') + ' e ancora ' + nomeFr(this.r, this.T.d) + '.', true);
+        else di('Il valore è giusto: ora scrivilo come interi più una frazione più piccola di ' + INTH() + '.', true);
+      } else {
+        if (r.tipo === 'fr') di('Vero: ' + this.nome1() + ' <span class="q">=</span> ' + tokH(r.toks) + '.', true);
+        else di('Il valore è giusto: ora scrivilo come una sola frazione.', true);
+      }
+    }
+  });
+
+  var q23 = creaQ({
+    nome: 'Somme', nb: 2, altra: 'Un\'altra somma', forme: null,
+    come: ['Sul binario 1 accosta i moduli delle due frazioni.', 'Sul binario 2 puoi cercare un modulo che arrivi alla stessa tacca.', 'Il risultato si scrive in due modi: come una sola frazione e come numero misto.'],
+    nuova: function () {
+      var A_ = ATTIVE(), i, b, d, a, c, ok = false;
+      for (i = 0; i < 600 && !ok; i++) {
+        b = pick(A_); d = pick(A_);
+        if (!comune(b, d) || (i < 300 && b === d)) continue;
+        a = unoAcaso(1, Math.max(1, b - 1)); c = unoAcaso(1, Math.max(1, d - 1));
+        ok = uFr(a, b) + uFr(c, d) > U;
+      }
+      if (!ok) { b = 4; d = 4; a = 3; c = 3; }
+      this.P = { a: a, b: b, c: c, d: d }; this.T = uFr(a, b) + uFr(c, d);
+      this.forme = { fr: false, misto: false };
+      this.pulisci();
+    },
+    frase: function () { return nomeFr(this.P.a, this.P.b) + ' <span class="q">+</span> ' + nomeFr(this.P.c, this.P.d); },
+    consegna: function () { return 'Quanto fa ' + this.frase() + '? Accosta i moduli, trova la tacca del risultato e scrivilo sia come una sola frazione sia come numero misto.'; },
+    controlla: function () {
+      var a = scritturaQ(this), T = this.T, E = this.fineU(0), self = this;
+      if (a === false) return;
+      if (!a) {
+        if (!this.pieno(0)) di('Accosta sul binario 1 i moduli delle due frazioni, a partire dallo 0.', true);
+        else di(E === T ? 'La fila del binario 1 è lunga quanto ' + this.frase() + '. Ora scrivi il risultato.' : 'La fila del binario 1 è ' + (E < T ? 'più corta' : 'più lunga') + ' di ' + this.frase() + '.', true);
+        return;
+      }
+      if (!tuttiUguali(a)) { di(falsaMsg(a), true); return; }
+      if (a[0].val !== T) { di(tokH(a[a.length - 1].toks) + ' è ' + vicino(a[0].val, T) + ' del risultato di ' + this.frase() + '.', true); return; }
+      var trovate = [];
+      a.forEach(function (m) {
+        if (m.tipo === 'fr' && !self.forme.fr) { self.forme.fr = true; trovate.push(m); }
+        if (m.tipo === 'misto' && !self.forme.misto) { self.forme.misto = true; trovate.push(m); }
+      });
+      var f = this.forme, msg = 'Vero: ' + this.frase() + ' <span class="q">=</span> ' + tokH(a[a.length - 1].toks) + '. ';
+      if (f.fr && f.misto) msg += 'Il risultato è scritto in tutti e due i modi: come una sola frazione e come numero misto.';
+      else if (f.fr) msg += 'Il risultato è scritto come una sola frazione: ora scrivilo anche come numero misto, interi più una frazione.';
+      else if (f.misto) msg += 'Il risultato è scritto come numero misto: ora scrivilo anche come una sola frazione.';
+      else msg = 'Il valore è giusto: ora scrivi il risultato come una sola frazione e come numero misto.';
+      if (trovate.length) { this.tok = []; costruisci(); }
+      di(msg, true);
+    }
+  });
+
+  var LIV = {
+    terza: { nomi: { 1: 'Fare ordine', 2: 'L\'intero', 3: 'Cambiamo modulo', 4: 'Linea dei numeri' }, m: { 1: m1, 2: m2, 3: m3, 4: m4 } },
+    fino: { m: { 1: q11, 2: q12, 3: q13, 4: q14 } },
+    oltre: { m: { 1: q21, 2: q22, 3: q23 } }
+  };
+  var QUARTA = [q11, q12, q13, q14, q21, q22, q23];
+
+  /* =========================================================
+     COMANDI E PANNELLO
+     ========================================================= */
+  var FRECCIA_SX = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
+  var FRECCIA_DX = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>';
+  var RIC = '<button type="button" class="btn" data-act="ricomincia">Ricomincia</button>';
+  var CON = '<button type="button" class="btn dark" data-act="controlla">Controlla</button>';
+  function sw(act, testo, on) { return '<button type="button" class="switch" data-act="' + act + '" aria-pressed="' + (on ? 'true' : 'false') + '"><span class="tr"></span>' + testo + '</button>'; }
+  function scelta(act, opzioni, val, col) {
+    return '<div class="scelta' + (col ? ' col' : '') + '">' + opzioni.map(function (o) {
+      return '<button type="button" data-act="' + act + '" data-v="' + o[0] + '" class="' + (String(o[0]) === String(val) ? 'on' : '') + '">' + o[1] + '</button>';
+    }).join('') + '</div>';
+  }
+  var COME = '<li>Trascina una striscia, oppure toccala e poi tocca il punto dove vuoi portarla.</li>';
+  var INS = function () { return '<div><h2>Per l\'insegnante</h2>' + sw('etichette', 'Mostra le etichette', etichette) + '</div>'; };
+
+  function costruisci() { if (livello === 'terza') costruisciTerza(); else costruisciQ(); }
+
+  /* ---------- comandi della quarta ---------- */
+  var pk = { n: 1, d: 2 };
+  function sistemaPk() {
+    var a = ATTIVE();
+    if (a.indexOf(pk.d) < 0) pk.d = a[0];
+    var max = pk.d * (livello === 'oltre' ? 3 : 1);
+    pk.n = clamp(pk.n, 1, max);
+  }
+  function comandiQ(q) {
+    var r1 = '<div class="riga"><button type="button" class="btn dark" data-act="qsegna">Segna una tacca</button>' +
+      '<button type="button" class="btn" style="gap:0" data-act="qviatacca">Cancella<span class="lungo">&nbsp;la</span>&nbsp;tacca</button>' +
+      '<button type="button" class="btn" style="gap:0" data-act="qviamod">Togli<span class="lungo">&nbsp;l\'ultimo</span>&nbsp;modulo</button>' +
+      RIC + (q.scrive ? '' : CON) + '</div>';
+    if (!q.scrive) return r1;
+    var ints = '';
+    (livello === 'oltre' ? [1, 2, 3] : [1]).forEach(function (k) { ints += '<button type="button" class="btn tessera" data-qint="' + k + '">' + iH(k, SYM()) + '</button>'; });
+    var ops = '';
+    ['+', MENO, '='].forEach(function (o) { ops += '<button type="button" class="btn tessera" data-qop="' + o + '">' + o + '</button>'; });
+    var picker = '<div class="picker" aria-label="Scegli la frazione">' +
+      '<div class="pr"><button type="button" class="btn mini" data-pk="n-" aria-label="Numeratore più piccolo">' + MENO + '</button><span class="pv" id="pkN"></span><button type="button" class="btn mini" data-pk="n+" aria-label="Numeratore più grande">+</button></div>' +
+      '<div class="pb"></div>' +
+      '<div class="pr"><button type="button" class="btn mini" data-pk="d-" aria-label="Denominatore precedente">' + MENO + '</button><span class="pv" id="pkD"></span><button type="button" class="btn mini" data-pk="d+" aria-label="Denominatore successivo">+</button></div></div>';
+    return r1 +
+      '<div class="riga"><div class="scrittura" id="scrittura"></div><button type="button" class="btn" data-act="qindietro">Cancella</button>' + CON + '</div>' +
+      '<div class="riga">' + picker + '<button type="button" class="btn tessera" data-act="qmetti" id="qmetti" aria-label="Metti la frazione nella scrittura"></button>' + ops + ints + '</div>';
+  }
+  function aggiornaPicker() {
+    sistemaPk();
+    if (!$('pkN')) return;
+    $('pkN').textContent = pk.n; $('pkD').textContent = pk.d;
+    $('qmetti').innerHTML = nomeFr(pk.n, pk.d);
+  }
+  function mostraScritturaQ() {
+    var s = $('scrittura'); if (!s) return;
+    var q = M();
+    s.innerHTML = q.tok.length ? tokH(q.tok) : '<span class="vuota">Componi qui la scrittura con le tessere</span>';
+  }
+  function pannelloQ(q) {
+    var h = '';
+    if (q.altra) h += '<div><button type="button" class="btn wide" data-act="qnuova">' + q.altra + '</button></div>';
+    if (q === q14) {
+      h += '<div><h2>Che cosa facciamo</h2>' + scelta('qtipo', [['somma', 'Somma misteriosa'], ['buco', 'Tappiamo il buco'], ['manca', 'La frazione mancante']], q14.tipo, true) + '</div>';
+      if (q14.tipo === 'somma') h += '<div><h2>I denominatori</h2>' + scelta('qmult', [[1, 'uno multiplo dell\'altro'], [0, 'non multipli']], q14.multipli ? 1 : 0, true) + '</div>';
+    }
+    if (q === q22) h += '<div><h2>Verso</h2>' + scelta('qverso', [['fm', 'dalla frazione al numero misto'], ['mf', 'dal numero misto alla frazione']], q22.verso, true) + '</div>';
+    if (q === q13) h += '<div><h2>I nomi trovati</h2><div class="elenco">' + (q13.nomi.length ? q13.nomi.map(function (n) { return '<div>' + tokH(n) + '</div>'; }).join('') : '<span class="nota">Ancora nessuno.</span>') + '</div></div>';
+    var come = typeof q.come === 'function' ? q.come() : (q.come || []);
+    h += '<div class="come"><h2>Come si gioca</h2><ul class="domande">' + COME + come.map(function (c) { return '<li>' + c + '</li>'; }).join('') + '</ul></div>';
+    return h;
+  }
+  function costruisciQ() {
+    var q = M();
+    $('consegna').innerHTML = q.consegna();
+    $('comandi').innerHTML = comandiQ(q);
+    $('pannello').innerHTML = pannelloQ(q);
+    mostraScritturaQ(); aggiornaPicker();
+  }
+
+  function costruisciTerza() {
+    var c = $('comandi'), p = $('pannello'), cons = $('consegna');
+    if (modo === 1) {
+      cons.innerHTML = 'Mi aiutate a fare ordine? Metti ogni striscia nella scatola della sua lunghezza.';
+      c.innerHTML = '<div class="grp">' + RIC + CON + '</div>';
+      p.innerHTML = '<div class="come"><h2>Come si gioca</h2><ul class="domande">' + COME +
+        '<li>Sul banco di prova puoi mettere una striscia sotto il modulo ' + INTH() + ', allineata a sinistra.</li>' +
+        '<li>Puoi anche mettere in fila più strisce uguali: quante ne servono per arrivare ' + adI() + '?</li></ul></div>' + INS();
+    } else if (modo === 2) {
+      cons.innerHTML = 'Forma più interi possibile. Ogni pista è lunga quanto il modulo ' + INTH() + '.';
+      c.innerHTML = '<div class="grp">' + RIC + CON + '</div>';
+      p.innerHTML = '<div><h2>Il mazzo</h2>' + scelta('mazzo', [[2, 'tutte ' + fH(2, SYM())], [3, 'tutte ' + fH(3, SYM())]], m2.den) + '</div>' +
+        '<div class="come"><h2>Come si gioca</h2><ul class="domande">' + COME +
+        '<li>Metti le strisce del mazzo sulle piste: si mettono in fila una dopo l\'altra.</li>' +
+        '<li>Quante strisce servono per arrivare alla fine della pista?</li></ul></div>' + INS();
+    } else if (modo === 3) {
+      if (m3.parte === 1) {
+        var md = m3.mod;
+        cons.innerHTML = 'Taglia dal rotolo una striscia lunga ' + fH(2, md) + ' oppure ' + fH(3, md) + ' e mettila nella sua scatola.';
+        c.innerHTML = '<div class="grp"><button type="button" class="btn freccia" id="tsx" aria-label="Striscia più corta">' + FRECCIA_SX + '</button>' +
+          '<button type="button" class="btn freccia" id="tdx" aria-label="Striscia più lunga">' + FRECCIA_DX + '</button>' +
+          '<button type="button" class="btn" data-act="taglia">Taglia</button></div><span class="sep"></span><div class="grp">' + RIC + CON + '</div>';
+      } else {
+        cons.innerHTML = 'Componi una scrittura con le tessere e controlla se è vera o falsa.';
+        var tess = [];
+        ['A', 'B', 'C'].forEach(function (m) { tess.push('<button type="button" class="btn tessera" data-tok="f" data-den="2" data-mod="' + m + '">' + fH(2, m) + '</button>'); });
+        ['A', 'B', 'C'].forEach(function (m) { tess.push('<button type="button" class="btn tessera" data-tok="f" data-den="3" data-mod="' + m + '">' + fH(3, m) + '</button>'); });
+        ['&gt;', '&lt;', '=', '+'].forEach(function (o, i) { tess.push('<button type="button" class="btn tessera" data-tok="op" data-op="' + ['>', '<', '=', '+'][i] + '">' + o + '</button>'); });
+        c.innerHTML = '<div class="scrittura" id="scrittura"></div><div class="grp"><button type="button" class="btn" data-act="indietro">Cancella</button>' + RIC + CON + '</div>' +
+          '<div class="grp">' + tess.join('') + '</div>';
+        mostraScrittura();
+      }
+      p.innerHTML = '<div><h2>Parte</h2>' + scelta('parte', [[1, 'Tagliare'], [2, 'Confrontare']], m3.parte) + '</div>' +
+        (m3.parte === 1 ?
+          '<div><h2>Modulo</h2>' + scelta('modulo', [['A', 'A'], ['B', 'B'], ['C', 'C']], m3.mod) + '</div>' +
+          '<div class="come"><h2>Come si gioca</h2><ul class="domande">' +
+          '<li>Trascina il cursore sotto il rotolo, oppure usa le frecce, per decidere quanto è lunga la striscia. Poi premi Taglia.</li>' +
+          '<li>Sul banco di prova puoi mettere in fila i pezzi sotto il modulo.</li>' +
+          '<li>Una striscia che non serve si riporta sul rotolo.</li></ul></div>' :
+          '<div><h2>Strisce</h2>' + scelta('quali', [[2, 'le metà'], [3, 'i terzi']], m3.quali) + '</div>' +
+          '<div class="come"><h2>Come si gioca</h2><ul class="domande">' +
+          '<li>Componi una scrittura, per esempio ' + fH(2, 'A') + ' &gt; ' + fH(2, 'B') + ', e premi Controlla.</li>' +
+          '<li>Si possono scrivere anche addizioni: ' + fH(2, 'A') + ' = ' + fH(2, 'B') + ' + ' + fH(2, 'C') + '.</li></ul></div>') + INS();
+    } else {
+      cons.innerHTML = 'Metti le strisce sulla linea a partire dallo 0. Poi segna una tacca alla fine dell\'ultima striscia e scegli la sua etichetta.';
+      var et = [['2', fH(2, '')], ['3', fH(3, '')], ['4', fH(4, '')], ['6', fH(6, '')], ['1', '<span class="q">1</span>']];
+      c.innerHTML = '<div class="grp"><button type="button" class="btn dark" data-act="segna">Segna una tacca</button>' +
+        et.map(function (e) { return '<button type="button" class="btn tessera" data-et="' + e[0] + '">' + e[1] + '</button>'; }).join('') + '</div>' +
+        '<span class="sep"></span><div class="grp"><button type="button" class="btn" style="gap:0" data-act="viatacca">Cancella<span class="lungo">&nbsp;l\'ultima</span>&nbsp;tacca</button>' +
+        '<button type="button" class="btn" style="gap:0" data-act="viastriscia">Togli<span class="lungo">&nbsp;l\'ultima</span>&nbsp;striscia</button></div>' +
+        '<span class="sep"></span><div class="grp">' + RIC + CON + '</div>';
+      p.innerHTML = '<div><h2>Sulla linea</h2><div class="box">' + sw('mostraA', 'Mostra il modulo ' + INTH(), m4.mostraA) + sw('confronta', 'Confronta', m4.confronta) + '</div></div>' +
+        '<div class="come"><h2>Come si gioca</h2><ul class="domande">' + COME +
+        '<li>Le strisce si mettono in fila una dopo l\'altra, a partire dallo 0.</li>' +
+        '<li>Con Confronta vedi insieme le tacche di tutte le strisce.</li></ul></div>' + INS();
+      m4.aggiornaTessere();
+    }
+    if (modo === 3 && m3.parte === 1) { frecciaRipetuta($('tsx'), -1); frecciaRipetuta($('tdx'), 1); }
+  }
+
+  function mostraScrittura() {
+    var s = $('scrittura'); if (!s) return;
+    if (!m3.tessere.length) { s.innerHTML = '<span class="vuota">Componi qui la scrittura con le tessere</span>'; return; }
+    s.innerHTML = m3.tessere.map(function (t) {
+      return t.op ? '<span>' + (t.op === '>' ? '&gt;' : t.op === '<' ? '&lt;' : t.op) + '</span>' : fH(t.den, t.mod);
+    }).join('');
+  }
+
+  function frecciaRipetuta(btn, dir) {
+    var t1 = null, t2 = null, n = 0;
+    function stop() { clearTimeout(t1); clearInterval(t2); t1 = t2 = null; }
+    function passo() { n++; m3.setTaglio(m3.taglio + dir * (n > 25 ? 4 : n > 10 ? 2 : 1)); }
+    function via(e) { if (e) e.preventDefault(); stop(); n = 0; passo(); t1 = setTimeout(function () { t2 = setInterval(passo, 60); }, 400); }
+    if (window.PointerEvent) {
+      btn.addEventListener('pointerdown', via);
+      btn.addEventListener('pointerup', stop); btn.addEventListener('pointerleave', stop); btn.addEventListener('pointercancel', stop);
+    } else {
+      btn.addEventListener('mousedown', via); btn.addEventListener('mouseup', stop); btn.addEventListener('mouseleave', stop);
+      btn.addEventListener('touchstart', via); btn.addEventListener('touchend', stop);
+    }
+  }
+
+  function azioneQ(act, b) {
+    var q = M(), v = b.getAttribute('data-v');
+    if (act === 'ricomincia') { sel = null; q.pulisci(); di(''); costruisci(); disegna(); }
+    else if (act === 'controlla') { sel = null; q.controlla(); }
+    else if (act === 'qsegna') q.segna();
+    else if (act === 'qviatacca') q.cancellaTacca();
+    else if (act === 'qviamod') q.togliModulo();
+    else if (act === 'qindietro') { q.tok.pop(); di(''); mostraScritturaQ(); }
+    else if (act === 'qmetti') aggiungiTok({ n: pk.n, d: pk.d });
+    else if (act === 'qnuova') { sel = null; q.nuova(); di(''); costruisci(); disegna(); }
+    else if (act === 'qtipo') { q14.tipo = v; q14.nuova(); di(''); costruisci(); disegna(); }
+    else if (act === 'qmult') { q14.multipli = v === '1'; q14.nuova(); di(''); costruisci(); disegna(); }
+    else if (act === 'qverso') { q22.verso = v; q22.nuova(); di(''); costruisci(); disegna(); }
+    else return false;
+    return true;
+  }
+  function aggiungiTok(t) {
+    var q = M();
+    if (q.tok.length >= 15) { di('La scrittura è già lunga: puoi controllarla o cancellare qualche tessera.'); return; }
+    q.tok.push(t); di(''); mostraScritturaQ();
+  }
+
+  function azione(act, b) {
+    if (act === 'etichette') {
+      etichette = !etichette;
+      var sw_ = document.querySelectorAll('[data-act="etichette"]');
+      for (var i = 0; i < sw_.length; i++) sw_[i].setAttribute('aria-pressed', etichette);
+      disegna(); return;
+    }
+    if (livello !== 'terza' && azioneQ(act, b)) return;
+    if (act === 'ricomincia') {
+      sel = null; segnate = {};
+      if (modo === 3) { var p = m3.parte, q = m3.quali, md = m3.mod; m3.init(); m3.parte = p; m3.quali = q; m3.mod = md; m3.usa(); }
+      else M().init();
+      di(''); costruisci(); disegna();
+    } else if (act === 'controlla') { sel = null; M().controlla(); }
+    else if (act === 'mazzo') { m2.den = +b.getAttribute('data-v'); m2.init(); sel = null; di(''); costruisci(); disegna(); }
+    else if (act === 'parte') { m3.parte = +b.getAttribute('data-v'); m3.usa(); sel = null; segnate = {}; di(''); costruisci(); disegna(); }
+    else if (act === 'modulo') { m3.mod = b.getAttribute('data-v'); m3.usa(); sel = null; segnate = {}; di(''); costruisci(); disegna(); }
+    else if (act === 'quali') { m3.quali = +b.getAttribute('data-v'); m3.ris = null; di(''); costruisci(); disegna(); }
+    else if (act === 'taglia') m3.taglia();
+    else if (act === 'indietro') { m3.tessere.pop(); m3.ris = null; di(''); mostraScrittura(); disegna(); }
+    else if (act === 'segna') m4.segna();
+    else if (act === 'viatacca') { m4.tacche.pop(); m4.selT = m4.tacche.length - 1; di(''); disegna(); m4.aggiornaTessere(); }
+    else if (act === 'viastriscia') { var l = D.lists.line; if (l.length) togli(byId(l[l.length - 1])); di(''); disegna(); }
+    else if (act === 'mostraA') { m4.mostraA = !m4.mostraA; b.setAttribute('aria-pressed', m4.mostraA); disegna(); }
+    else if (act === 'confronta') { m4.confronta = !m4.confronta; b.setAttribute('aria-pressed', m4.confronta); disegna(); }
+  }
+
+  function clicPulsanti(e) {
+    var b = e.target; while (b && b.tagName !== 'BUTTON') b = b.parentNode;
+    if (!b) return;
+    var act = b.getAttribute('data-act');
+    if (act) { azione(act, b); return; }
+    var tok = b.getAttribute('data-tok');
+    if (tok) {
+      if (m3.tessere.length >= 11) { di('La scrittura è già lunga: puoi controllarla o cancellare qualche tessera.'); return; }
+      m3.tessere.push(tok === 'f' ? { den: +b.getAttribute('data-den'), mod: b.getAttribute('data-mod') } : { op: b.getAttribute('data-op') });
+      m3.ris = null; di(''); mostraScrittura(); disegna(); return;
+    }
+    var et = b.getAttribute('data-et');
+    if (et) { m4.etichetta1(et); return; }
+    var x;
+    if ((x = b.getAttribute('data-pk'))) {
+      var a = ATTIVE(), i = a.indexOf(pk.d);
+      if (x === 'n-') pk.n--; else if (x === 'n+') pk.n++;
+      else if (x === 'd-') pk.d = a[(i - 1 + a.length) % a.length];
+      else pk.d = a[(i + 1) % a.length];
+      aggiornaPicker(); return;
+    }
+    if ((x = b.getAttribute('data-qop'))) { aggiungiTok({ op: x }); return; }
+    if ((x = b.getAttribute('data-qint'))) { aggiungiTok({ k: +x }); return; }
+  }
+  $('comandi').addEventListener('click', clicPulsanti);
+  $('pannello').addEventListener('click', clicPulsanti);
+
+  function costruisciNav() {
+    var L = LIV[livello], h = '';
+    for (var n in L.m) if (L.m.hasOwnProperty(n))
+      h += '<button type="button" data-modo="' + n + '"><b>' + n + '</b><span class="lungo">' + (L.nomi ? L.nomi[n] : L.m[n].nome) + '</span></button>';
+    $('modi').innerHTML = h;
+  }
+  $('modi').addEventListener('click', function (e) {
+    var b = e.target; while (b && b.tagName !== 'BUTTON') b = b.parentNode;
+    if (b) vaiModo(+b.getAttribute('data-modo'));
+  });
+  function vaiModo(n) {
+    modo = n; sel = null; segnate = {};
+    var bb = $('modi').querySelectorAll('[data-modo]');
+    for (var i = 0; i < bb.length; i++) bb[i].className = +bb[i].getAttribute('data-modo') === n ? 'on' : '';
+    var m = M();
+    if (m === m3) { if (!m3.dati) m3.init(); else m3.usa(); }
+    else { if (!m.D) m.init(); D = m.D; }
+    if (m === m4) m4.tacche.forEach(function (t) { t.rossa = false; });
+    di(''); costruisci(); disegna();
+  }
+
+  /* ---------- livelli ---------- */
+  var CORTO = { terza: 'Terza', fino: 'Quarta, fino a 1', oltre: 'Quarta, oltre 1' };
+  function mostra(id, si) { var e = $(id); if (si) e.classList.remove('hidden'); else e.classList.add('hidden'); }
+  function mostraInizio() {
+    mostra('inizio', true); mostra('modi', false); document.querySelector('main').classList.add('hidden');
+    mostra('livBtn', false);
+    document.querySelector('.titolo p').textContent = 'Frazioni di lunghezze';
+  }
+  function vaiLivello(l) {
+    livello = l;
+    document.body.className = l === 'terza' ? '' : 'quarta';
+    mostra('inizio', false); mostra('modi', true); document.querySelector('main').classList.remove('hidden');
+    mostra('livBtn', true);
+    $('livNome').textContent = ': ' + CORTO[l];
+    document.querySelector('.titolo p').textContent = NOMI_LIV[l];
+    costruisciNav(); sistemaPk();
+    vaiModo(1);
+  }
+  $('inizio').addEventListener('click', function (e) {
+    var b = e.target; while (b && b.tagName !== 'BUTTON') b = b.parentNode;
+    if (b && b.getAttribute('data-liv')) vaiLivello(b.getAttribute('data-liv'));
+  });
+  $('livBtn').addEventListener('click', mostraInizio);
+
+  /* ---------- impostazioni per l'insegnante ---------- */
+  function costruisciImpost() {
+    var liv = livello || 'terza', terza = liv === 'terza';
+    var chips = TUTTE.map(function (d) {
+      var on = terza ? [2, 3, 4, 6].indexOf(d) >= 0 : !!impost.unita[d];
+      return '<button type="button" class="chip" data-unita="' + d + '" aria-pressed="' + on + '"' + (terza ? ' disabled' : '') + '>' + fN(1, d, '') + '</button>';
+    }).join('');
+    $('impostCorpo').innerHTML = '<h2>Impostazioni per l\'insegnante</h2>' +
+      '<p class="nota">Livello: ' + NOMI_LIV[liv] + '</p>' +
+      '<div><h3>Simbolo dell\'intero</h3>' + scelta('isym', [['A', '<span class="q">A</span>'], ['⊔', iH(1, '⊔')]], impost.sym[liv]) + '</div>' +
+      '<div><h3>Unità frazionarie disponibili</h3><div class="chips">' + chips + '</div><p class="nota" id="notaUnita" style="margin-top:6px">' +
+      (terza ? 'In terza si lavora sempre con ' + [2, 3, 4, 6].map(function (d) { return fN(1, d, ''); }).join(', ') + '.' :
+        'Valgono per tutta la classe quarta: sono i moduli che si possono prendere e le frazioni delle prove.') + '</p></div>' +
+      '<div><h3>Etichette</h3>' + sw('etichette', 'Mostra le etichette sui moduli', etichette) + '</div>' +
+      '<button type="button" class="btn dark" data-act="chiudi">Chiudi</button>';
+  }
+  function apriImpost() { costruisciImpost(); mostra('impost', true); }
+  $('impBtn').addEventListener('click', apriImpost);
+  $('impost').addEventListener('click', function (e) {
+    if (e.target === $('impost')) { mostra('impost', false); return; }
+    var b = e.target; while (b && b.tagName !== 'BUTTON') b = b.parentNode;
+    if (!b) return;
+    var act = b.getAttribute('data-act'), u = b.getAttribute('data-unita'), liv = livello || 'terza';
+    if (act === 'chiudi') { mostra('impost', false); return; }
+    if (act === 'etichette') { azione('etichette', b); return; }
+    if (act === 'isym') {
+      impost.sym[liv] = b.getAttribute('data-v');
+      costruisciImpost();
+      if (livello) { costruisciNav(); vaiModoStesso(); }
+      return;
+    }
+    if (u && liv !== 'terza') {
+      impost.unita[u] = impost.unita[u] ? 0 : 1;
+      if (!TUTTE.some(function (d) { return impost.unita[d]; })) {
+        impost.unita[u] = 1; costruisciImpost();
+        $('notaUnita').textContent = 'Deve restare almeno un\'unità frazionaria.'; return;
+      }
+      QUARTA.forEach(function (q) { q.D = null; });
+      costruisciImpost();
+      if (livello && livello !== 'terza') vaiModoStesso();
+    }
+  });
+  function vaiModoStesso() {
+    vaiModo(modo);
+  }
+
+  document.addEventListener('keydown', function (e) {
+    if (livello === 'terza' && modo === 3 && m3.parte === 1 && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+      e.preventDefault(); m3.setTaglio(m3.taglio + (e.key === 'ArrowLeft' ? -1 : 1));
+    }
+  });
+
+  /* =========================================================
+     TRASCINARE E TOCCARE
+     ========================================================= */
+  var tr = null;
+  function punto(cx, cy) {
+    var p = svg.createSVGPoint(); p.x = cx; p.y = cy;
+    return p.matrixTransform(svg.getScreenCTM().inverse());
+  }
+
+  function inizio(cx, cy, target) {
+    var p = punto(cx, cy);
+    tr = { cx: cx, cy: cy, p0: p, mosso: false };
+    var n;
+    if ((n = antenato(target, 'data-id'))) { tr.tipo = 'strip'; tr.s = byId(+n.getAttribute('data-id')); tr.el = n; }
+    else if ((n = antenato(target, 'data-disp'))) { tr.tipo = 'disp'; tr.i = +n.getAttribute('data-disp'); }
+    else if (antenato(target, 'data-knob')) { tr.tipo = 'knob'; tr.dx = p.x - (70 + m3.taglio); }
+    else if ((n = antenato(target, 'data-tacca'))) { tr.tipo = 'tacca'; tr.i = +n.getAttribute('data-tacca'); }
+    else tr.tipo = 'fondo';
+    if (tr.tipo === 'strip' && !tr.s) tr.tipo = 'fondo';
+  }
+
+  function muovi(cx, cy) {
+    if (!tr) return;
+    var p = punto(cx, cy);
+    if (!tr.mosso) {
+      if (Math.abs(cx - tr.cx) + Math.abs(cy - tr.cy) < 8) return;
+      tr.mosso = true;
+      if (tr.tipo === 'strip') {
+        var o = posizioni[tr.s.id] || { x: p.x, y: p.y, k: 1 };
+        tr.off = { x: clamp((tr.p0.x - o.x) / o.k, 0, tr.s.len), y: clamp((tr.p0.y - o.y) / o.k, 0, H) };
+        sel = null;
+        svuota(gDrag);
+        tr.el = disegnaStriscia(gDrag, tr.s, 0, 0, 1, {});
+        var vecchio = gStrips.querySelector('[data-id="' + tr.s.id + '"]');
+        if (vecchio) vecchio.setAttribute('opacity', '0.25');
+      } else if (tr.tipo === 'disp') {
+        tr.s = M().creaDaDisp(tr.i);
+        tr.off = { x: clamp(tr.p0.x - M().dispX(tr.i), 0, tr.s.len), y: clamp(tr.p0.y - M().dispY(tr.i), 0, H) };
+        sel = null;
+        tr.el = disegnaStriscia(gDrag, tr.s, 0, 0, 1, {});
+      }
+      if (tr.el) tr.el.setAttribute('class', 'strip alzata');
+    }
+    if (tr.tipo === 'knob') m3.setTaglio(p.x - tr.dx - 70);
+    else if (tr.el && (tr.tipo === 'strip' || tr.tipo === 'disp'))
+      tr.el.setAttribute('transform', 'translate(' + (p.x - tr.off.x) + ',' + (p.y - tr.off.y) + ')');
+  }
+
+  function fine(cx, cy) {
+    if (!tr) return;
+    var t = tr; tr = null;
+    var p = punto(cx, cy);
+    if (t.mosso) {
+      if (t.tipo === 'strip') dopoMossa(t.s, posa(t.s, p, 'drag', t.off));
+      else if (t.tipo === 'disp') { var es = posa(t.s, p, 'drag', t.off); if (es === true && D.strips.indexOf(t.s) >= 0) cambiaAspetto(t.i); dopoMossa(t.s, es); }
+      else disegna();
+      return;
+    }
+    // tocco senza trascinare
+    if (t.tipo === 'strip') tocca(t.s, p);
+    else if (t.tipo === 'disp') {
+      if (sel && sel.id) { dopoMossa(byId(sel.id), posa(byId(sel.id), p, 'click')); return; }
+      sel = sel && sel.disp === t.i ? null : { disp: t.i };
+      di(sel ? 'Striscia scelta: tocca la linea per metterla in fila.' : '');
+      disegna();
+    } else if (t.tipo === 'tacca') {
+      M().toccaTacca(t.i);
+    } else if (t.tipo === 'fondo') {
+      if (sel && sel.id) { var s = byId(sel.id); dopoMossa(s, posa(s, p, 'click')); }
+      else if (sel && sel.disp !== undefined) posaNuova(sel.disp, p);
+    }
+  }
+
+  function cambiaAspetto(i) { var d = M().disp[i]; d.mat = rnd(3); d.color = pick(PALETTE); }
+  function posaNuova(i, p) {
+    var s = M().creaDaDisp(i);
+    var es = posa(s, p, 'click');
+    if (es === true && D.strips.indexOf(s) >= 0) cambiaAspetto(i);
+    dopoMossa(s, es);
+  }
+
+  function tocca(s, p) {
+    // con una striscia già scelta, toccare una pista o una scatola piena vuol dire «mettila qui»
+    if (sel && sel.id && sel.id !== s.id && s.loc && s.loc.list) {
+      var sc = byId(sel.id);
+      if (!(sc.loc && sc.loc.list === s.loc.list)) { dopoMossa(sc, posa(sc, p, 'click')); return; }
+    }
+    if (sel && sel.disp !== undefined && s.loc && s.loc.list) { posaNuova(sel.disp, p); return; }
+    if (sel && sel.id === s.id) { sel = null; di(''); disegna(); return; }
+    sel = { id: s.id };
+    var w = segnate[s.id];
+    if (w) di('Questa striscia è ' + (s.len > w.target ? 'più lunga' : 'più corta') + ' di ' + w.tl + '.', true);
+    else di('Striscia scelta: ora tocca il punto dove vuoi portarla.');
+    disegna();
+  }
+
+  if (window.PointerEvent) {
+    svg.addEventListener('pointerdown', function (e) {
+      if (e.button > 0) return;
+      e.preventDefault();
+      inizio(e.clientX, e.clientY, e.target);
+      try { svg.setPointerCapture(e.pointerId); } catch (er) {}
+    });
+    svg.addEventListener('pointermove', function (e) { if (tr) { e.preventDefault(); muovi(e.clientX, e.clientY); } });
+    svg.addEventListener('pointerup', function (e) { fine(e.clientX, e.clientY); });
+    svg.addEventListener('pointercancel', function () { tr = null; disegna(); });
+  } else {
+    svg.addEventListener('mousedown', function (e) { e.preventDefault(); inizio(e.clientX, e.clientY, e.target); });
+    document.addEventListener('mousemove', function (e) { muovi(e.clientX, e.clientY); });
+    document.addEventListener('mouseup', function (e) { fine(e.clientX, e.clientY); });
+    svg.addEventListener('touchstart', function (e) { var t = e.changedTouches[0]; e.preventDefault(); inizio(t.clientX, t.clientY, e.target); }, { passive: false });
+    svg.addEventListener('touchmove', function (e) { if (!tr) return; e.preventDefault(); var t = e.changedTouches[0]; muovi(t.clientX, t.clientY); }, { passive: false });
+    svg.addEventListener('touchend', function (e) { var t = e.changedTouches[0]; fine(t.clientX, t.clientY); });
+  }
+
+  mostraInizio();
+})();
+</script>
+</body>
+</html>
