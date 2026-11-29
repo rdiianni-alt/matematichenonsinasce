@@ -2,327 +2,552 @@
 <html lang="it">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Moltiplicazione a gelosia</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
 <style>
-*{box-sizing:border-box;margin:0;padding:0}
-body{font-family:sans-serif;background:#fff;color:#222;padding:1rem;display:flex;flex-direction:column;align-items:center;min-height:100vh}
+  :root {
+    --ink: #2d3142;
+    --muted: #6b7088;
+    --accent: #ff7a59;
+    --accent-dark: #e85d3c;
+    --blue: #4f7cff;
+    --green: #2fa86b;
+    --red: #e04a4a;
+    --card: #ffffff;
+    --radius: 18px;
+    --shadow: 0 6px 24px rgba(45, 49, 66, 0.10);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: 'Nunito', 'Segoe UI', Arial, sans-serif;
+    color: var(--ink);
+    background:
+      radial-gradient(circle at 10% 10%, #fff3d6 0, transparent 40%),
+      radial-gradient(circle at 90% 90%, #dfe9ff 0, transparent 45%),
+      #f7f4ee;
+    display: flex; flex-direction: column;
+    padding: 14px 18px;
+    gap: 14px;
+  }
 
-/* LOGO */
-.logo-block{display:flex;flex-direction:column;align-items:center;gap:6px;margin-bottom:1.4rem}
-.logo-block img{width:60px;height:60px;object-fit:contain;border-radius:50%}
-.logo-block span{font-size:14px;font-weight:500;color:#185FA5}
+  /* ---------- intestazione ---------- */
+  header { display: flex; align-items: center; gap: 12px; }
+  a.logo { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--ink); }
+  .logo img { width: 46px; height: 46px; object-fit: contain; border-radius: 50%; background: #fff; box-shadow: var(--shadow); }
+  .logo-text { font-size: 0.8rem; font-weight: 700; color: var(--muted); line-height: 1.1; }
+  header h1 { font-size: 1.5rem; font-weight: 900; letter-spacing: 0.2px; margin-left: 6px; }
+  header h1 span { color: var(--accent); }
 
-/* PAGINA INTRO */
-#page-intro{width:100%;max-width:480px;display:flex;flex-direction:column;align-items:center;gap:1.2rem}
-#page-intro h1{font-size:20px;font-weight:500;text-align:center}
-.spiegazione{background:#f0f4ff;border-radius:10px;padding:1rem 1.2rem;font-size:14px;line-height:1.7;text-align:left;width:100%}
-.spiegazione h2{font-size:15px;font-weight:500;margin-bottom:0.5rem;color:#185FA5}
-.spiegazione ol{padding-left:1.2rem}
-.spiegazione li{margin-bottom:0.4rem}
-.input-row{display:flex;gap:10px;align-items:flex-end;justify-content:center;flex-wrap:wrap}
-.field{display:flex;flex-direction:column;align-items:center;gap:4px}
-.field label{font-size:13px;color:#666}
-.field input{width:110px;font-size:24px;text-align:center;padding:6px 8px;border:0.5px solid #bbb;border-radius:8px;background:#fff;color:#222}
-.times{font-size:26px;padding-bottom:4px}
+  /* ---------- layout principale ---------- */
+  main {
+    flex: 1; min-height: 0;
+    display: grid;
+    grid-template-columns: 1fr 300px;
+    gap: 16px;
+  }
+  .card { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); }
 
-/* PAGINA GIOCO */
-#page-game{width:100%;display:none;flex-direction:column;align-items:center}
+  #stage { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; }
+  #board {
+    flex: 1; min-height: 0;
+    display: flex; align-items: center; justify-content: center;
+    padding: 10px;
+    background-image: radial-gradient(#e7e3da 1px, transparent 1px);
+    background-size: 18px 18px;
+    border-radius: var(--radius) var(--radius) 0 0;
+    overflow: hidden;
+  }
+  canvas { display: block; touch-action: manipulation; }
 
-button{padding:7px 16px;font-size:14px;border:0.5px solid #aaa;border-radius:7px;background:transparent;color:#222;cursor:pointer}
-button:hover{background:#f2f2f2}
-.bp{border-color:#378ADD;color:#185FA5;font-weight:500}
-#cvs{display:block}
-#float-inp{position:fixed;font-size:20px;text-align:center;width:52px;height:44px;border:2px solid #378ADD;border-radius:6px;background:#fff;color:#222;z-index:100;display:none;padding:0}
-#msg{font-size:13px;color:#555;margin-top:8px;min-height:18px;text-align:center}
-#btn2{margin-top:1rem}
-#result-area{margin-top:1.2rem;display:none;flex-direction:column;align-items:center;gap:8px}
-#result-area p{font-size:13px;color:#444;line-height:1.5;text-align:center;max-width:360px}
-.ans-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center}
-#fans{width:180px;height:40px;text-align:center;font-size:21px;font-weight:500;border:0.5px solid #bbb;border-radius:7px;background:#fff;color:#222}
-#numkb{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px;justify-content:center;max-width:260px}
-#numkb button{width:42px;height:42px;font-size:18px;font-weight:500;padding:0;border:0.5px solid #bbb;border-radius:7px;background:#fff}
-.fb{font-size:14px;padding:4px 12px;border-radius:6px;display:inline-block;margin-top:6px}
-.ok{background:#EAF3DE;color:#3B6D11}
-.er{background:#FCEBEB;color:#A32D2D}
-.hidden{display:none}
-#back-btn{margin-top:1rem;font-size:13px;color:#888;border:none;background:none;cursor:pointer;text-decoration:underline}
+  /* barra in basso: messaggi, controllo, risultato */
+  #formula {
+    border-top: 2px dashed #eee8dc;
+    padding: 14px 18px;
+    font-size: 1.15rem; font-weight: 800;
+    text-align: center; line-height: 1.5;
+    transition: background 0.3s;
+    border-radius: 0 0 var(--radius) var(--radius);
+    display: flex; flex-direction: column; align-items: center; gap: 10px;
+  }
+  #formula.done { background: #eafaf1; }
+  #msg { color: var(--ink); }
+  #msg.bad { color: var(--red); }
+  #msg.good { color: var(--green); }
+  .hint { font-size: 1rem; font-weight: 700; color: var(--muted); max-width: 560px; }
+
+  .ans-row { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; font-size: 1.5rem; font-weight: 900; }
+  .ans-row .eq { color: var(--muted); }
+  #fans {
+    width: 180px; font-family: inherit; font-size: 1.8rem; font-weight: 900;
+    text-align: center; color: var(--ink);
+    border: 3px solid #e4e0d6; border-radius: 14px; padding: 2px 6px;
+    outline: none; background: #fffdf8;
+  }
+  #fans.correct { border-color: var(--green); color: var(--green); background: #eafaf1; }
+  #fans.wrong { border-color: var(--red); color: var(--red); background: #fdeeee; }
+  .final {
+    display: inline-block; padding: 0 12px; border-radius: 10px;
+    background: var(--green); color: #fff;
+    animation: pop 0.45s ease-out;
+  }
+  @keyframes pop { 0% { transform: scale(0.4); } 70% { transform: scale(1.15); } 100% { transform: scale(1); } }
+
+  #numkb { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+  #numkb button {
+    width: 46px; height: 46px; font-family: inherit; font-size: 1.3rem; font-weight: 900;
+    border: none; border-radius: 12px; cursor: pointer;
+    background: #f1eee7; color: var(--ink);
+    box-shadow: 0 3px 0 #e0dacd;
+    transition: transform 0.08s, background 0.15s;
+  }
+  #numkb button:hover { background: #e6e1d6; }
+  #numkb button:active { transform: scale(0.94); }
+
+  /* casella che compare sul triangolo toccato */
+  #float-inp {
+    position: fixed; z-index: 100; display: none;
+    width: 56px; height: 48px; padding: 0;
+    font-family: inherit; font-size: 1.6rem; font-weight: 900;
+    text-align: center; color: var(--ink);
+    border: 3px solid var(--blue); border-radius: 10px;
+    background: #fff; outline: none;
+    box-shadow: 0 0 0 4px rgba(79,124,255,0.25), var(--shadow);
+  }
+
+  /* ---------- pannello destro ---------- */
+  aside { display: flex; flex-direction: column; gap: 16px; min-height: 0; }
+  .panel { padding: 18px; }
+  .panel h2 { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin-bottom: 12px; font-weight: 800; }
+
+  .op-row { display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .op-row .times { font-size: 2.2rem; font-weight: 900; color: var(--accent); }
+  .num {
+    width: 110px; font-family: inherit; font-size: 2.1rem; font-weight: 900;
+    text-align: center; color: var(--ink);
+    border: 3px solid #e4e0d6; border-radius: 14px; padding: 4px 2px;
+    outline: none; background: #fffdf8;
+  }
+  .num:focus { border-color: var(--accent); }
+  .num-label { display: block; text-align: center; font-size: 0.75rem; color: var(--muted); font-weight: 700; margin-top: 4px; }
+
+  .btn {
+    font-family: inherit; font-weight: 800; font-size: 1.05rem;
+    border: none; border-radius: 12px; padding: 11px 16px; cursor: pointer;
+    width: 100%;
+    transition: transform 0.08s, background 0.15s;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary { background: var(--accent); color: #fff; margin-top: 14px; box-shadow: 0 4px 0 var(--accent-dark); }
+  .btn-primary:hover { background: var(--accent-dark); }
+  .btn-light { background: #f1eee7; color: var(--ink); }
+  .btn-light:hover { background: #e6e1d6; }
+  .btn-inline { width: auto; margin-top: 0; padding: 10px 22px; }
+  .btn + .btn { margin-top: 8px; }
+
+  .error { color: var(--red); font-size: 0.85rem; font-weight: 700; text-align: center; margin-top: 8px; min-height: 1em; }
+
+  .tips { list-style: none; display: flex; flex-direction: column; gap: 10px; font-size: 0.92rem; font-weight: 700; color: var(--ink); }
+  .tips li { display: flex; gap: 10px; align-items: flex-start; line-height: 1.35; }
+  .tips .ico {
+    flex: none; width: 28px; height: 28px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.9rem; font-weight: 900; color: #fff;
+  }
+  .hidden { display: none !important; }
+
+  /* ---------- schermi stretti: pannello sopra ---------- */
+  @media (max-width: 820px) {
+    html, body { height: auto; }
+    body { padding: 10px; min-height: 100vh; }
+    main { display: flex; flex-direction: column; }
+    aside { display: contents; }
+    #panel-op { order: 1; }
+    #stage { order: 2; flex: none; }
+    #board { height: 60vh; }
+    #panel-help { order: 3; }
+    header h1 { font-size: 1.2rem; }
+  }
 </style>
 </head>
 <body>
 
-<!-- LOGO -->
-<div class="logo-block">
-  <a href="https://matematichenonsinasce.com/" target="_blank" rel="noopener">
+<header>
+  <a href="https://matematichenonsinasce.com/" target="_blank" class="logo">
     <img src="logo.png" alt="logo">
+    <div class="logo-text">Matematiche<br>non si nasce</div>
   </a>
-  <span>Matematiche non si nasce</span>
-</div>
+  <h1>Moltiplicazione <span>a gelosia</span></h1>
+</header>
 
-<!-- PAGINA INTRO -->
-<div id="page-intro">
-  <h1>Moltiplicazione a gelosia</h1>
+<main>
+  <section id="stage" class="card">
+    <div id="board"><canvas id="cvs"></canvas></div>
+    <div id="formula">
+      <div id="msg">Tocca un triangolo per scrivere la cifra del prodotto.</div>
+      <button id="check-btn" class="btn btn-primary btn-inline hidden">Controlla le caselle</button>
 
-  <div class="spiegazione">
-    <h2>Come funziona?</h2>
-    <p>La moltiplicazione a gelosia (o araba) è un antico metodo grafico per eseguire moltiplicazioni. Separa le moltiplicazioni dalle somme, rendendo il calcolo più semplice e visivo. Inserisci i due numeri: per ogni cella della griglia scrivi il risultato del prodotto parziale nei due triangoli. Quando hai finito, la griglia ruota e puoi leggere il risultato.</p>
-  </div>
-
-  <div class="input-row">
-    <div class="field">
-      <label>Primo numero</label>
-      <input type="text" id="n1" maxlength="4" inputmode="numeric" placeholder="es. 23">
+      <div id="result-area" class="hidden">
+        <p class="hint">Somma le cifre lungo ogni diagonale, partendo dal basso a destra (unità) e risalendo verso sinistra. Scrivi il risultato partendo dalle unità:</p>
+        <div class="ans-row" style="margin-top:10px">
+          <span id="rlabel"></span><span class="eq">=</span>
+          <input id="fans" type="text" readonly placeholder="?">
+          <button id="verify-btn" class="btn btn-primary btn-inline">Verifica</button>
+        </div>
+        <div id="numkb" style="margin-top:10px"></div>
+      </div>
     </div>
-    <div class="times">×</div>
-    <div class="field">
-      <label>Secondo numero</label>
-      <input type="text" id="n2" maxlength="4" inputmode="numeric" placeholder="es. 45">
-    </div>
-  </div>
+  </section>
 
-  <button class="bp" style="font-size:16px;padding:10px 28px" onclick="startGame()">Costruisci la griglia</button>
-</div>
-
-<!-- PAGINA GIOCO -->
-<div id="page-game">
-  <canvas id="cvs"></canvas>
-  <input id="float-inp" maxlength="1" type="text" inputmode="numeric">
-  <div id="msg">Tocca una cella per inserire il prodotto parziale.</div>
-  <div id="btn2" class="hidden"><button class="bp" onclick="checkGrid()">Controlla le caselle</button></div>
-  <div id="result-area">
-    <p>Osserva il diagramma. Leggi le cifre partendo dall'angolo in basso a destra (unità) e risali verso sinistra.<br>Scrivi il risultato partendo dalle unità:</p>
-    <div class="ans-row">
-      <span id="rlabel" style="font-size:16px"></span>
-      <input id="fans" type="text" readonly placeholder="...">
-      <button class="bp" onclick="checkFinal()">Verifica</button>
+  <aside>
+    <div id="panel-op" class="panel card">
+      <h2>La moltiplicazione</h2>
+      <div class="op-row">
+        <div><input id="n1" class="num" type="text" maxlength="4" inputmode="numeric" value="23"><span class="num-label">primo numero</span></div>
+        <span class="times">×</span>
+        <div><input id="n2" class="num" type="text" maxlength="4" inputmode="numeric" value="45"><span class="num-label">secondo numero</span></div>
+      </div>
+      <button id="start-btn" class="btn btn-primary">Costruisci la griglia</button>
+      <div id="err" class="error"></div>
     </div>
-    <div id="numkb"></div>
-    <div id="ffb"></div>
-  </div>
-  <button id="back-btn" onclick="goBack()">← Nuova moltiplicazione</button>
-</div>
+
+    <div id="panel-help" class="panel card">
+      <h2>Come si usa</h2>
+      <ul class="tips">
+        <li><span class="ico" style="background:var(--blue)">1</span>In ogni casella moltiplica la cifra in alto per quella a destra.</li>
+        <li><span class="ico" style="background:var(--accent)">2</span>Scrivi le decine nel triangolo in alto e le unità in quello in basso.</li>
+        <li><span class="ico" style="background:var(--green)">3</span>Premi «Controlla»: la griglia ruota e puoi sommare lungo le diagonali.</li>
+      </ul>
+      <button id="clear-btn" class="btn btn-light" style="margin-top:16px">Svuota la griglia</button>
+    </div>
+  </aside>
+</main>
+
+<input id="float-inp" maxlength="1" type="text" inputmode="numeric">
 
 <script>
-var C=72, PAD=36;
-var N1='', N2='', vals={}, correct={}, colorsT={}, colorsU={};
-var cvs, ctx, activeKey=null, angle=0, animating=false;
+/* colori coerenti con Moltiplicazione visiva */
+var COL = {
+  ink: '#2d3142', muted: '#6b7088', blue: '#4f7cff', accent: '#ff7a59',
+  tens: '#dfe9ff', units: '#fff3d6',
+  okFill: '#c5f2d2', okInk: '#2fa86b',
+  badFill: '#ffd6d6', badInk: '#e04a4a',
+  line: '#b9bccb'
+};
+var FONT = "'Nunito', 'Segoe UI', Arial, sans-serif";
+
+var C = 72, W = 0;                 // C = lato della casella, W = lato del canvas (px CSS)
+var N1 = '', N2 = '', vals = {}, correct = {}, state = {};
+var cvs = document.getElementById('cvs'), ctx = cvs.getContext('2d');
+var board = document.getElementById('board');
+var activeKey = null, angle = 0, animating = false, phase = 'fill';
+
+function $(id) { return document.getElementById(id); }
+var HINT = $('result-area').querySelector('.hint').innerHTML;
+
+function setMsg(text, cls) { var m = $('msg'); m.textContent = text; m.className = cls || ''; }
+
+/* dimensione delle caselle in base allo spazio disponibile (anche a griglia ruotata) */
+function computeSize() {
+  var cols = N1.length, rows = N2.length;
+  var avail = Math.min(board.clientWidth, board.clientHeight) - 24;
+  var diagCells = Math.sqrt(cols * cols + rows * rows);
+  // spazio per le cifre sui bordi (circa una casella in più)
+  C = Math.floor(avail / (diagCells + 1.3));
+  C = Math.max(34, Math.min(C, 140));
+  W = Math.ceil(C * (diagCells + 1.3));
+}
 
 function startGame() {
-  N1 = document.getElementById('n1').value.replace(/\s/g,'');
-  N2 = document.getElementById('n2').value.replace(/\s/g,'');
-  if (!/^\d+$/.test(N1) || !/^\d+$/.test(N2) || !N1 || !N2) {
-    alert('Inserisci due numeri validi.'); return;
-  }
-  document.getElementById('page-intro').style.display='none';
-  document.getElementById('page-game').style.display='flex';
+  var a = $('n1').value.replace(/\s/g, ''), b = $('n2').value.replace(/\s/g, '');
+  if (!/^\d{1,4}$/.test(a) || !/^\d{1,4}$/.test(b)) { $('err').textContent = 'Inserisci due numeri da 1 a 4 cifre.'; return; }
+  $('err').textContent = '';
+  N1 = a; N2 = b;
   build();
 }
 
-function goBack() {
-  document.getElementById('page-game').style.display='none';
-  document.getElementById('page-intro').style.display='flex';
-  document.getElementById('n1').value='';
-  document.getElementById('n2').value='';
-}
-
 function build() {
-  vals={}; correct={}; colorsT={}; colorsU={};
-  activeKey=null; angle=0; animating=false;
-  document.getElementById('btn2').className='hidden';
-  document.getElementById('result-area').style.display='none';
-  document.getElementById('ffb').innerHTML='';
-  document.getElementById('fans').value='';
-  document.getElementById('fans').style.background='';
-  document.getElementById('numkb').innerHTML='';
-  document.getElementById('msg').style.color='#555';
-  document.getElementById('msg').textContent='Tocca una cella per inserire il prodotto parziale.';
-  cvs = document.getElementById('cvs');
-  ctx = cvs.getContext('2d');
-  var cols=N1.length, rows=N2.length;
-  var gw=cols*C, gh=rows*C;
-  var diag=Math.ceil(Math.sqrt(gw*gw+gh*gh));
-  var side=diag+PAD*4;
-  cvs.width=side; cvs.height=side;
-  cvs.onclick=onCanvasClick;
-  for (var r=0; r<rows; r++)
-    for (var c=0; c<cols; c++) {
-      var p=(+N1[c])*(+N2[r]);
-      correct[r+'-'+c+'-t']=Math.floor(p/10);
-      correct[r+'-'+c+'-u']=p%10;
+  vals = {}; correct = {}; state = {};
+  activeKey = null; angle = 0; animating = false; phase = 'fill';
+  hideInput();
+  $('check-btn').classList.add('hidden');
+  $('result-area').classList.add('hidden');
+  $('formula').classList.remove('done');
+  $('fans').value = ''; $('fans').className = '';
+  $('verify-btn').classList.remove('hidden');
+  $('rlabel').innerHTML = N1 + ' × ' + N2;
+  $('result-area').querySelector('.hint').innerHTML = HINT;
+  setMsg('Tocca un triangolo per scrivere la cifra del prodotto.');
+  $('msg').classList.remove('hidden');
+  for (var r = 0; r < N2.length; r++)
+    for (var c = 0; c < N1.length; c++) {
+      var p = (+N1[c]) * (+N2[r]);
+      correct[r + '-' + c + '-t'] = Math.floor(p / 10);
+      correct[r + '-' + c + '-u'] = p % 10;
     }
+  computeSize();
   render();
 }
 
 function gridOrigin() {
-  var cols=N1.length, rows=N2.length;
-  return { x:(cvs.width-cols*C)/2, y:(cvs.height-rows*C)/2 };
+  return { x: (W - N1.length * C) / 2, y: (W - N2.length * C) / 2 };
 }
 
 function render() {
-  var cols=N1.length, rows=N2.length;
-  var o=gridOrigin(), ox=o.x, oy=o.y;
-  var gcx=ox+cols*C/2, gcy=oy+rows*C/2;
-  ctx.clearRect(0,0,cvs.width,cvs.height);
-  ctx.fillStyle='#fff'; ctx.fillRect(0,0,cvs.width,cvs.height);
+  var cols = N1.length, rows = N2.length;
+  var dpr = window.devicePixelRatio || 1;
+  cvs.width = Math.round(W * dpr); cvs.height = Math.round(W * dpr);
+  cvs.style.width = W + 'px'; cvs.style.height = W + 'px';
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, W, W);
+
+  var o = gridOrigin(), ox = o.x, oy = o.y;
+  var gw = cols * C, gh = rows * C;
+  var gcx = ox + gw / 2, gcy = oy + gh / 2;
   ctx.save();
-  ctx.translate(gcx,gcy); ctx.rotate(angle); ctx.translate(-gcx,-gcy);
-  ctx.font='bold 18px sans-serif';
-  ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillStyle='#222';
-  for (var c=0; c<cols; c++) ctx.fillText(N1[c], ox+c*C+C/2, oy-16);
-  for (var r=0; r<rows; r++) ctx.fillText(N2[r], ox+cols*C+20, oy+r*C+C/2);
-  for (var r=0; r<rows; r++) {
-    for (var c=0; c<cols; c++) {
-      var x=ox+c*C, y=oy+r*C;
-      var kt=r+'-'+c+'-t', ku=r+'-'+c+'-u';
-      ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x+C,y); ctx.lineTo(x,y+C); ctx.closePath();
-      ctx.fillStyle=colorsT[kt]||'#f0f4ff'; ctx.fill();
-      ctx.beginPath(); ctx.moveTo(x+C,y); ctx.lineTo(x+C,y+C); ctx.lineTo(x,y+C); ctx.closePath();
-      ctx.fillStyle=colorsU[ku]||'#f8f8f8'; ctx.fill();
-      ctx.strokeStyle='#888'; ctx.lineWidth=1;
-      ctx.strokeRect(x,y,C,C);
-      ctx.beginPath(); ctx.moveTo(x+C,y); ctx.lineTo(x,y+C); ctx.stroke();
-      ctx.font='bold 20px sans-serif';
-      ctx.textAlign='center'; ctx.textBaseline='middle';
-      if (vals[kt]!==undefined) { ctx.fillStyle='#185FA5'; ctx.fillText(vals[kt], x+C/3, y+C/3); }
-      if (vals[ku]!==undefined) { ctx.fillStyle='#185FA5'; ctx.fillText(vals[ku], x+C*2/3, y+C*2/3); }
+  ctx.translate(gcx, gcy); ctx.rotate(angle); ctx.translate(-gcx, -gcy);
+
+  // cifre dei fattori: sopra e a destra
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.font = '900 ' + Math.round(C * 0.42) + 'px ' + FONT;
+  ctx.fillStyle = COL.accent;
+  for (var c = 0; c < cols; c++) uprightText(N1[c], ox + c * C + C / 2, oy - C * 0.38);
+  for (var r = 0; r < rows; r++) uprightText(N2[r], ox + gw + C * 0.38, oy + r * C + C / 2);
+
+  // triangoli
+  for (var r = 0; r < rows; r++) {
+    for (var c = 0; c < cols; c++) {
+      var x = ox + c * C, y = oy + r * C;
+      var kt = r + '-' + c + '-t', ku = r + '-' + c + '-u';
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + C, y); ctx.lineTo(x, y + C); ctx.closePath();
+      ctx.fillStyle = state[kt] === 'ok' ? COL.okFill : state[kt] === 'bad' ? COL.badFill : COL.tens;
+      ctx.fill();
+      ctx.beginPath(); ctx.moveTo(x + C, y); ctx.lineTo(x + C, y + C); ctx.lineTo(x, y + C); ctx.closePath();
+      ctx.fillStyle = state[ku] === 'ok' ? COL.okFill : state[ku] === 'bad' ? COL.badFill : COL.units;
+      ctx.fill();
+      if (activeKey === kt || activeKey === ku) {
+        ctx.beginPath();
+        if (activeKey === kt) { ctx.moveTo(x, y); ctx.lineTo(x + C, y); ctx.lineTo(x, y + C); }
+        else { ctx.moveTo(x + C, y); ctx.lineTo(x + C, y + C); ctx.lineTo(x, y + C); }
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(79,124,255,0.25)'; ctx.fill();
+      }
     }
   }
-  ctx.strokeStyle='#333'; ctx.lineWidth=2;
-  ctx.strokeRect(ox,oy,cols*C,rows*C);
-  var numD=cols+rows-1;
-  for (var d=0; d<numD; d++) {
-    var dc=(cols-1)-d, bx, by;
-    if (dc+rows-1>=0 && dc+rows-1<cols) { bx=ox+(dc+rows-1)*C; by=oy+rows*C; }
-    else { bx=ox; by=oy+(-dc)*C; }
-    ctx.beginPath(); ctx.moveTo(bx,by); ctx.lineTo(bx-18,by+18);
-    ctx.strokeStyle='#bbb'; ctx.lineWidth=1; ctx.setLineDash([3,3]); ctx.stroke(); ctx.setLineDash([]);
+
+  // linee interne e diagonali
+  ctx.strokeStyle = 'rgba(45,49,66,0.35)'; ctx.lineWidth = 1.5;
+  for (var c = 1; c < cols; c++) { ctx.beginPath(); ctx.moveTo(ox + c * C, oy); ctx.lineTo(ox + c * C, oy + gh); ctx.stroke(); }
+  for (var r = 1; r < rows; r++) { ctx.beginPath(); ctx.moveTo(ox, oy + r * C); ctx.lineTo(ox + gw, oy + r * C); ctx.stroke(); }
+  ctx.strokeStyle = 'rgba(45,49,66,0.55)'; ctx.lineWidth = 2;
+  for (var r = 0; r < rows; r++)
+    for (var c = 0; c < cols; c++) {
+      var x = ox + c * C, y = oy + r * C;
+      ctx.beginPath(); ctx.moveTo(x + C, y); ctx.lineTo(x, y + C); ctx.stroke();
+    }
+
+  // prolungamenti delle diagonali (dove si leggono le cifre del risultato)
+  var numD = cols + rows - 1, ext = C * 0.45;
+  ctx.strokeStyle = COL.line; ctx.lineWidth = 2; ctx.setLineDash([5, 5]);
+  for (var d = 0; d < numD; d++) {
+    var dc = (cols - 1) - d, bx, by;
+    if (dc + rows - 1 >= 0 && dc + rows - 1 < cols) { bx = ox + (dc + rows - 1) * C; by = oy + gh; }
+    else { bx = ox; by = oy + (-dc) * C; }
+    ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx - ext, by + ext); ctx.stroke();
   }
+  ctx.setLineDash([]);
+
+  // bordo esterno arrotondato
+  roundRect(ox, oy, gw, gh, Math.min(10, C / 5));
+  ctx.strokeStyle = COL.ink; ctx.lineWidth = 3; ctx.stroke();
+
+  // cifre scritte dal bambino
+  ctx.font = '900 ' + Math.round(C * 0.36) + 'px ' + FONT;
+  for (var r = 0; r < rows; r++)
+    for (var c = 0; c < cols; c++) {
+      var x = ox + c * C, y = oy + r * C;
+      var kt = r + '-' + c + '-t', ku = r + '-' + c + '-u';
+      drawDigit(kt, x + C * 0.3, y + C * 0.3);
+      drawDigit(ku, x + C * 0.7, y + C * 0.7);
+    }
   ctx.restore();
 }
 
-function onCanvasClick(e) {
-  if (animating) return;
-  var rect=cvs.getBoundingClientRect();
-  var scaleX=cvs.width/rect.width, scaleY=cvs.height/rect.height;
-  var mx=(e.clientX-rect.left)*scaleX, my=(e.clientY-rect.top)*scaleY;
-  var cols=N1.length, rows=N2.length;
-  var o=gridOrigin(), ox=o.x, oy=o.y;
-  var gcx=ox+cols*C/2, gcy=oy+rows*C/2;
-  var dx=mx-gcx, dy=my-gcy;
-  var ca=Math.cos(-angle), sa=Math.sin(-angle);
-  var lx=gcx+dx*ca-dy*sa, ly=gcy+dx*sa+dy*ca;
-  for (var r=0; r<rows; r++)
-    for (var c=0; c<cols; c++) {
-      var x=ox+c*C, y=oy+r*C;
-      if (lx>=x && lx<=x+C && ly>=y && ly<=y+C) {
-        var upper=(lx-x)+(ly-y)<C;
-        activeKey=upper ? r+'-'+c+'-t' : r+'-'+c+'-u';
-        showInput(e.clientX, e.clientY);
+/* testo che resta dritto anche quando la griglia ruota */
+function uprightText(t, x, y) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(-angle); ctx.fillText(t, 0, 0); ctx.restore();
+}
+
+function drawDigit(k, x, y) {
+  if (vals[k] === undefined) return;
+  ctx.save();
+  ctx.translate(x, y); ctx.rotate(-angle);   // le cifre restano dritte anche a griglia ruotata
+  ctx.fillStyle = state[k] === 'ok' ? COL.okInk : state[k] === 'bad' ? COL.badInk : COL.ink;
+  ctx.fillText(vals[k], 0, 0);
+  ctx.restore();
+}
+
+function roundRect(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+cvs.addEventListener('click', function (e) {
+  if (animating || phase !== 'fill') return;
+  var rect = cvs.getBoundingClientRect();
+  var mx = e.clientX - rect.left, my = e.clientY - rect.top;
+  var cols = N1.length, rows = N2.length;
+  var o = gridOrigin(), ox = o.x, oy = o.y;
+  for (var r = 0; r < rows; r++)
+    for (var c = 0; c < cols; c++) {
+      var x = ox + c * C, y = oy + r * C;
+      if (mx >= x && mx <= x + C && my >= y && my <= y + C) {
+        var upper = (mx - x) + (my - y) < C;
+        activeKey = upper ? r + '-' + c + '-t' : r + '-' + c + '-u';
+        render();
+        // casella al centro del triangolo scelto
+        var cx = rect.left + x + C * (upper ? 0.3 : 0.7);
+        var cy = rect.top + y + C * (upper ? 0.3 : 0.7);
+        showInput(cx, cy);
         return;
       }
     }
-}
+});
 
-function showInput(cx,cy) {
-  var inp=document.getElementById('float-inp');
-  inp.style.display='block';
-  inp.style.left=(cx-26)+'px'; inp.style.top=(cy-22)+'px';
-  inp.value=''; inp.focus();
-  inp.oninput=function() {
-    var v=inp.value.replace(/\D/g,'');
-    if (!v.length) return;
-    vals[activeKey]=parseInt(v[0]);
-    render();
-    inp.style.display='none'; activeKey=null;
-    checkAllCells();
-  };
-  inp.onblur=function() { inp.style.display='none'; };
+function showInput(cx, cy) {
+  var inp = $('float-inp');
+  inp.style.display = 'block';
+  inp.style.left = (cx - 28) + 'px'; inp.style.top = (cy - 24) + 'px';
+  inp.value = ''; inp.focus();
+}
+function hideInput() { $('float-inp').style.display = 'none'; }
+
+$('float-inp').addEventListener('input', function () {
+  var inp = $('float-inp');
+  var v = inp.value.replace(/\D/g, '');
+  if (!v.length || activeKey === null) { inp.value = ''; return; }
+  vals[activeKey] = parseInt(v[0]);
+  delete state[activeKey];
+  activeKey = null;
+  hideInput();
+  render();
+  checkAllCells();
+});
+$('float-inp').addEventListener('blur', function () {
+  hideInput();
+  if (activeKey !== null) { activeKey = null; render(); }
+});
+$('float-inp').addEventListener('keydown', function (e) { if (e.key === 'Escape') this.blur(); });
+
+function allFilled() {
+  for (var k in correct) if (vals[k] === undefined) return false;
+  return true;
 }
 
 function checkAllCells() {
-  var cols=N1.length, rows=N2.length;
-  for (var r=0; r<rows; r++)
-    for (var c=0; c<cols; c++)
-      if (vals[r+'-'+c+'-t']===undefined || vals[r+'-'+c+'-u']===undefined) return;
-  document.getElementById('btn2').className='';
-  document.getElementById('msg').textContent='Tutte le caselle compilate. Premi Controlla!';
+  if (!allFilled()) return;
+  $('check-btn').classList.remove('hidden');
+  setMsg('Tutte le caselle sono piene. Premi «Controlla»!');
 }
 
 function checkGrid() {
-  var cols=N1.length, rows=N2.length, ok=true;
-  colorsT={}; colorsU={};
-  for (var r=0; r<rows; r++)
-    for (var c=0; c<cols; c++) {
-      var kt=r+'-'+c+'-t', ku=r+'-'+c+'-u';
-      colorsT[kt]=vals[kt]===correct[kt]?'#d4edda':'#f8d7da';
-      colorsU[ku]=vals[ku]===correct[ku]?'#d4edda':'#f8d7da';
-      if (vals[kt]!==correct[kt] || vals[ku]!==correct[ku]) ok=false;
-    }
+  var ok = true;
+  state = {};
+  for (var k in correct) {
+    state[k] = vals[k] === correct[k] ? 'ok' : 'bad';
+    if (state[k] === 'bad') ok = false;
+  }
   render();
-  if (!ok) { document.getElementById('msg').textContent='Ci sono errori (in rosso). Correggi e riprova.'; return; }
-  document.getElementById('btn2').className='hidden';
-  document.getElementById('msg').textContent='Tutto corretto! La griglia ruota...';
-  animateRotation(-Math.PI/4, function() {
-    document.getElementById('msg').textContent='';
-    document.getElementById('rlabel').textContent=N1+' × '+N2+' =';
-    document.getElementById('result-area').style.display='flex';
+  if (!ok) { setMsg('Ci sono errori (in rosso). Correggi e riprova.', 'bad'); return; }
+  phase = 'answer';
+  $('check-btn').classList.add('hidden');
+  setMsg('Tutto corretto! La griglia ruota…', 'good');
+  animateRotation(-Math.PI / 4, function () {
+    $('msg').classList.add('hidden');
+    $('result-area').classList.remove('hidden');
     buildKeyboard();
   });
 }
 
 function animateRotation(target, cb) {
-  var start=angle, t0=performance.now(), dur=900;
-  animating=true;
+  var start = angle, t0 = performance.now(), dur = 900;
+  animating = true;
   function step(now) {
-    var t=Math.min((now-t0)/dur,1);
-    var e=t<0.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
-    angle=start+(target-start)*e;
+    var t = Math.min((now - t0) / dur, 1);
+    var e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+    angle = start + (target - start) * e;
     render();
-    if (t<1) { requestAnimationFrame(step); }
-    else { angle=target; animating=false; render(); if(cb) cb(); }
+    if (t < 1) requestAnimationFrame(step);
+    else { angle = target; animating = false; render(); if (cb) cb(); }
   }
   requestAnimationFrame(step);
 }
 
 function buildKeyboard() {
-  var kb=document.getElementById('numkb');
-  kb.innerHTML='';
-  for (var i=0; i<=9; i++) {
-    (function(d) {
-      var btn=document.createElement('button');
-      btn.textContent=d;
-      btn.onclick=function() { addDigit(String(d)); };
-      kb.appendChild(btn);
+  var kb = $('numkb');
+  kb.innerHTML = '';
+  for (var i = 0; i <= 9; i++) {
+    (function (d) {
+      var b = document.createElement('button');
+      b.textContent = d;
+      b.onclick = function () { addDigit(String(d)); };
+      kb.appendChild(b);
     })(i);
   }
-  var del=document.createElement('button');
-  del.textContent='←';
-  del.onclick=function() {
-    var f=document.getElementById('fans');
-    f.value=f.value.slice(1);
-    f.style.background='';
-    document.getElementById('ffb').innerHTML='';
-  };
+  var del = document.createElement('button');
+  del.textContent = '←'; del.title = 'Cancella';
+  del.onclick = function () { var f = $('fans'); f.value = f.value.slice(1); f.className = ''; };
   kb.appendChild(del);
 }
 
+/* il risultato si scrive partendo dalle unità: ogni cifra va a sinistra della precedente */
 function addDigit(d) {
-  var f=document.getElementById('fans');
-  f.value=d+f.value;
-  f.style.background='';
-  document.getElementById('ffb').innerHTML='';
+  if (phase !== 'answer') return;
+  var f = $('fans');
+  if (f.value.length >= 8) return;
+  f.value = d + f.value; f.className = '';
 }
 
 function checkFinal() {
-  var v=document.getElementById('fans').value.trim();
-  var exp=String(parseInt(N1)*parseInt(N2));
-  var fb=document.getElementById('ffb'), inp=document.getElementById('fans');
-  if (v===exp) {
-    fb.innerHTML='<span class="fb ok">Esatto! '+N1+' × '+N2+' = '+exp+'</span>';
-    inp.style.background='#EAF3DE';
+  var f = $('fans');
+  var exp = String(parseInt(N1, 10) * parseInt(N2, 10));
+  if (f.value === exp) {
+    phase = 'done';
+    f.className = 'correct';
+    $('rlabel').innerHTML = N1 + ' × ' + N2;
+    $('verify-btn').classList.add('hidden');
+    $('numkb').innerHTML = '';
+    $('formula').classList.add('done');
+    $('result-area').querySelector('.hint').innerHTML = 'Esatto! <span class="final">' + N1 + ' × ' + N2 + ' = ' + exp + '</span>';
   } else {
-    fb.innerHTML='<span class="fb er">Non ancora. Riprova.</span>';
-    inp.style.background='#FCEBEB';
+    f.className = 'wrong';
   }
 }
+
+$('start-btn').addEventListener('click', startGame);
+['n1', 'n2'].forEach(function (id) { $(id).addEventListener('keydown', function (e) { if (e.key === 'Enter') startGame(); }); });
+$('check-btn').addEventListener('click', checkGrid);
+$('verify-btn').addEventListener('click', checkFinal);
+$('clear-btn').addEventListener('click', function () { if (N1) build(); });
+
+new ResizeObserver(function () {
+  if (!N1) return;
+  var oldC = C;
+  computeSize();
+  if (C !== oldC) { hideInput(); activeKey = null; render(); }
+}).observe(board);
+
+/* parte subito con l'esempio, come Moltiplicazione visiva */
+startGame();
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (N1) render(); });
 </script>
 </body>
 </html>
