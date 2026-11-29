@@ -1,0 +1,1110 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>La stadera</title>
+<style>
+  :root {
+    --ink: #2d3142;
+    --muted: #6b7088;
+    --line: #e6e2dc;
+    --soft: #f1eee7;
+    --soft-dark: #e0dacd;
+    --red: #b8352c;
+    --radius: 18px;
+    --shadow: 0 6px 24px rgba(45, 49, 66, 0.10);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: 'Nunito', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+    color: var(--ink);
+    background: #ffffff;
+    display: flex; flex-direction: column;
+    height: 100vh; height: 100dvh;
+    padding: 8px 16px 12px;
+    gap: 10px;
+    overflow: hidden;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* ---------- intestazione ---------- */
+  header {
+    flex: none;
+    display: grid; grid-template-columns: 1fr auto 1fr;
+    align-items: center; gap: 12px;
+  }
+  .titolo h1 { font-size: 1.5rem; font-weight: 900; line-height: 1.1; }
+  .titolo p { font-size: 0.85rem; font-weight: 700; color: var(--muted); }
+  a.logo { display: flex; flex-direction: column; align-items: center; gap: 3px; text-decoration: none; }
+  a.logo img { width: 60px; height: 60px; border-radius: 50%; object-fit: cover; display: block; background: #fff; box-shadow: var(--shadow); }
+  a.logo span { font-size: 14px; color: #8a8a8a; white-space: nowrap; }
+  .modi { justify-self: end; display: flex; gap: 6px; background: var(--soft); padding: 4px; border-radius: 14px; }
+  .modi button {
+    font-family: inherit; font-weight: 800; font-size: 1rem;
+    border: none; border-radius: 10px; padding: 10px 14px; min-height: 46px;
+    background: transparent; color: var(--muted); cursor: pointer;
+  }
+  .modi button.on { background: #fff; color: var(--ink); box-shadow: 0 2px 8px rgba(45,49,66,.12); }
+
+  /* ---------- layout principale ---------- */
+  main {
+    flex: 1; min-height: 0;
+    display: grid; grid-template-columns: minmax(0, 1fr) 340px;
+    gap: 14px;
+  }
+  .card { background: #fff; border-radius: var(--radius); box-shadow: var(--shadow); border: 1px solid #f0ede7; }
+
+  #stage { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; }
+  #consegna {
+    flex: none; padding: 12px 18px 8px;
+    font-size: 1.12rem; font-weight: 800; line-height: 1.35;
+  }
+  #msg { flex: none; padding: 0 18px; min-height: 1.4em; font-size: 1rem; font-weight: 700; color: var(--muted); }
+  #scena { flex: 1; min-height: 0; position: relative; }
+  #scena svg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: block; touch-action: none; user-select: none; -webkit-user-select: none; }
+  #stato { flex: none; text-align: center; font-size: 0.98rem; font-weight: 700; color: var(--muted); min-height: 1.4em; }
+
+  #comandi {
+    flex: none;
+    border-top: 2px dashed #eee8dc;
+    padding: 10px 14px;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px;
+  }
+  .grp { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: center; }
+  .sep { width: 1px; height: 34px; background: var(--line); margin: 0 4px; }
+
+  .btn {
+    font-family: inherit; font-weight: 800; font-size: 1.02rem;
+    border: none; border-radius: 12px; padding: 10px 16px; min-height: 48px;
+    cursor: pointer; color: var(--ink); background: var(--soft);
+    box-shadow: 0 3px 0 var(--soft-dark);
+    transition: transform .08s, background .15s;
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    touch-action: manipulation;
+  }
+  .btn:hover { background: #e6e1d6; }
+  .btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--soft-dark); }
+  .btn.dark { background: var(--ink); color: #fff; box-shadow: 0 3px 0 #171a24; }
+  .btn.dark:hover { background: #3c4157; }
+  .btn:disabled { opacity: .45; cursor: default; }
+  #cancella { gap: 0; }
+  .btn.freccia { width: 56px; padding: 0; }
+  .btn.freccia svg { width: 22px; height: 22px; }
+  .btn.wide { width: 100%; }
+
+  select, input[type=text] {
+    font-family: inherit; font-size: 1.02rem; font-weight: 700; color: var(--ink);
+    min-height: 48px; padding: 6px 10px;
+    border: 2px solid var(--line); border-radius: 12px; background: #fffdf8;
+    outline: none;
+  }
+  select:focus, input[type=text]:focus { border-color: var(--ink); }
+  #etTesto { width: 150px; }
+
+  /* ---------- pannello ---------- */
+  aside { min-height: 0; overflow-y: auto; padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 12px; }
+  aside h2 { font-size: 0.82rem; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); font-weight: 800; margin-bottom: 8px; }
+  .oggetti { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .oggetti.due { grid-template-columns: repeat(2, 1fr); }
+  .ogg {
+    font-family: inherit; cursor: pointer;
+    background: #fff; border: 2px solid var(--line); border-radius: 14px;
+    padding: 6px 4px 6px; min-height: 92px;
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 2px;
+    color: var(--ink); font-weight: 800; font-size: .86rem; line-height: 1.1;
+    touch-action: manipulation;
+  }
+  .ogg svg { width: 64px; height: 56px; display: block; }
+  .ogg small { font-weight: 700; color: var(--muted); font-size: .72rem; min-height: 1em; }
+  .ogg.on { border-color: var(--ink); background: #f7f5f0; }
+  .ogg.on svg { opacity: .35; }
+  .ogg:disabled { opacity: .4; cursor: default; }
+  .riga { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .nota { font-size: .9rem; font-weight: 700; color: var(--muted); line-height: 1.35; }
+  .domande { list-style: none; display: flex; flex-direction: column; gap: 7px; }
+  .domande li { font-size: .92rem; font-weight: 700; line-height: 1.3; padding-left: 14px; position: relative; }
+  .domande li::before { content: ""; position: absolute; left: 0; top: .5em; width: 6px; height: 6px; border-radius: 50%; background: var(--ink); }
+  .box { border: 2px dashed var(--line); border-radius: 14px; padding: 10px; }
+  .scelta { display: flex; gap: 6px; background: var(--soft); padding: 4px; border-radius: 12px; }
+  .scelta button { flex: 1; font-family: inherit; font-weight: 800; font-size: 1rem; border: none; border-radius: 9px; min-height: 42px; background: transparent; color: var(--muted); cursor: pointer; }
+  .scelta button.on { background: #fff; color: var(--ink); box-shadow: 0 2px 6px rgba(45,49,66,.12); }
+  .scelta button:disabled { opacity: .5; cursor: default; }
+  .btn.small { font-size: .92rem; min-height: 44px; padding: 8px 8px; }
+  .hidden { display: none !important; }
+  .spazio { flex: 1; }
+
+  /* ---------- schermi stretti / verticali ---------- */
+  @media (max-width: 900px), (max-aspect-ratio: 1/1) {
+    body { padding: 6px 8px 8px; gap: 6px; }
+    header { grid-template-columns: 1fr auto; grid-template-areas: "logo logo" "tit modi"; row-gap: 4px; }
+    a.logo { grid-area: logo; justify-self: center; }
+    .titolo { grid-area: tit; }
+    .modi { grid-area: modi; }
+    .titolo h1 { font-size: 1.15rem; }
+    .titolo p { display: none; }
+    .modi button { font-size: .9rem; padding: 8px 10px; min-height: 42px; }
+    .titolo { display: none; }
+    header { grid-template-columns: 1fr; grid-template-areas: "logo" "modi"; }
+    .modi { justify-self: center; }
+    main { display: flex; flex-direction: column; gap: 8px; }
+    #stage { flex: none; }
+    aside { flex: 1; min-height: 70px; }
+    .modi button { min-height: 38px; padding: 6px 10px; }
+    body { gap: 5px; }
+    #consegna { font-size: .92rem; }
+    #scena { flex: none; height: min(56vw, 28vh); }
+    #msg:empty { display: none; }
+    #comandi .grp { gap: 4px; }
+    #comandi .btn { white-space: nowrap; padding: 8px 10px; }
+    .btn.freccia { width: 44px; }
+    #etSel { max-width: 32vw; }
+    #etTesto { width: 26vw; }
+    .lungo { display: none; }
+    #stato { font-size: .85rem; }
+    #consegna { font-size: .98rem; padding: 8px 12px 4px; }
+    #msg { font-size: .9rem; padding: 0 12px; }
+    #comandi { padding: 6px 8px; gap: 6px; }
+    .sep { display: none; }
+    .btn { min-height: 44px; font-size: .95rem; padding: 8px 12px; }
+    select, input[type=text] { min-height: 44px; font-size: .95rem; }
+    #etTesto { width: 120px; }
+    aside { padding: 10px 12px; }
+    .ogg { min-height: 80px; }
+    .ogg svg { height: 46px; }
+  }
+  @media (max-height: 820px) and (min-aspect-ratio: 1/1) {
+    aside { gap: 8px; padding: 10px 14px 12px; }
+    aside h2 { margin-bottom: 5px; }
+    .ogg { min-height: 72px; }
+    .ogg svg { height: 40px; }
+    .tip { display: none; }
+    .domande { gap: 4px; }
+    .domande li { font-size: .86rem; }
+    .btn.small { min-height: 40px; }
+    .box { padding: 8px; }
+  }
+  @media (max-height: 760px) and (min-aspect-ratio: 1/1) {
+    .ogg { min-height: 68px; padding: 4px; }
+    .ogg svg { height: 38px; }
+    .btn.small { min-height: 38px; font-size: .88rem; padding: 6px; }
+    aside .nota { font-size: .82rem; }
+    .scelta button { min-height: 36px; }
+    .btn.wide { min-height: 42px; }
+  }
+  @media (max-height: 640px) and (min-aspect-ratio: 1/1) {
+    a.logo img { width: 60px; height: 60px; }
+    #consegna { font-size: 1rem; padding: 8px 14px 4px; }
+    .btn { min-height: 42px; }
+    select, input[type=text] { min-height: 42px; }
+    .ogg { min-height: 76px; }
+    .ogg svg { height: 42px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="titolo">
+    <h1>La stadera</h1>
+    <p>Frazioni sulla linea dei numeri</p>
+  </div>
+  <a class="logo" href="https://matematichenonsinasce.com/" target="_blank" rel="noopener">
+    <img src="https://raw.githubusercontent.com/rdiianni-alt/matematichenonsinasce/main/logo.png" alt="Matematiche non si nasce">
+    <span>Matematiche non si nasce</span>
+  </a>
+  <nav class="modi" aria-label="Modalità">
+    <button type="button" id="modo1" class="on">Esploriamo la stadera</button>
+    <button type="button" id="modo2">Metà di R</button>
+  </nav>
+</header>
+
+<main>
+  <section id="stage" class="card">
+    <p id="consegna"></p>
+    <p id="msg" aria-live="polite"></p>
+    <div id="scena">
+      <svg id="svg" viewBox="30 0 960 590" preserveAspectRatio="xMidYMid meet" aria-label="La stadera">
+        <defs id="defs"></defs>
+        <g id="supporto"></g>
+        <g id="linea"></g>
+        <g id="piatto"></g>
+        <g id="braccio"></g>
+        <g id="romano"></g>
+      </svg>
+    </div>
+    <p id="stato"></p>
+    <div id="comandi">
+      <div class="grp">
+        <button type="button" class="btn freccia" id="sx" aria-label="Sposta il romano a sinistra">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+        </button>
+        <button type="button" class="btn freccia" id="dx" aria-label="Sposta il romano a destra">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>
+        </button>
+      </div>
+      <span class="sep"></span>
+      <div class="grp">
+        <select id="etSel" aria-label="Etichetta della tacca"></select>
+        <input type="text" id="etTesto" class="hidden" maxlength="16" placeholder="scrivi qui" aria-label="Scrivi l'etichetta">
+        <button type="button" class="btn dark" id="segna">Segna una tacca</button>
+        <button type="button" class="btn" id="cancella">Cancella<span class="lungo">&nbsp;l'ultima tacca</span></button>
+      </div>
+    </div>
+  </section>
+
+  <aside id="pannello" class="card"></aside>
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  /* =========================================================
+     PARAMETRI DELLA STADERA (unità solo interne: grammi e cm)
+     ========================================================= */
+  var CFG = {
+    CM: 17,          // pixel (unità SVG) per centimetro di braccio
+    A: 5,            // distanza piatto–fulcro (cm)
+    PIATTO: 200,     // peso del piatto (g)
+    M: 50,           // peso del romano (g)
+    MB: 750,         // momento proprio del braccio (g·cm)
+    XMIN: 0.8,       // posizione minima del romano (cm dal fulcro)
+    XMAX: 41.5,      // posizione massima del romano
+    TOL_EQ: 2.5,     // tolleranza dell'equilibrio, in grammi sul piatto
+    MAXDEG: 15,      // inclinazione massima del braccio (gradi)
+    DEG_CM: 3.75,    // gradi di inclinazione per ogni cm di squilibrio
+    PASSO: 0.1,      // spostamento con le frecce (cm)
+    // oggetti (g)
+    MELA: 180, MORSO: 18, MORSI_MAX: 3,
+    EVID: 22, CUCCH: 28,
+    GOMMA: 12, FORBICI: 45, QUADERNO: 140, LIBRO: 320,
+    LENT_INIZ: 20, LENT_PASSO: 5, LENT_MAX: 260,
+    RISO: 240,
+    MANCIATA_MIN: 18, MANCIATA_MAX: 26, LEGUME: 1,
+    TOL_META: 4      // tolleranza per il controllo di ½ R (g)
+  };
+  var X0 = (CFG.PIATTO * CFG.A - CFG.MB) / CFG.M;   // posizione dello zero (cm dal fulcro)
+  var PX = 250, PY = 190;                            // fulcro sullo schermo
+  var LINEA_Y = 530;                                 // retta dei numeri
+  var NS = 'http://www.w3.org/2000/svg';
+
+  var $ = function (id) { return document.getElementById(id); };
+
+  /* =========================================================
+     STATO
+     ========================================================= */
+  var S = {};      // S[1], S[2]
+  var modo = 1;
+  var theta = 0, omega = 0;   // gradi, gradi/s
+  var uid = 0;
+
+  function romanoCasuale() {
+    var x;
+    do { x = 9 + Math.random() * 30; } while (Math.abs(x - X0) < 4);
+    return Math.round(x * 10) / 10;
+  }
+
+  function nuovoModo1() {
+    S[1] = {
+      x: romanoCasuale(),
+      tacche: [],
+      items: [
+        { id: 'mela', tipo: 'mela', nome: 'mela', morsi: 0, su: false },
+        { id: 'ev1', tipo: 'evid', nome: 'evidenziatore', su: false },
+        { id: 'cu1', tipo: 'cucch', nome: 'cucchiaino', su: false },
+        { id: 'cu2', tipo: 'cucch', nome: 'cucchiaino', su: false },
+        { id: 'lent', tipo: 'lent', nome: 'lenticchie', g: CFG.LENT_INIZ, su: false },
+        { id: 'gomma', tipo: 'gomma', nome: 'gomma', su: false },
+        { id: 'forbici', tipo: 'forbici', nome: 'forbici', su: false },
+        { id: 'quad', tipo: 'quad', nome: 'quaderno', su: false },
+        { id: 'libro', tipo: 'libro', nome: 'libro', su: false }
+      ]
+    };
+  }
+  function nuovoModo2() {
+    S[2] = {
+      x: romanoCasuale(),
+      tacche: [{ x: X0, et: '0', fissa: true }],
+      items: [
+        { id: 'riso', tipo: 'riso', nome: 'riso R', su: false },
+        { id: 'A', tipo: 'leg', nome: 'sacchetto A', g: 0, su: false },
+        { id: 'B', tipo: 'leg', nome: 'sacchetto B', g: 0, su: false }
+      ],
+      rSegnata: false,
+      meta: false,
+      attivo: 'A',
+      linea: false
+    };
+  }
+
+  function st() { return S[modo]; }
+  function item(id) { var it = st().items; for (var i = 0; i < it.length; i++) if (it[i].id === id) return it[i]; return null; }
+  function peso(it) {
+    switch (it.tipo) {
+      case 'mela': return CFG.MELA - CFG.MORSO * it.morsi;
+      case 'evid': return CFG.EVID;
+      case 'gomma': return CFG.GOMMA;
+      case 'forbici': return CFG.FORBICI;
+      case 'quad': return CFG.QUADERNO;
+      case 'libro': return CFG.LIBRO;
+      case 'cucch': return CFG.CUCCH;
+      case 'lent': return it.g;
+      case 'riso': return CFG.RISO;
+      case 'leg': return it.g;
+    }
+    return 0;
+  }
+  function sulPiatto() { return st().items.filter(function (i) { return i.su; }); }
+  function pesoPiatto() { return sulPiatto().reduce(function (s, i) { return s + peso(i); }, 0); }
+  function momento() {
+    return (pesoPiatto() + CFG.PIATTO) * CFG.A - CFG.M * st().x - CFG.MB;
+  }
+  function inEquilibrio() { return Math.abs(momento()) < CFG.TOL_EQ * CFG.A; }
+  function angoloTarget() {
+    var n = momento();
+    if (Math.abs(n) < CFG.TOL_EQ * CFG.A) return 0;
+    var d = -(n / CFG.M) * CFG.DEG_CM;
+    return Math.max(-CFG.MAXDEG, Math.min(CFG.MAXDEG, d));
+  }
+  function taccaDi(et) { var t = st().tacche; for (var i = 0; i < t.length; i++) if (t[i].et === et) return t[i]; return null; }
+
+  /* =========================================================
+     DISEGNI (origine: centro in basso)
+     ========================================================= */
+  function rnd(i, k) { var v = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v); }
+
+  var MELA_D = 'M0,-56 C-14,-67 -40,-64 -40,-38 C-40,-14 -22,2 -8,-1 C-4,-2 4,-2 8,-1 C22,2 40,-14 40,-38 C40,-64 14,-67 0,-56 Z';
+  var MORSI = [{ x: 39, y: -44, r: 13 }, { x: -40, y: -27, r: 12 }, { x: 31, y: -11, r: 11 }];
+
+  function disegnaMela(morsi) {
+    var u = ++uid, s = '';
+    s += '<defs><mask id="mm' + u + '" maskUnits="userSpaceOnUse" x="-60" y="-100" width="120" height="120">' +
+         '<rect x="-60" y="-100" width="120" height="120" fill="#fff"/>';
+    for (var i = 0; i < morsi; i++) s += '<circle cx="' + MORSI[i].x + '" cy="' + MORSI[i].y + '" r="' + MORSI[i].r + '" fill="#000"/>';
+    s += '</mask><clipPath id="mc' + u + '"><path d="' + MELA_D + '"/></clipPath></defs>';
+    s += '<path d="M1,-57 C2,-66 5,-72 9,-77" fill="none" stroke="#6b5a3e" stroke-width="3.5" stroke-linecap="round"/>';
+    s += '<path d="M6,-66 C12,-80 26,-80 30,-74 C24,-66 14,-64 6,-66 Z" fill="#9aa86a" stroke="#5f6b3a" stroke-width="1.5"/>';
+    s += '<g mask="url(#mm' + u + ')"><path d="' + MELA_D + '" fill="#c6cf86" stroke="#6c7638" stroke-width="2"/>';
+    s += '<g clip-path="url(#mc' + u + ')">';
+    s += '<ellipse cx="-20" cy="-42" rx="7" ry="11" fill="#fff" opacity=".35"/>';
+    for (var j = 0; j < morsi; j++) s += '<circle cx="' + MORSI[j].x + '" cy="' + MORSI[j].y + '" r="' + (MORSI[j].r + 5) + '" fill="#f3eed3"/>';
+    s += '</g></g>';
+    return s;
+  }
+  function disegnaEvid() {
+    return '<path d="M-33,-15 L-40,-11 L-40,-5 L-33,-1 Z" fill="#cdb33a" stroke="#8f7b26" stroke-width="1.5"/>' +
+      '<rect x="-33" y="-16" width="56" height="16" rx="3" fill="#efd96e" stroke="#8f7b26" stroke-width="1.8"/>' +
+      '<rect x="-24" y="-12" width="30" height="8" rx="2" fill="#fff" opacity=".55"/>' +
+      '<rect x="22" y="-17.5" width="17" height="18" rx="3.5" fill="#dcc14a" stroke="#8f7b26" stroke-width="1.8"/>' +
+      '<rect x="27" y="-21" width="10" height="4" rx="1.5" fill="#dcc14a" stroke="#8f7b26" stroke-width="1.2"/>';
+  }
+  function disegnaGomma() {
+    return '<rect x="-17" y="-13" width="34" height="13" rx="3" fill="#f3f1ec" stroke="#6b7088" stroke-width="1.6"/>' +
+      '<rect x="-4" y="-13.8" width="21" height="14.6" rx="2" fill="#a9b8c9" stroke="#6b7088" stroke-width="1.6"/>' +
+      '<line x1="1" y1="-9" x2="13" y2="-9" stroke="#fff" stroke-width="1.4" opacity=".8"/>';
+  }
+  function disegnaForbici() {
+    return '<path d="M-4,-9 L38,-13 L38,-11.5 L-2,-6.5 Z" fill="#d3d6dc" stroke="#737887" stroke-width="1.3"/>' +
+      '<path d="M-4,-7 L38,-3 L38,-4.5 L-2,-9.5 Z" fill="#c4c8cf" stroke="#737887" stroke-width="1.3"/>' +
+      '<circle cx="1" cy="-8" r="1.8" fill="#737887"/>' +
+      '<ellipse cx="-18" cy="-12" rx="12" ry="5.5" fill="none" stroke="#4f5568" stroke-width="4"/>' +
+      '<ellipse cx="-18" cy="-4" rx="12" ry="4.5" fill="none" stroke="#4f5568" stroke-width="4"/>' +
+      '<line x1="-7" y1="-11" x2="-2" y2="-9" stroke="#4f5568" stroke-width="4" stroke-linecap="round"/>' +
+      '<line x1="-7" y1="-5" x2="-2" y2="-7" stroke="#4f5568" stroke-width="4" stroke-linecap="round"/>';
+  }
+  function disegnaQuaderno() {
+    return '<path d="M-44,0 L34,0 L34,-5 L-44,-5 Z" fill="#fbfaf6" stroke="#8a93a6" stroke-width="1.4"/>' +
+      '<line x1="-43" y1="-2.5" x2="33" y2="-2.5" stroke="#c9cdd6" stroke-width="1"/>' +
+      '<path d="M-44,-5 L34,-5 L44,-22 L-34,-22 Z" fill="#c3ccd6" stroke="#5f6b80" stroke-width="1.8" stroke-linejoin="round"/>' +
+      '<path d="M-20,-10 L8,-10 L12,-17 L-16,-17 Z" fill="#fff" stroke="#5f6b80" stroke-width="1.1"/>' +
+      '<path d="M44,-22 L34,-5 L34,0 L44,-17 Z" fill="#e8ebf0" stroke="#8a93a6" stroke-width="1.2"/>';
+  }
+  function disegnaLibro() {
+    return '<path d="M-46,0 L32,0 L32,-16 L-46,-16 Z" fill="#fbfaf6" stroke="#6b7088" stroke-width="1.5"/>' +
+      '<line x1="-45" y1="-5" x2="31" y2="-5" stroke="#d6d9df"/><line x1="-45" y1="-9" x2="31" y2="-9" stroke="#d6d9df"/><line x1="-45" y1="-13" x2="31" y2="-13" stroke="#d6d9df"/>' +
+      '<path d="M-48,1 L-48,-17 L32,-17 L32,-16 L-46,-16 L-46,1 Z" fill="#7d8aa0" stroke="#4f5568" stroke-width="1.2"/>' +
+      '<path d="M-48,-17 L32,-17 L46,-36 L-34,-36 Z" fill="#8c9bb0" stroke="#4f5568" stroke-width="1.8" stroke-linejoin="round"/>' +
+      '<path d="M-26,-22 L14,-22 L22,-31 L-18,-31 Z" fill="none" stroke="#fff" stroke-width="1.6" opacity=".8"/>' +
+      '<path d="M46,-36 L32,-17 L32,0 L46,-19 Z" fill="#6f7c92" stroke="#4f5568" stroke-width="1.5" stroke-linejoin="round"/>';
+  }
+  function disegnaCucch() {
+    return '<path d="M-11,-10 L33,-7.5 Q39,-6 33,-3.5 L-11,-5 Z" fill="#cfd2d9" stroke="#737887" stroke-width="1.6"/>' +
+      '<ellipse cx="-25" cy="-7.5" rx="15" ry="7.5" fill="#d8dbe1" stroke="#737887" stroke-width="1.8"/>' +
+      '<ellipse cx="-27" cy="-9" rx="7" ry="2.6" fill="#fff" opacity=".7"/>';
+  }
+  var SACCO_D = 'M-27,-82 L27,-82 L32,-7 Q32,0 25,0 L-25,0 Q-32,0 -32,-7 Z';
+  var COL_LEG = ['#8c5a3c', '#c9a46b', '#5b4a3a', '#d9c49b', '#a0613a', '#efe6cf'];
+  function disegnaSacco(g, lente, lettera) {
+    var u = ++uid, s = '';
+    s += '<defs><clipPath id="sc' + u + '"><path d="' + SACCO_D + '"/></clipPath></defs>';
+    s += '<path d="' + SACCO_D + '" fill="#f4f6f8"/>';
+    var n = Math.min(Math.round(g / (lente ? 1.8 : 2.2)), 140);
+    s += '<g clip-path="url(#sc' + u + ')">';
+    for (var i = 0; i < n; i++) {
+      var col = i % 10, row = Math.floor(i / 10);
+      var x = -29 + col * 6.2 + (rnd(i, 1) - 0.5) * 2.5 + (row % 2) * 3;
+      var y = -3.5 - row * 5.6 + (rnd(i, 2) - 0.5) * 2;
+      var rot = Math.round(rnd(i, 3) * 180);
+      var c = lente ? (rnd(i, 4) < 0.5 ? '#9c7a4a' : '#8a6a3e') : COL_LEG[Math.floor(rnd(i, 5) * COL_LEG.length)];
+      var rx = lente ? 2.8 : 3.3, ry = lente ? 1.9 : 2.5;
+      s += '<ellipse cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" rx="' + rx + '" ry="' + ry + '" fill="' + c + '" stroke="rgba(0,0,0,.25)" stroke-width=".5" transform="rotate(' + rot + ' ' + x.toFixed(1) + ' ' + y.toFixed(1) + ')"/>';
+    }
+    s += '</g>';
+    s += '<path d="' + SACCO_D + '" fill="rgba(220,228,236,.25)" stroke="#8a93a6" stroke-width="2"/>';
+    s += '<path d="M-27,-82 C-14,-86 -8,-90 -6,-96 M27,-82 C14,-86 8,-90 6,-96" fill="none" stroke="#8a93a6" stroke-width="2"/>';
+    s += '<rect x="-9" y="-100" width="18" height="6" rx="3" fill="#8a93a6"/>';
+    if (lettera) {
+      s += '<rect x="-12" y="-74" width="24" height="22" rx="4" fill="#fff" stroke="#2d3142" stroke-width="1.6"/>';
+      s += '<text x="0" y="-57.5" text-anchor="middle" font-size="17" font-weight="800" fill="#2d3142" font-family="Nunito, Segoe UI, Arial, sans-serif">' + lettera + '</text>';
+    }
+    return s;
+  }
+  function disegnaRiso() {
+    return '<path d="M-33,-80 L33,-80 L35,0 L-35,0 Z" fill="#ebe1c9" stroke="#9b8b66" stroke-width="2"/>' +
+      '<path d="M-33,-80 L-27,-86 L-21,-80 L-15,-86 L-9,-80 L-3,-86 L3,-80 L9,-86 L15,-80 L21,-86 L27,-80 L33,-86 L33,-80" fill="#ebe1c9" stroke="#9b8b66" stroke-width="1.6" stroke-linejoin="round"/>' +
+      '<line x1="-33" y1="-70" x2="33" y2="-70" stroke="#9b8b66" stroke-width="1.2" stroke-dasharray="3 3"/>' +
+      '<text x="0" y="-22" text-anchor="middle" font-size="40" font-weight="700" fill="#2d3142" font-family="Georgia, \'Times New Roman\', serif">R</text>' +
+      '<text x="0" y="-8" text-anchor="middle" font-size="9" font-weight="700" fill="#6b5d3e" font-family="Nunito, Segoe UI, Arial, sans-serif" letter-spacing="1">RISO</text>';
+  }
+  // dimensioni (larghezza, altezza) e disegno di un oggetto
+  function forma(it) {
+    switch (it.tipo) {
+      case 'mela': return { w: 82, h: 78, svg: disegnaMela(it.morsi) };
+      case 'evid': return { w: 80, h: 18, svg: disegnaEvid(), piatto: true };
+      case 'gomma': return { w: 36, h: 15, svg: disegnaGomma(), piatto: true };
+      case 'forbici': return { w: 78, h: 18, svg: disegnaForbici(), piatto: true };
+      case 'quad': return { w: 90, h: 23, svg: disegnaQuaderno(), piatto: true };
+      case 'libro': return { w: 96, h: 37, svg: disegnaLibro(), piatto: true };
+      case 'cucch': return { w: 78, h: 15, svg: disegnaCucch(), piatto: true };
+      case 'lent': return { w: 66, h: 100, svg: disegnaSacco(it.g, true, '') };
+      case 'riso': return { w: 72, h: 86, svg: disegnaRiso() };
+      case 'leg': return { w: 66, h: 100, svg: disegnaSacco(it.g, false, it.id) };
+    }
+  }
+  function miniatura(it) {
+    var f = forma(it);
+    var vb = (f.h < 30) ? '-48 -52 96 60' : '-50 -104 100 108';
+    return '<svg viewBox="' + vb + '" aria-hidden="true">' + f.svg + '</svg>';
+  }
+
+  /* =========================================================
+     SCENA SVG
+     ========================================================= */
+  function el(tag, attrs, parent) {
+    var e = document.createElementNS(NS, tag);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+
+  function disegnaSupporto() {
+    var g = $('supporto');
+    g.innerHTML =
+      // trave del soffitto
+      '<rect x="170" y="60" width="160" height="14" rx="4" fill="#e9e5dd" stroke="#b9b2a5" stroke-width="2"/>' +
+      '<line x1="190" y1="60" x2="182" y2="48" stroke="#b9b2a5" stroke-width="2"/><line x1="215" y1="60" x2="207" y2="48" stroke="#b9b2a5" stroke-width="2"/>' +
+      '<line x1="240" y1="60" x2="232" y2="48" stroke="#b9b2a5" stroke-width="2"/><line x1="265" y1="60" x2="257" y2="48" stroke="#b9b2a5" stroke-width="2"/>' +
+      '<line x1="290" y1="60" x2="282" y2="48" stroke="#b9b2a5" stroke-width="2"/><line x1="315" y1="60" x2="307" y2="48" stroke="#b9b2a5" stroke-width="2"/>' +
+      // gancio
+      '<path d="M250,74 L250,92 C250,100 242,102 240,96" fill="none" stroke="#4f5568" stroke-width="5" stroke-linecap="round"/>' +
+      '<circle cx="250" cy="105" r="9" fill="none" stroke="#4f5568" stroke-width="4.5"/>' +
+      // staffa (forcella) con il segno di riferimento
+      '<path d="M234,186 L234,114 L266,114 L266,186" fill="none" stroke="#4f5568" stroke-width="5" stroke-linejoin="round"/>' +
+      '<line x1="250" y1="114" x2="250" y2="126" stroke="#2d3142" stroke-width="3"/>';
+  }
+
+  var gBraccio, gSlitta, gRomano, gPiatto, lineeTratt = [];
+
+  function costruisciBraccio() {
+    gBraccio = $('braccio');
+    gBraccio.innerHTML = '';
+    var C = CFG.CM;
+    var xL = -CFG.A * C - 26, xR = 42.3 * C;
+    // ago (sale dal fulcro, dentro la staffa)
+    el('line', { x1: 0, y1: -6, x2: 0, y2: -58, stroke: '#2d3142', 'stroke-width': 3, 'stroke-linecap': 'round' }, gBraccio);
+    // asta
+    el('rect', { x: xL, y: -8, width: xR - xL, height: 16, rx: 5, fill: '#d5d8de', stroke: '#4f5568', 'stroke-width': 2.5 }, gBraccio);
+    // scotch di carta
+    var sx1 = 1.2 * C, sx2 = 41.8 * C;
+    var d = 'M' + sx1 + ',-7 L' + sx2 + ',-7 L' + (sx2 + 3) + ',-4 L' + (sx2 - 1) + ',-1 L' + (sx2 + 3) + ',3 L' + sx2 + ',7 L' + sx1 + ',7 L' + (sx1 - 3) + ',4 L' + (sx1 + 1) + ',0 L' + (sx1 - 3) + ',-4 Z';
+    el('path', { d: d, fill: '#efe4c4', stroke: '#c9b98c', 'stroke-width': 1 }, gBraccio);
+    // perno del fulcro
+    el('circle', { cx: 0, cy: 0, r: 7, fill: '#fff', stroke: '#2d3142', 'stroke-width': 3 }, gBraccio);
+    // gancio del piatto sul braccio
+    el('circle', { cx: -CFG.A * C, cy: 0, r: 5, fill: '#fff', stroke: '#2d3142', 'stroke-width': 2.5 }, gBraccio);
+    // tacche
+    var gT = el('g', { id: 'tacche' }, gBraccio);
+    disegnaTacche(gT);
+    // slitta del romano
+    gSlitta = el('g', {}, gBraccio);
+    el('rect', { x: -8, y: -12, width: 16, height: 24, rx: 4, fill: 'rgba(255,255,255,.35)', stroke: '#2d3142', 'stroke-width': 3 }, gSlitta);
+    el('line', { x1: 0, y1: -12, x2: 0, y2: -4, stroke: '#2d3142', 'stroke-width': 2 }, gSlitta);
+    el('line', { x1: 0, y1: 4, x2: 0, y2: 12, stroke: '#2d3142', 'stroke-width': 2 }, gSlitta);
+    // zona sensibile al tocco lungo il braccio
+    var hit = el('rect', { x: 0.4 * C, y: -34, width: 42.4 * C - 0.4 * C, height: 68, fill: 'transparent', style: 'cursor:pointer' }, gBraccio);
+    hit.setAttribute('data-trascina', 'braccio');
+  }
+
+  function disegnaTacche(gT) {
+    if (!gT) gT = $('tacche');
+    if (!gT) return;
+    gT.innerHTML = '';
+    var C = CFG.CM;
+    var t = st().tacche.slice().sort(function (a, b) { return a.x - b.x; });
+    var livelli = [];   // per ogni livello, il bordo destro dell'ultima etichetta
+    t.forEach(function (tc) {
+      var px = tc.x * C;
+      var lw = Math.max(18, tc.et.length * 10 + 8);
+      var lv = 0;
+      while (livelli[lv] !== undefined && livelli[lv] > px - lw / 2 - 4) lv++;
+      livelli[lv] = px + lw / 2;
+      var col = tc.rossa ? '#b8352c' : '#2d3142';
+      el('line', { x1: px, y1: -7, x2: px, y2: 7, stroke: col, 'stroke-width': tc.rossa ? 3 : 2.5 }, gT);
+      var ly = -16 - lv * 24;
+      if (lv > 0) el('line', { x1: px, y1: -9, x2: px, y2: ly + 4, stroke: col, 'stroke-width': 1, 'stroke-dasharray': '2 2' }, gT);
+      var tx = el('text', {
+        x: px, y: ly, 'text-anchor': 'middle', 'font-size': 18, 'font-weight': 800, fill: col,
+        'font-family': 'Nunito, Segoe UI, Arial, sans-serif'
+      }, gT);
+      tx.textContent = tc.et;
+    });
+  }
+
+  function costruisciRomano() {
+    gRomano = $('romano');
+    gRomano.innerHTML =
+      '<line x1="0" y1="10" x2="0" y2="34" stroke="#2d3142" stroke-width="3"/>' +
+      '<circle cx="0" cy="38" r="5" fill="none" stroke="#2d3142" stroke-width="3"/>' +
+      '<path d="M0,42 C-7,42 -9,47 -10,52 C-20,59 -25,72 -21,84 C-17,94 17,94 21,84 C25,72 20,59 10,52 C9,47 7,42 0,42 Z" fill="#4f5568" stroke="#2d3142" stroke-width="2.5"/>' +
+      '<ellipse cx="-9" cy="66" rx="3.5" ry="8" fill="#fff" opacity=".22"/>' +
+      '<rect x="-30" y="0" width="60" height="100" fill="transparent" data-trascina="romano" style="cursor:grab"/>';
+  }
+
+  function costruisciPiatto() {
+    gPiatto = $('piatto');
+    gPiatto.innerHTML = '';
+    var Y = 190;
+    el('line', { x1: 0, y1: 0, x2: -100, y2: Y, stroke: '#7d828f', 'stroke-width': 2 }, gPiatto);
+    el('line', { x1: 0, y1: 0, x2: 100, y2: Y, stroke: '#7d828f', 'stroke-width': 2 }, gPiatto);
+    el('line', { x1: 0, y1: 0, x2: 0, y2: Y - 6, stroke: '#7d828f', 'stroke-width': 1.5, 'stroke-dasharray': '1 0' , opacity: 0 }, gPiatto);
+    // oggetti
+    var gO = el('g', { transform: 'translate(0,' + (Y + 3) + ')' }, gPiatto);
+    var lista = sulPiatto();
+    // raggruppa: oggetti piatti impilati in una colonna, gli altri in colonne singole
+    var colonne = [], pila = null;
+    lista.forEach(function (it) {
+      var f = forma(it); f.it = it;
+      if (f.piatto) {
+        if (!pila) { pila = { w: 0, h: 0, el: [] }; colonne.push(pila); }
+        pila.el.push(f); pila.w = Math.max(pila.w, f.w); pila.h += f.h + 2;
+      } else colonne.push({ w: f.w, h: f.h, el: [f] });
+    });
+    var tot = colonne.reduce(function (s, c) { return s + c.w; }, 0) + Math.max(0, colonne.length - 1) * 4;
+    var sc = tot > 196 ? 196 / tot : 1;
+    var xx = -tot * sc / 2;
+    colonne.forEach(function (c) {
+      var cx = xx + c.w * sc / 2, yy = 0;
+      c.el.forEach(function (f) {
+        var g = el('g', { transform: 'translate(' + cx.toFixed(1) + ',' + yy.toFixed(1) + ') scale(' + sc.toFixed(3) + ')', style: 'cursor:pointer' }, gO);
+        g.innerHTML = f.svg + '<rect x="' + (-f.w / 2) + '" y="' + (-f.h - 4) + '" width="' + f.w + '" height="' + (f.h + 6) + '" fill="transparent"/>';
+        g.setAttribute('data-ogg', f.it.id);
+        yy -= (f.h + 2) * sc;
+      });
+      xx += (c.w + 4) * sc;
+    });
+    // piatto
+    el('path', { d: 'M-108,' + Y + ' L108,' + Y + ' Q96,' + (Y + 22) + ' 0,' + (Y + 22) + ' Q-96,' + (Y + 22) + ' -108,' + Y + ' Z', fill: '#e4e6ea', stroke: '#4f5568', 'stroke-width': 2.5, 'stroke-linejoin': 'round' }, gPiatto);
+    el('circle', { cx: 0, cy: 0, r: 4, fill: '#4f5568' }, gPiatto);
+  }
+
+  function costruisciLinea() {
+    var g = $('linea');
+    g.innerHTML = '';
+    lineeTratt = [];
+    if (modo !== 2 || !st().linea) return;
+    var t0 = taccaDi('0'), tR = taccaDi('R'), tM = taccaDi('½ R');
+    if (!t0 || !tR) return;
+    var C = CFG.CM;
+    var x0 = PX + t0.x * C, x1 = PX + tR.x * C;
+    var Y = LINEA_Y;
+    el('line', { x1: x0 - 24, y1: Y, x2: x1 + 90, y2: Y, stroke: '#2d3142', 'stroke-width': 3, 'stroke-linecap': 'round' }, g);
+    el('path', { d: 'M' + (x1 + 92) + ',' + Y + ' l-12,-7 l0,14 Z', fill: '#2d3142' }, g);
+    var punti = [{ t: t0, lab: '0' }, { t: tR, lab: '1' }];
+    if (tM) punti.splice(1, 0, { t: tM, lab: 'mezzo', rossa: true });
+    punti.forEach(function (p) {
+      var x = PX + p.t.x * C;
+      var col = p.rossa ? '#b8352c' : '#2d3142';
+      el('line', { x1: x, y1: Y - 11, x2: x, y2: Y + 11, stroke: col, 'stroke-width': 3 }, g);
+      var tl = el('line', { x1: x, y1: PY + 10, x2: x, y2: Y - 12, stroke: col, 'stroke-width': 1.6, 'stroke-dasharray': '6 6', opacity: .8 }, g);
+      lineeTratt.push({ el: tl, cm: p.t.x });
+      if (p.lab === 'mezzo') {
+        var a = el('text', { x: x, y: Y + 31, 'text-anchor': 'middle', 'font-size': 18, 'font-weight': 800, fill: col, 'font-family': 'Nunito, Segoe UI, Arial, sans-serif' }, g); a.textContent = '1';
+        el('line', { x1: x - 8, y1: Y + 36, x2: x + 8, y2: Y + 36, stroke: col, 'stroke-width': 2 }, g);
+        var b = el('text', { x: x, y: Y + 54, 'text-anchor': 'middle', 'font-size': 18, 'font-weight': 800, fill: col, 'font-family': 'Nunito, Segoe UI, Arial, sans-serif' }, g); b.textContent = '2';
+      } else {
+        var tx = el('text', { x: x, y: Y + 38, 'text-anchor': 'middle', 'font-size': 24, 'font-weight': 800, fill: col, 'font-family': 'Nunito, Segoe UI, Arial, sans-serif' }, g);
+        tx.textContent = p.lab;
+      }
+    });
+    // le linee tratteggiate restano sotto al braccio e al romano
+  }
+
+  /* =========================================================
+     ANIMAZIONE
+     ========================================================= */
+  var ultimo = null, statoPrec = '';
+  function frame(ts) {
+    if (ultimo === null) ultimo = ts;
+    var dt = Math.min(0.05, (ts - ultimo) / 1000);
+    ultimo = ts;
+    var target = angoloTarget();
+    var K = 28, Cd = 3.4, n = 4, h = dt / n;
+    for (var i = 0; i < n; i++) {
+      var acc = -K * (theta - target) - Cd * omega;
+      omega += acc * h;
+      theta += omega * h;
+    }
+    if (Math.abs(theta - target) < 0.002 && Math.abs(omega) < 0.01) { theta = target; omega = 0; }
+    aggiornaPose();
+    aggiornaStato(target);
+    requestAnimationFrame(frame);
+  }
+  function ruota(lx, ly) {
+    var r = theta * Math.PI / 180, c = Math.cos(r), s = Math.sin(r);
+    return { x: PX + c * lx - s * ly, y: PY + s * lx + c * ly };
+  }
+  function aggiornaPose() {
+    var C = CFG.CM, x = st().x;
+    gBraccio.setAttribute('transform', 'translate(' + PX + ',' + PY + ') rotate(' + theta.toFixed(3) + ')');
+    gSlitta.setAttribute('transform', 'translate(' + (x * C).toFixed(2) + ',0)');
+    var pr = ruota(x * C, 8);
+    var p0 = ruota(x * C, 0);
+    gRomano.setAttribute('transform', 'translate(' + p0.x.toFixed(2) + ',' + p0.y.toFixed(2) + ')');
+    var pp = ruota(-CFG.A * C, 0);
+    gPiatto.setAttribute('transform', 'translate(' + pp.x.toFixed(2) + ',' + pp.y.toFixed(2) + ')');
+    lineeTratt.forEach(function (l) {
+      var q = ruota(l.cm * C, 10);
+      l.el.setAttribute('x1', q.x.toFixed(2));
+      l.el.setAttribute('y1', q.y.toFixed(2));
+    });
+  }
+  function aggiornaStato(target) {
+    var s;
+    if (target === 0 && Math.abs(theta) < 0.4) s = 'Il braccio è orizzontale: la stadera è in equilibrio.';
+    else if (target === 0) s = 'Il braccio oscilla…';
+    else if (target < 0) s = 'Il piatto scende, il braccio sale.';
+    else s = 'Il piatto sale, il braccio scende.';
+    if (s !== statoPrec) { $('stato').textContent = s; statoPrec = s; }
+  }
+
+  /* =========================================================
+     ROMANO: trascinamento, tocco, frecce
+     ========================================================= */
+  function svgPunto(cx, cy) {
+    var svg = $('svg');
+    var m = svg.getScreenCTM();
+    if (!m) return null;
+    var p = svg.createSVGPoint(); p.x = cx; p.y = cy;
+    return p.matrixTransform(m.inverse());
+  }
+  function localeX(cx, cy) {
+    var p = svgPunto(cx, cy);
+    if (!p) return null;
+    var r = theta * Math.PI / 180;
+    return ((p.x - PX) * Math.cos(r) + (p.y - PY) * Math.sin(r)) / CFG.CM;
+  }
+  function setX(x) {
+    x = Math.max(CFG.XMIN, Math.min(CFG.XMAX, x));
+    st().x = Math.round(x * 100) / 100;
+  }
+  var trascina = null;
+  function inizio(cx, cy, target) {
+    var tipo = target && target.getAttribute && target.getAttribute('data-trascina');
+    if (!tipo) return false;
+    var lx = localeX(cx, cy);
+    if (lx === null) return false;
+    if (tipo === 'romano') trascina = { off: st().x - lx };
+    else { trascina = { off: 0 }; setX(lx); }
+    return true;
+  }
+  function muovi(cx, cy) {
+    if (!trascina) return;
+    var lx = localeX(cx, cy);
+    if (lx !== null) setX(lx + trascina.off);
+  }
+  function fine() { trascina = null; }
+
+  function trovaTarget(t) {
+    while (t && t !== document) {
+      if (t.getAttribute && (t.getAttribute('data-trascina') || t.getAttribute('data-ogg'))) return t;
+      t = t.parentNode;
+    }
+    return null;
+  }
+  function clickOggetto(t) {
+    var id = t && t.getAttribute && t.getAttribute('data-ogg');
+    if (!id) return false;
+    toggleOggetto(id);
+    return true;
+  }
+
+  var svgEl = $('svg');
+  if (window.PointerEvent) {
+    svgEl.addEventListener('pointerdown', function (e) {
+      var t = trovaTarget(e.target);
+      if (!t) return;
+      if (clickOggetto(t)) { e.preventDefault(); return; }
+      if (inizio(e.clientX, e.clientY, t)) {
+        e.preventDefault();
+        try { svgEl.setPointerCapture(e.pointerId); } catch (er) {}
+      }
+    });
+    svgEl.addEventListener('pointermove', function (e) { if (trascina) { e.preventDefault(); muovi(e.clientX, e.clientY); } });
+    svgEl.addEventListener('pointerup', fine);
+    svgEl.addEventListener('pointercancel', fine);
+  } else {
+    svgEl.addEventListener('mousedown', function (e) {
+      var t = trovaTarget(e.target);
+      if (!t) return;
+      if (clickOggetto(t)) { e.preventDefault(); return; }
+      if (inizio(e.clientX, e.clientY, t)) e.preventDefault();
+    });
+    document.addEventListener('mousemove', function (e) { muovi(e.clientX, e.clientY); });
+    document.addEventListener('mouseup', fine);
+    svgEl.addEventListener('touchstart', function (e) {
+      var tt = e.changedTouches[0], t = trovaTarget(e.target);
+      if (!t) return;
+      if (clickOggetto(t)) { e.preventDefault(); return; }
+      if (inizio(tt.clientX, tt.clientY, t)) e.preventDefault();
+    }, { passive: false });
+    svgEl.addEventListener('touchmove', function (e) {
+      if (!trascina) return;
+      e.preventDefault();
+      var tt = e.changedTouches[0]; muovi(tt.clientX, tt.clientY);
+    }, { passive: false });
+    svgEl.addEventListener('touchend', fine);
+  }
+
+  function frecciaRipetuta(btn, dir) {
+    var t1 = null, t2 = null;
+    function stop() { clearTimeout(t1); clearInterval(t2); t1 = t2 = null; }
+    function passo() { setX(st().x + dir * CFG.PASSO); }
+    function via(e) {
+      if (e) e.preventDefault();
+      stop(); passo();
+      t1 = setTimeout(function () { t2 = setInterval(passo, 70); }, 420);
+    }
+    if (window.PointerEvent) {
+      btn.addEventListener('pointerdown', via);
+      btn.addEventListener('pointerup', stop);
+      btn.addEventListener('pointerleave', stop);
+      btn.addEventListener('pointercancel', stop);
+    } else {
+      btn.addEventListener('mousedown', via);
+      btn.addEventListener('mouseup', stop);
+      btn.addEventListener('mouseleave', stop);
+      btn.addEventListener('touchstart', via);
+      btn.addEventListener('touchend', stop);
+    }
+    btn.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); passo(); } });
+  }
+  frecciaRipetuta($('sx'), -1);
+  frecciaRipetuta($('dx'), 1);
+  document.addEventListener('keydown', function (e) {
+    var tag = (e.target && e.target.tagName) || '';
+    if (tag === 'INPUT' || tag === 'SELECT') return;
+    if (e.key === 'ArrowLeft') { setX(st().x - CFG.PASSO); e.preventDefault(); }
+    if (e.key === 'ArrowRight') { setX(st().x + CFG.PASSO); e.preventDefault(); }
+  });
+
+  /* =========================================================
+     TACCHE
+     ========================================================= */
+  var ALTRO = '__altro__';
+  var ETICHETTE = {
+    1: ['0', 'mela', 'mela morsicata', 'evidenziatore', 'cucchiaino', '2 cucchiaini', 'lenticchie', 'gomma', 'forbici', 'quaderno', 'libro'],
+    2: ['R', 'sacchetto A', 'sacchetto B']
+  };
+  function riempiEtichette() {
+    var sel = $('etSel'), html = '';
+    ETICHETTE[modo].forEach(function (e) { html += '<option value="' + e + '">' + e + '</option>'; });
+    html += '<option value="' + ALTRO + '">scrivo io…</option>';
+    sel.innerHTML = html;
+    suggerisci();
+  }
+  function suggerisci() {
+    var sel = $('etSel');
+    if (sel.value === ALTRO) return;
+    var p = sulPiatto(), v = null;
+    if (modo === 1) {
+      if (!taccaDi('0')) v = '0';
+      else if (p.length === 1) {
+        var it = p[0];
+        if (it.tipo === 'mela') v = it.morsi ? 'mela morsicata' : 'mela';
+        else if (it.tipo === 'evid') v = 'evidenziatore';
+        else if (it.tipo === 'cucch') v = 'cucchiaino';
+        else v = it.nome;
+      } else if (p.length === 2 && p[0].tipo === p[1].tipo) {
+        if (p[0].tipo === 'cucch') v = '2 cucchiaini';
+      }
+    } else {
+      if (!st().rSegnata) v = 'R';
+      else if (p.length === 1) v = p[0].nome;
+    }
+    if (v) sel.value = v;
+  }
+  $('etSel').addEventListener('change', function () {
+    var a = this.value === ALTRO;
+    $('etTesto').classList.toggle('hidden', !a);
+    if (a) $('etTesto').focus();
+  });
+
+  function messaggio(t) { $('msg').textContent = t || ''; }
+
+  $('segna').addEventListener('click', function () {
+    var sel = $('etSel').value;
+    var et = sel === ALTRO ? $('etTesto').value.trim() : sel;
+    if (!et) { messaggio('Scrivi il nome della tacca.'); $('etTesto').focus(); return; }
+    var s = st();
+    if (et === '½ R') { messaggio('La tacca ½ R compare quando il sacchetto pesa la metà di R. Premi «Controlla».'); return; }
+    if (modo === 1) {
+      if (et === '0') {
+        if (taccaDi('0')) { messaggio('Lo zero è già segnato.'); return; }
+        if (sulPiatto().length) { messaggio('Per trovare lo zero il piatto deve essere vuoto.'); return; }
+        if (!inEquilibrio()) { messaggio('Il braccio non è ancora orizzontale. Sposta il romano.'); return; }
+        s.tacche.push({ x: s.x, et: '0', fissa: true });
+        messaggio('Hai segnato lo zero. Ora puoi pesare gli oggetti.');
+        dopoCambio(); return;
+      }
+      if (!taccaDi('0')) { messaggio('Prima trova lo zero con il piatto vuoto e segna la tacca 0.'); return; }
+    } else {
+      if (et === '0') { messaggio('Lo zero è già segnato.'); return; }
+      if (et === 'R') {
+        if (s.rSegnata) { messaggio('La tacca R è già segnata.'); return; }
+        var p = sulPiatto();
+        if (!(p.length === 1 && p[0].id === 'riso')) { messaggio('Sul piatto deve esserci solo il sacchetto di riso R.'); return; }
+        if (!inEquilibrio()) { messaggio('Il braccio non è ancora orizzontale. Sposta il romano.'); return; }
+        s.tacche.push({ x: s.x, et: 'R', fissa: true });
+        s.rSegnata = true;
+        item('riso').su = false;
+        messaggio('Hai segnato la tacca R. Il riso torna sulla cattedra.');
+        dopoCambio(); return;
+      }
+      if (!s.rSegnata) { messaggio('Prima pesa il riso e segna la tacca R.'); return; }
+    }
+    s.tacche.push({ x: s.x, et: et });
+    messaggio(inEquilibrio() ? 'Hai segnato la tacca «' + et + '».' : 'Hai segnato la tacca «' + et + '», ma il braccio non è orizzontale.');
+    if (sel === ALTRO) $('etTesto').value = '';
+    dopoCambio();
+  });
+  $('cancella').addEventListener('click', function () {
+    var t = st().tacche;
+    for (var i = t.length - 1; i >= 0; i--) {
+      if (!t[i].fissa) { messaggio('Hai cancellato la tacca «' + t[i].et + '».'); t.splice(i, 1); dopoCambio(); return; }
+    }
+    messaggio('Non ci sono tacche da cancellare.');
+  });
+
+  /* =========================================================
+     OGGETTI
+     ========================================================= */
+  function toggleOggetto(id) {
+    var it = item(id);
+    if (!it) return;
+    if (modo === 1 && !taccaDi('0') && !it.su) { messaggio('Prima trova lo zero con il piatto vuoto.'); return; }
+    if (modo === 2 && id === 'riso' && st().rSegnata) { messaggio('Il riso resta sulla cattedra.'); return; }
+    if (modo === 2 && id !== 'riso' && !st().rSegnata) { messaggio('Prima pesa il riso e segna la tacca R.'); return; }
+    it.su = !it.su;
+    messaggio('');
+    dopoCambio();
+  }
+
+  /* =========================================================
+     PANNELLO
+     ========================================================= */
+  function cardOggetto(it, nome, disab) {
+    var stato = it.su ? 'sul piatto' : '';
+    return '<button type="button" class="ogg' + (it.su ? ' on' : '') + '" data-ogg="' + it.id + '"' + (disab ? ' disabled' : '') + '>' +
+      miniatura(it) + '<span>' + nome + '</span><small>' + stato + '</small></button>';
+  }
+
+  function pannello1() {
+    var s = S[1], zero = !!taccaDi('0');
+    var m = item('mela'), l = item('lent');
+    var h = '<div><h2>Sul tavolo</h2><div class="oggetti">';
+    h += cardOggetto(m, m.morsi ? 'mela morsicata' : 'mela', !zero);
+    h += cardOggetto(item('ev1'), 'evidenziatore', !zero);
+    h += cardOggetto(item('cu1'), 'cucchiaino', !zero);
+    h += cardOggetto(item('cu2'), 'cucchiaino', !zero);
+    h += cardOggetto(l, 'lenticchie', !zero);
+    h += cardOggetto(item('gomma'), 'gomma', !zero);
+    h += cardOggetto(item('forbici'), 'forbici', !zero);
+    h += cardOggetto(item('quad'), 'quaderno', !zero);
+    h += cardOggetto(item('libro'), 'libro', !zero);
+    h += '</div>';
+    h += zero ? '<p class="nota tip" style="margin-top:6px">Tocca un oggetto per metterlo sul piatto o per toglierlo.</p>'
+              : '<p class="nota" style="margin-top:6px">Prima trova lo zero: il piatto deve essere vuoto.</p>';
+    h += '</div>';
+    h += '<div class="riga">' +
+      '<button type="button" class="btn small" id="morso"' + (m.morsi >= CFG.MORSI_MAX || !zero ? ' disabled' : '') + '>Dai un morso alla mela</button>' +
+      '<button type="button" class="btn small" id="piuLent"' + (l.g >= CFG.LENT_MAX || !zero ? ' disabled' : '') + '>Aggiungi lenticchie</button>' +
+      '</div>';
+    h += '<div><h2>Da osservare</h2><ul class="domande">' +
+      '<li>Metti in ordine le tacche: qual è l\'oggetto più leggero? E il più pesante?</li>' +
+      '<li>Segna la mela, poi dalle un morso: dove va il romano?</li>' +
+      '<li>Un cucchiaino, due cucchiaini: quanto sono lontane le tacche dallo zero?</li>' +
+      '<li>Aggiungi lenticchie: che cosa succede al romano?</li>' +
+      '</ul></div>';
+    h += '<div class="spazio"></div><button type="button" class="btn wide" id="ricomincia">Ricomincia</button>';
+    $('pannello').innerHTML = h;
+    var b;
+    if ((b = $('morso'))) b.onclick = function () {
+      m.morsi = Math.min(CFG.MORSI_MAX, m.morsi + 1);
+      messaggio('Hai dato un morso alla mela.');
+      dopoCambio();
+    };
+    if ((b = $('piuLent'))) b.onclick = function () {
+      l.g = Math.min(CFG.LENT_MAX, l.g + CFG.LENT_PASSO);
+      messaggio('Hai aggiunto un po\' di lenticchie.');
+      dopoCambio();
+    };
+  }
+
+  function pannello2() {
+    var s = S[2], r = s.rSegnata, att = item(s.attivo);
+    var h = '<div class="box"><h2>Cattedra</h2><div class="oggetti" style="grid-template-columns:1fr">' +
+      cardOggetto(item('riso'), 'sacchetto di riso R', r) + '</div>' +
+      '<p class="nota" style="margin-top:6px">' + (r ? 'Il riso resta sulla cattedra.' : 'Metti il riso sul piatto e segna la tacca R.') + '</p></div>';
+    h += '<div><h2>I tuoi sacchetti</h2><div class="oggetti due">' +
+      cardOggetto(item('A'), 'sacchetto A', !r) + cardOggetto(item('B'), 'sacchetto B', !r) + '</div></div>';
+    h += '<div><h2>Legumi misti</h2>' +
+      '<div class="scelta" style="margin-bottom:8px">' +
+      '<button type="button" data-att="A"' + (s.attivo === 'A' ? ' class="on"' : '') + (!r ? ' disabled' : '') + '>Riempio A</button>' +
+      '<button type="button" data-att="B"' + (s.attivo === 'B' ? ' class="on"' : '') + (!r ? ' disabled' : '') + '>Riempio B</button></div>' +
+      '<div class="riga">' +
+      '<button type="button" class="btn small" data-leg="+m"' + (!r ? ' disabled' : '') + '>+ una manciata</button>' +
+      '<button type="button" class="btn small" data-leg="+l"' + (!r ? ' disabled' : '') + '>+ un legume</button>' +
+      '<button type="button" class="btn small" data-leg="-m"' + (!r || !att.g ? ' disabled' : '') + '>&minus; una manciata</button>' +
+      '<button type="button" class="btn small" data-leg="-l"' + (!r || !att.g ? ' disabled' : '') + '>&minus; un legume</button>' +
+      '<button type="button" class="btn small" data-leg="vm"' + (!r || !att.g ? ' disabled' : '') + '>Versa una manciata in ' + (s.attivo === 'A' ? 'B' : 'A') + '</button>' +
+      '<button type="button" class="btn small" data-leg="vl"' + (!r || !att.g ? ' disabled' : '') + '>Versa un legume in ' + (s.attivo === 'A' ? 'B' : 'A') + '</button>' +
+      '</div></div>';
+    h += '<div class="riga">' +
+      '<button type="button" class="btn dark small" id="controlla"' + (!r ? ' disabled' : '') + '>Controlla ' + s.attivo + '</button>' +
+      '<button type="button" class="btn small" id="mostraLinea"' + (!r ? ' disabled' : '') + '>' + (s.linea ? 'Nascondi' : 'Mostra') + ' la linea dei numeri</button>' +
+      '</div>';
+    h += '<div class="spazio"></div><button type="button" class="btn wide" id="ricomincia">Ricomincia</button>';
+    $('pannello').innerHTML = h;
+
+    Array.prototype.forEach.call(document.querySelectorAll('[data-att]'), function (b) {
+      b.onclick = function () { s.attivo = b.getAttribute('data-att'); messaggio(''); dopoCambio(); };
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-leg]'), function (b) {
+      b.onclick = function () { legumi(b.getAttribute('data-leg')); };
+    });
+    var c = $('controlla'); if (c) c.onclick = controlla;
+    var ml = $('mostraLinea'); if (ml) ml.onclick = function () { s.linea = !s.linea; messaggio(''); dopoCambio(); };
+  }
+
+  function manciata() { return CFG.MANCIATA_MIN + Math.floor(Math.random() * (CFG.MANCIATA_MAX - CFG.MANCIATA_MIN + 1)); }
+  function legumi(az) {
+    var s = S[2], a = item(s.attivo), b = item(s.attivo === 'A' ? 'B' : 'A'), q;
+    switch (az) {
+      case '+m': a.g += manciata(); messaggio('Hai messo una manciata di legumi nel sacchetto ' + a.id + '.'); break;
+      case '+l': a.g += CFG.LEGUME; messaggio('Hai messo un legume nel sacchetto ' + a.id + '.'); break;
+      case '-m': a.g = Math.max(0, a.g - manciata()); messaggio('Hai tolto una manciata di legumi dal sacchetto ' + a.id + '.'); break;
+      case '-l': a.g = Math.max(0, a.g - CFG.LEGUME); messaggio('Hai tolto un legume dal sacchetto ' + a.id + '.'); break;
+      case 'vm': q = Math.min(a.g, manciata()); a.g -= q; b.g += q; messaggio('Hai versato una manciata dal sacchetto ' + a.id + ' al sacchetto ' + b.id + '.'); break;
+      case 'vl': q = Math.min(a.g, CFG.LEGUME); a.g -= q; b.g += q; messaggio('Hai versato un legume dal sacchetto ' + a.id + ' al sacchetto ' + b.id + '.'); break;
+    }
+    if (a.g > 400) a.g = 400;
+    dopoCambio();
+  }
+
+  function controlla() {
+    var s = S[2], a = item(s.attivo), meta = CFG.RISO / 2;
+    if (!s.rSegnata) { messaggio('Prima pesa il riso e segna la tacca R.'); return; }
+    if (Math.abs(a.g - meta) <= CFG.TOL_META) {
+      if (!s.meta) {
+        var t0 = taccaDi('0'), tR = taccaDi('R');
+        s.tacche.push({ x: (t0.x + tR.x) / 2, et: '½ R', fissa: true, rossa: true });
+        s.meta = true;
+        messaggio('Il sacchetto ' + a.id + ' pesa la metà di R. È comparsa la tacca ½ R, a metà strada fra 0 e R.');
+      } else messaggio('Anche il sacchetto ' + a.id + ' pesa la metà di R.');
+    } else if (a.g === 0) {
+      messaggio('Il sacchetto ' + a.id + ' è vuoto.');
+    } else if (a.g > meta) {
+      messaggio('Il sacchetto ' + a.id + ' pesa di più della metà di R.');
+    } else {
+      messaggio('Il sacchetto ' + a.id + ' pesa di meno della metà di R.');
+    }
+    dopoCambio();
+  }
+
+  $('pannello').addEventListener('click', function (e) {
+    var t = e.target;
+    while (t && t !== this && !(t.getAttribute && t.getAttribute('data-ogg'))) t = t.parentNode;
+    if (t && t !== this && !t.disabled) { toggleOggetto(t.getAttribute('data-ogg')); return; }
+    if (e.target.id === 'ricomincia' || (e.target.closest && e.target.closest('#ricomincia'))) {
+      if (modo === 1) nuovoModo1(); else nuovoModo2();
+      messaggio('');
+      cambiaModo(modo);
+    }
+  });
+
+  /* =========================================================
+     CONSEGNA
+     ========================================================= */
+  function consegna() {
+    var t;
+    if (modo === 1) {
+      if (!taccaDi('0')) t = 'Il piatto è vuoto. Sposta il romano finché il braccio è orizzontale: hai trovato lo zero. Poi segna la tacca 0.';
+      else t = 'Metti un oggetto sul piatto, sposta il romano fino a quando il braccio è orizzontale e segna una tacca con il nome dell\'oggetto.';
+    } else {
+      var s = S[2];
+      if (!s.rSegnata) t = 'Lo zero è già segnato. Pesa il sacchetto di riso R e segna la tacca R.';
+      else if (!s.meta) t = 'Prepara un sacchetto che pesi la metà di R. Puoi usare la stadera tutte le volte che vuoi.';
+      else t = 'La tacca ½ R è a metà strada fra 0 e R. Che cosa noti sulla linea dei numeri?';
+    }
+    $('consegna').textContent = t;
+  }
+
+  /* =========================================================
+     AGGIORNAMENTI
+     ========================================================= */
+  function dopoCambio() {
+    disegnaTacche();
+    costruisciPiatto();
+    costruisciLinea();
+    if (modo === 1) pannello1(); else pannello2();
+    consegna();
+    suggerisci();
+    aggiornaPose();
+  }
+  function cambiaModo(m) {
+    modo = m;
+    $('modo1').classList.toggle('on', m === 1);
+    $('modo2').classList.toggle('on', m === 2);
+    theta = angoloTarget(); omega = 0;
+    // piccola oscillazione iniziale, come una stadera appena appesa
+    theta += (theta > 0 ? -3 : 3);
+    costruisciBraccio();
+    riempiEtichette();
+    $('etTesto').classList.add('hidden');
+    dopoCambio();
+  }
+  $('modo1').addEventListener('click', function () { if (modo !== 1) { messaggio(''); cambiaModo(1); } });
+  $('modo2').addEventListener('click', function () { if (modo !== 2) { messaggio(''); cambiaModo(2); } });
+
+  /* avvio */
+  nuovoModo1(); nuovoModo2();
+  disegnaSupporto();
+  costruisciRomano();
+  cambiaModo(1);
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
