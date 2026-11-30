@@ -198,15 +198,17 @@ const Mani = (() => {
   }
   async function subtractGroups(amount){
     let remaining=Math.min(count,clamp(amount));
-    // Remove complete tens/fives when possible. For the remainder, start
-    // on the right so 13-3 removes its partial hand and leaves a visible ten.
+    // With a full ten: 17-10 removes the whole ten at once; 13-9 takes all
+    // 9 from the ten in one move, so 1 stays there and joins the 3 units.
+    // Otherwise fingers go from the right, so 13-3 leaves a visible ten.
+    const ten=Array.from({length:10},(_,i)=>i);
     while(remaining>0){
       check();
       const hands=Array.from({length:4},(_,hand)=>Array.from({length:5},(_,i)=>hand*5+i));
-      const full=hands.filter(indices=>indices.every(i=>fingers[i]>.5));
+      const tenFull=ten.every(i=>fingers[i]>.5),units=count-10;
       let indices;
-      if(remaining>=10&&full.length>=2)indices=[...full[0],...full[1]];
-      else if(remaining>=5&&full.length)indices=full[0];
+      if(tenFull&&remaining>=10)indices=ten;
+      else if(tenFull&&units>0&&remaining>units)indices=ten.slice().reverse().slice(0,remaining);
       else{
         const rightmost=hands.slice().reverse().find(indices=>indices.some(i=>fingers[i]>.5));
         if(!rightmost)break;
@@ -254,6 +256,9 @@ const stato={mode:'menu',strategy:'libere',history:[],index:-1,deck:[],busy:fals
 let runToken=0,animation=Promise.resolve();
 const card=()=>stato.history[stato.index];
 const symbol=op=>op==='+'?'+':'−';
+// In addition the hands start from the larger number and add the smaller one.
+const startOf=c=>c.op==='+'?Math.max(c.a,c.b):c.a;
+const amountOf=c=>c.op==='+'?Math.min(c.a,c.b):c.b;
 function allOperations(){const cards=[];for(let a=0;a<=20;a++)for(let b=0;b<=20;b++){if(a+b<=20)cards.push(f(a,'+',b,'uno'));if(a-b>=0)cards.push(f(a,'-',b,'due'));}return cards;}
 function selectedOperations(ids){
   return uniq(GIOCHI.filter(g=>!g.misto&&ids.includes(g.id)).flatMap(g=>g.deck()));
@@ -280,16 +285,17 @@ async function animateCard(reset=true, applyOperation=false){
   if(operation&&!applyOperation){
     Mani.setInstant(0);stato.busy=false;stato.revealed=false;stato.phase='ready';render();return;
   }
-  Mani.setInstant(operation?current.a:reset?0:Mani.getNumber());
+  Mani.setInstant(operation?startOf(current):reset?0:Mani.getNumber());
   stato.busy=true;stato.revealed=false;stato.phase='Le dita si alzano…';render();
   animation=(async()=>{
     let success=false;
     try{
       if(stato.mode==='esplora')await Mani.moveTo(current.n);
       else{
-        stato.phase=current.op==='+'?'Aggiungiamo '+current.b+' dita per gruppi, usando le mani libere…':'Togliamo '+current.b+' dita: prima i gruppi completi, poi da destra…';render();
-        if(current.op==='-')await Mani.subN(current.b);
-        else await Mani.build(current.b);
+        const amount=amountOf(current);
+        stato.phase=current.op==='+'?'Partiamo da '+startOf(current)+' e aggiungiamo '+amount+' dita…':(current.a>10&&amount<10&&amount>current.a-10?'Togliamo '+amount+' dalla decina: quello che resta si unisce alle unità…':'Togliamo '+amount+' dita…');render();
+        if(current.op==='-')await Mani.subN(amount);
+        else await Mani.build(amount);
       }
       success=true;
     }catch(error){if(error!==Mani.ABORT)console.error(error);}
@@ -324,14 +330,14 @@ async function repeat(){
   if(stato.mode!=='operazioni'){await animateCard();return;}
   const my=++runToken;Mani.abort();await animation;
   if(my!==runToken)return;
-  Mani.clearAbort();Mani.setInstant(card().a);
+  Mani.clearAbort();Mani.setInstant(startOf(card()));
   stato.busy=false;stato.revealed=false;stato.phase='predict';render();
 }
 async function chooseNumber(n){
   stato.history=stato.history.slice(0,stato.index+1);stato.history.push({n,key:'n'+n});stato.index++;await animateCard(false);
 }
 async function showAnswer(){
-  if(stato.mode==='operazioni'&&stato.phase==='ready'){Mani.setInstant(card().a);stato.phase='predict';stato.revealed=false;render();return;}
+  if(stato.mode==='operazioni'&&stato.phase==='ready'){Mani.setInstant(startOf(card()));stato.phase='predict';stato.revealed=false;render();return;}
   if(stato.mode==='operazioni'&&stato.phase==='predict'){if(!stato.busy)await animateCard(true,true);return;}
   if(stato.mode==='operazioni'&&stato.busy)return;
   stato.revealed=!stato.revealed;render();
@@ -393,8 +399,8 @@ function render(){
   const c=card();
   document.querySelector('#toolbar').innerHTML=`<div class="toolbar"><div class="toolbar-side"><button class="btn small" onclick="menu()">‹ Menu</button><span class="mode-title">${modeTitle()}</span>${stato.mode==='operazioni'&&stato.strategy!=='libere'?'<button class="btn small" onclick="openStrategies()">Cambia strategie</button>':''}</div><button class="btn small" onclick="cycleSpeed()">Velocità: ${NOMI_VEL[stato.speed]}</button></div>`;
   const prompt=stato.mode==='riconosci'?(stato.revealed?`<span class="result">${c.n}</span>`:'Che numero vedi?'):stato.mode==='esplora'?`<span class="result">${c.n}</span>`:`${c.a} ${symbol(c.op)} ${c.b}${stato.revealed?` = <span class="result">${c.res}</span>`:''}`;
-  document.querySelector('#exercise').innerHTML=`<div class="prompt">${prompt}</div><p class="hint">${stato.mode==='riconosci'?'Osserva le mani e rispondi a voce. Non occorre scrivere.':stato.mode==='esplora'?'Dal pollice al mignolo: ogni mano completa vale cinque.':(c.op==='-'?'Togliamo prima gruppi completi di dieci o cinque, poi le dita da destra. Le dita rimaste non si spostano.':'Prevedi il risultato: aggiungiamo gruppi di cinque o dieci sulle mani libere, poi completiamo la mano già aperta.')}</p>`;
-  document.querySelector('#actions').innerHTML=`<p class="feedback" role="status">${stato.busy?stato.phase:stato.phase==='ready'?'Premi Avanti: il primo numero apparirà tutto insieme.':stato.phase==='predict'?`Le mani mostrano ${c.a}. Qual è il risultato di ${c.a} ${symbol(c.op)} ${c.b}?`:stato.revealed?(stato.mode==='riconosci'?`Sono ${c.n} dita.`:`${c.a} ${symbol(c.op)} ${c.b} = ${c.res}`):'Osserviamo e ragioniamo insieme.'}</p><div class="action-row"><button class="btn" onclick="previous()" ${stato.index<=0?'disabled':''}>‹ Precedente</button><button class="btn" onclick="repeat()">↻ Ripeti</button>${stato.mode!=='esplora'?`<button class="btn answer" onclick="showAnswer()" ${stato.mode==='operazioni'&&stato.busy?'disabled':''}>${stato.phase==='ready'?'Avanti':stato.phase==='predict'?'Mostra risultato':stato.revealed?'Nascondi risposta':stato.mode==='riconosci'?'Mostra risposta':'Mostra risultato'}</button>`:''}<button class="btn primary" onclick="next()">Successivo ›</button></div>${stato.mode==='esplora'?`<div class="number-grid">${Array.from({length:21},(_,n)=>`<button class="btn ${c.n===n?'selected':''}" onclick="chooseNumber(${n})">${n}</button>`).join('')}</div>`:stato.mode==='operazioni'&&stato.strategy==='libere'?composer():''}`;
+  document.querySelector('#exercise').innerHTML=`<div class="prompt">${prompt}</div><p class="hint">${stato.mode==='riconosci'?'Osserva le mani e rispondi a voce. Non occorre scrivere.':stato.mode==='esplora'?'Dal pollice al mignolo: ogni mano completa vale cinque.':(c.op==='-'?'Se togliamo più delle unità, togliamo tutto dalla decina: quello che resta si unisce alle unità. Altrimenti togliamo le dita da destra.':'Partiamo sempre dal numero più grande e aggiungiamo il più piccolo, a gruppi di cinque sulle mani libere.')}</p>`;
+  document.querySelector('#actions').innerHTML=`<p class="feedback" role="status">${stato.busy?stato.phase:stato.phase==='ready'?'Premi Avanti: il primo numero apparirà tutto insieme.':stato.phase==='predict'?`Le mani mostrano ${startOf(c)}${c.op==='+'&&c.b>c.a?', il numero più grande':''}. Qual è il risultato di ${c.a} ${symbol(c.op)} ${c.b}?`:stato.revealed?(stato.mode==='riconosci'?`Sono ${c.n} dita.`:`${c.a} ${symbol(c.op)} ${c.b} = ${c.res}`):'Osserviamo e ragioniamo insieme.'}</p><div class="action-row"><button class="btn" onclick="previous()" ${stato.index<=0?'disabled':''}>‹ Precedente</button><button class="btn" onclick="repeat()">↻ Ripeti</button>${stato.mode!=='esplora'?`<button class="btn answer" onclick="showAnswer()" ${stato.mode==='operazioni'&&stato.busy?'disabled':''}>${stato.phase==='ready'?'Avanti':stato.phase==='predict'?'Mostra risultato':stato.revealed?'Nascondi risposta':stato.mode==='riconosci'?'Mostra risposta':'Mostra risultato'}</button>`:''}<button class="btn primary" onclick="next()">Successivo ›</button></div>${stato.mode==='esplora'?`<div class="number-grid">${Array.from({length:21},(_,n)=>`<button class="btn ${c.n===n?'selected':''}" onclick="chooseNumber(${n})">${n}</button>`).join('')}</div>`:stato.mode==='operazioni'&&stato.strategy==='libere'?composer():''}`;
 }
 document.addEventListener('keydown',event=>{
   if(['menu','strategie'].includes(stato.mode)||['INPUT','SELECT','TEXTAREA','BUTTON','SUMMARY'].includes(event.target.tagName))return;
