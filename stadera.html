@@ -148,9 +148,12 @@
     .titolo { display: none; }
     header { grid-template-columns: 1fr; grid-template-areas: "logo" "modi"; }
     .modi { justify-self: center; }
-    main { display: flex; flex-direction: column; gap: 8px; }
-    #stage { flex: none; }
-    aside { flex: 1; min-height: 70px; }
+    /* sul telefono la pagina scorre: la stadera resta ferma in alto */
+    html, body { height: auto; }
+    body { overflow: visible; overflow-x: hidden; min-height: 100vh; }
+    main { display: flex; flex-direction: column; gap: 8px; flex: none; }
+    #stage { flex: none; position: -webkit-sticky; position: sticky; top: 0; z-index: 5; box-shadow: 0 6px 18px rgba(45,49,66,.16); }
+    aside { flex: none; overflow: visible; min-height: 0; }
     .modi button { min-height: 38px; padding: 6px 10px; }
     body { gap: 5px; }
     #consegna { font-size: .92rem; }
@@ -184,6 +187,10 @@
     .domande li { font-size: .86rem; }
     .btn.small { min-height: 40px; }
     .box { padding: 8px; }
+  }
+  @media (max-height: 560px) and (min-aspect-ratio: 1/1) and (max-width: 900px) {
+    #stage { position: static; }
+    #scena { height: 62vh; }
   }
   @media (max-height: 760px) and (min-aspect-ratio: 1/1) {
     .ogg { min-height: 68px; padding: 4px; }
