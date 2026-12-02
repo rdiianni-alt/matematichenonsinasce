@@ -1,0 +1,1416 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Laboratorio della divisione</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600;8..60,700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#FAF8F5;--bg:#F3EFE8;--card:#FFFDF9;--ink:#1E1E1E;--muted:#5C5C5C;--soft:#8C857C;--line:#E6E2DC;--line2:#D9D4CC;
+  --red:#B8352C;--red-d:#9E2B23;--blue:#2E5B88;--blue-l:#DCE6F1;--purple:#7A4E8C;--purple-l:#EDE3F1;--green:#2F6F6A;--green-l:#DDEBE8;
+  --ok:#2F6F6A;--warn:#A0522D;--wood:#EBDCC3;--wood-d:#C9AE84;
+  --serif:'Source Serif 4',Georgia,serif;--sans:'Source Sans 3',system-ui,-apple-system,Segoe UI,sans-serif;
+  --acc:var(--red);--acc-l:#F5E3E1;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{font-size:17px}
+body{font-family:var(--sans);color:var(--ink);background:var(--bg);min-height:100svh;line-height:1.45}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+[hidden]{display:none!important}
+a{color:var(--red)}
+:focus-visible{outline:3px solid #D9A441;outline-offset:3px}
+
+/* ---------- barra in alto ---------- */
+.topbar{position:sticky;top:0;z-index:20;background:var(--paper);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:14px;padding:10px clamp(12px,3vw,28px)}
+.brand{display:flex;align-items:baseline;gap:10px;text-decoration:none;color:var(--ink);min-width:0}
+.brand b{font-family:var(--serif);font-weight:600;font-size:21px;white-space:nowrap}
+.brand small{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--red);font-weight:600;white-space:nowrap}
+.classnav{display:flex;gap:6px;margin-left:auto}
+.classnav a{font-weight:600;font-size:15px;text-decoration:none;padding:7px 14px;border:1.5px solid var(--c);color:var(--c);background:#fff}
+.classnav a.on,.classnav a:hover{background:var(--c);color:#fff}
+.iconbtn{border:1.5px solid var(--ink);background:#fff;min-width:40px;height:38px;padding:0 10px;font-weight:600;font-size:14px}
+.iconbtn:hover{background:var(--ink);color:#fff}
+
+main{max-width:1240px;margin:0 auto;padding:clamp(12px,2.4vw,28px)}
+.kick{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--acc);font-weight:700}
+h1,h2,h3{font-family:var(--serif);font-weight:600;line-height:1.2}
+
+/* ---------- home ---------- */
+.hero{padding:18px 0 22px;max-width:760px}
+.hero h1{font-size:clamp(32px,5vw,50px);margin:6px 0 10px;letter-spacing:-.5px}
+.hero p{font-size:18px;color:var(--muted)}
+.classgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.classcard{display:flex;flex-direction:column;text-decoration:none;color:var(--ink);background:var(--card);border-top:6px solid var(--c);padding:22px 22px 18px;box-shadow:0 1px 0 var(--line);transition:transform .15s}
+.classcard:hover{transform:translateY(-3px)}
+.classcard .big{font-family:var(--serif);font-size:44px;line-height:1;color:var(--c)}
+.classcard h2{font-size:26px;margin:6px 0 8px}
+.classcard p{color:var(--muted);flex:1}
+.classcard ul{list-style:none;margin:12px 0 14px;display:flex;flex-direction:column;gap:4px}
+.classcard li{font-size:14.5px;padding:3px 8px;background:var(--paper);border-left:3px solid var(--c)}
+.classcard .go{font-weight:700;color:var(--c)}
+.note{margin-top:22px;font-size:14px;color:var(--soft)}
+
+/* ---------- elenco tavoli ---------- */
+.classhead{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px;margin:8px 0 18px}
+.classhead h1{font-size:clamp(28px,4vw,40px)}
+.classhead p{color:var(--muted);max-width:720px}
+.tavgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
+.tavcard{display:flex;flex-direction:column;background:var(--card);border-top:5px solid var(--c);text-decoration:none;color:var(--ink);min-height:200px}
+.tavcard .head{background:var(--c);color:#fff;padding:12px 16px;display:flex;gap:12px;align-items:center}
+.tavcard .n{font-family:var(--serif);font-size:36px;line-height:1}
+.tavcard h3{font-size:19px;color:#fff}
+.tavcard .body{padding:12px 16px 14px;flex:1;display:flex;flex-direction:column;gap:8px}
+.tavcard .body p{font-size:15px;color:var(--muted);flex:1}
+.tavcard .fase{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--c);font-weight:700}
+.tavcard.soon{opacity:.72}
+.tavcard.soon .head{background:#fff;color:var(--c);border-bottom:1px dashed var(--c)}
+.tavcard.soon h3{color:var(--c)}
+.pill{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;background:var(--paper);border:1px solid var(--line2);color:var(--muted);align-self:flex-start}
+
+/* ---------- tavolo ---------- */
+.tvhead{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-bottom:14px}
+.back{font-weight:600;text-decoration:none;color:var(--ink);border:1.5px solid var(--ink);padding:6px 12px;background:#fff}
+.back:hover{background:var(--ink);color:#fff}
+.tvtitle{display:flex;flex-direction:column}
+.tvtitle h1{font-size:clamp(24px,3.2vw,34px)}
+.tvhead .spacer{flex:1}
+.panel{background:var(--card);border:1px solid var(--line);padding:16px}
+.panel h2{font-size:19px;margin-bottom:10px}
+.setup{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin-bottom:14px;background:var(--paper);border-top:4px solid var(--acc)}
+.field{display:flex;flex-direction:column;gap:4px}
+.field label,.field .lab{font-size:13px;font-weight:700;color:var(--muted)}
+.field input,.field select{min-height:46px;border:1.5px solid var(--line2);background:#fff;padding:6px 10px;font-size:20px;font-weight:600;width:120px}
+.field select{font-size:16px;width:auto}
+.btn{min-height:46px;border:2px solid var(--acc);background:var(--acc);color:#fff;font-weight:700;padding:8px 16px;font-size:16px}
+.btn:hover{filter:brightness(.92)}
+.btn.ghost{background:#fff;color:var(--acc)}
+.btn.ghost:hover{background:var(--acc-l);filter:none}
+.btn:disabled{opacity:.4;cursor:default;filter:none}
+.btnrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sep{width:1px;align-self:stretch;background:var(--line2);margin:0 4px}
+.msg{min-height:24px;font-size:16px;margin-top:8px}
+.msg.err{color:var(--red)}.msg.ok{color:var(--ok);font-weight:600}.msg.info{color:var(--muted)}
+.empty{text-align:center;padding:clamp(30px,8vh,80px) 20px;border:1.5px dashed var(--line2);color:var(--muted);background:var(--paper)}
+.empty h2{font-size:24px;color:var(--ink);margin:8px 0}
+
+.stage{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(320px,1fr);gap:16px;align-items:start}
+.scene{padding:10px}
+.scene svg{display:block;width:100%;height:auto;max-height:calc(100svh - 320px);margin:auto}
+.side{display:flex;flex-direction:column;gap:16px}
+.ask{font-family:var(--serif);font-size:21px;line-height:1.3;margin-bottom:10px}
+.ask b{color:var(--acc)}
+.bigin{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.bigin input{width:110px;min-height:54px;font-size:26px;font-weight:700;text-align:center;border:2px solid var(--line2);background:#fff}
+.bigin .op{font-family:var(--serif);font-size:26px}
+
+/* quaderno della canadese */
+.quad{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+.quad th{font-size:12px;font-weight:600;color:var(--muted);text-align:left;padding:2px 8px 6px;border-bottom:2px solid var(--ink)}
+.quad td{font-family:var(--serif);font-size:22px;padding:5px 8px;border-bottom:1px solid var(--line)}
+.quad td.minus{color:var(--acc)}
+.quad td small{font-family:var(--sans);font-size:13px;color:var(--muted);margin-left:6px;white-space:nowrap}
+.quad tr.last td{border-bottom:0}
+.quad .rest{color:var(--red);font-weight:700}
+.quad .sum td{border-top:2px solid var(--ink);border-bottom:0;font-weight:600}
+.quadwrap{max-height:340px;overflow:auto}
+/* canadese come sulle schede: dividendo | divisore */
+.cangrid{display:flex;flex-wrap:wrap;gap:14px 30px;align-items:flex-end;font-family:var(--serif);font-variant-numeric:tabular-nums}
+.can{border-collapse:collapse;font-size:24px}
+.can td{padding:2px 12px;height:42px;white-space:nowrap}
+.can .cl{text-align:right;border-right:2.5px solid var(--ink);min-width:104px}
+.can .cr{text-align:left;font-size:20px;color:var(--acc);min-width:190px}
+.can .cr.top{border-bottom:2.5px solid var(--ink);color:var(--ink);font-size:24px}
+.can .sub{border-bottom:2px solid var(--ink);color:var(--acc)}
+.can .mn{margin-right:6px}
+.can .circ{display:inline-block;min-width:1.7em;padding:0 .35em;border:2px solid var(--acc);border-radius:999px;text-align:center;line-height:1.25;font-weight:700}
+.can .rest{color:var(--red);font-weight:700}
+.can td small{font-family:var(--sans);font-size:14px;color:var(--muted)}
+.can tr.on td{background:#FBF1E6}
+.can-end{font-size:22px;display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding-bottom:4px}
+.can-box{padding:6px 16px;border:2px solid var(--acc);background:#fff}
+.quadwrap{max-height:none}
+@media (max-width:600px){.cangrid{overflow-x:auto}.can{font-size:19px}.can td{padding:2px 6px;height:36px}.can .cl{min-width:0}.can .cr{min-width:0;font-size:16px}.can .cr.top{font-size:19px}.can-end{font-size:18px}}
+.stage>*,.duo>*{min-width:0}
+
+
+.formula{font-family:var(--serif);font-size:clamp(22px,3vw,32px);padding:14px 16px;background:var(--paper);border-left:4px solid var(--acc);margin-top:10px;overflow-wrap:anywhere}
+.formula + .formula{margin-top:6px}
+.qgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.qgrid label{display:block;font-size:14px;font-weight:600;margin-bottom:4px}
+.qgrid input{width:100%;min-height:50px;font-size:24px;font-weight:700;text-align:center;border:2px solid var(--line2)}
+.qgrid input.good{border-color:var(--ok);background:var(--green-l)}
+.qgrid input.bad{border-color:var(--red);background:#FBEDEA}
+.final{border-top:5px solid var(--acc)}
+.badge{display:inline-block;font-size:13px;font-weight:700;padding:3px 9px;background:var(--acc-l);color:var(--acc)}
+
+/* coach */
+.coach{background:var(--paper);border:1px dashed var(--line2);padding:10px 12px;margin-top:10px}
+.coach h3{font-family:var(--sans);font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--acc);font-weight:700;margin-bottom:6px}
+.coach table{border-collapse:collapse;font-variant-numeric:tabular-nums;width:100%}
+.coach td{padding:3px 6px;font-size:16px;border-bottom:1px solid var(--line)}
+.coach td.y{color:var(--ok);font-weight:700}.coach td.n{color:var(--red);font-weight:700}
+.coach .reveal{margin-top:8px}
+.switch{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:var(--muted);cursor:pointer}
+.switch input{width:20px;height:20px;accent-color:var(--acc)}
+
+/* linea del multiplo */
+.linewrap{padding:10px 6px}
+.linewrap svg{width:100%;height:auto;display:block}
+.target{font-family:var(--serif);font-size:clamp(24px,3.4vw,36px);line-height:1.25;margin-bottom:6px}
+.target b{color:var(--acc)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chip{border:1.5px solid var(--acc);background:#fff;color:var(--acc);font-weight:700;padding:4px 10px;font-size:15px}
+.chip:hover{background:var(--acc);color:#fff}
+
+/* foglio insegnante */
+.sheet{position:fixed;inset:0;z-index:50;background:rgba(30,30,30,.35);display:flex;justify-content:flex-end}
+.sheet-in{background:var(--card);width:min(520px,100%);height:100%;overflow:auto;padding:22px 24px;border-left:6px solid var(--red)}
+.sheet-in h2{font-size:24px;margin:6px 0 12px}
+.sheet-in h3{font-family:var(--sans);font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--red);margin:16px 0 6px}
+.sheet-in p,.sheet-in li{font-size:16px;margin-bottom:8px}
+.sheet-in ul{padding-left:20px}
+.sheet-close{float:right}
+footer{max-width:1240px;margin:20px auto 30px;padding:0 clamp(12px,2.4vw,28px);font-size:13px;color:var(--soft)}
+
+/* svg */
+.seat-badge{font-family:var(--sans);font-weight:700;font-size:17px;text-anchor:middle}
+.plate-label{font-family:var(--sans);font-weight:700;font-size:13px;fill:#5a4a32}
+.pool-num{font-family:var(--serif);font-weight:700;text-anchor:middle;fill:#4b3b22}
+.pool-cap{font-family:var(--sans);font-size:13px;text-anchor:middle;fill:#6d5a3b}
+
+/* risme di Sofia */
+.store{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.col{background:var(--paper);border:1px solid var(--line);display:flex;flex-direction:column}
+.col-head{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line);font-weight:700}
+.col-count{font-family:var(--serif);font-size:30px;color:var(--acc)}
+.pile{flex:1;min-height:120px;display:flex;flex-wrap:wrap;gap:5px;align-content:flex-start;padding:10px}
+.col-actions{display:flex;flex-direction:column;gap:6px;padding:10px;border-top:1px solid var(--line)}
+.col-actions .btn{min-height:40px;font-size:14px;padding:6px 10px}
+.trays{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin-top:14px}
+.tray{background:#fff;border:2px solid var(--line2);border-radius:14px;padding:8px 10px}
+.tray-name{font-size:13px;font-weight:700;color:var(--muted);display:flex;justify-content:space-between}
+.tray-name b{font-family:var(--serif);font-size:20px;color:var(--acc)}
+.tray-items{display:flex;flex-wrap:wrap;gap:3px;align-items:flex-end;min-height:44px;margin-top:4px}
+.counter{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.counter span{font-size:14px;font-weight:700;padding:4px 10px;background:var(--paper);border:1px solid var(--line2)}
+.ic{display:inline-block;vertical-align:bottom}
+.pile .icR{height:54px;width:auto}.pile .icP{height:42px;width:auto}.pile .icF{height:24px;width:auto}
+.tray .icR{height:40px;width:auto}.tray .icP{height:32px;width:auto}.tray .icF{height:18px;width:auto}
+/* TIx- */
+.tixgrid{display:flex;gap:10px;align-items:flex-start;font-family:var(--serif);font-variant-numeric:tabular-nums;--u:clamp(34px,4.2vw,48px);--dot:#CDBFA6;overflow-x:auto;padding:6px 0 6px}
+.tx-left{display:flex;flex-direction:column}
+.tx-row{display:flex;height:var(--u);align-items:center;position:relative}
+.tx-row.tx-hdr{height:24px}
+.tx-cell{width:var(--u);height:var(--u);display:flex;align-items:center;justify-content:center;font-size:calc(var(--u)*.62);flex-shrink:0;position:relative}
+.tx-left .tx-cell{border-right:1px dashed var(--dot);border-bottom:1px dashed var(--dot)}
+.tx-left .tx-cell.mg{width:calc(var(--u)*.62);border-right:0}
+.tx-left .tx-cell:last-child{border-right:0}
+.tx-hdr .tx-cell{height:24px;font-family:var(--sans);font-size:13px;font-weight:600;color:var(--muted)}
+.tx-cell.arc::before{content:'';position:absolute;top:3px;left:20%;right:20%;height:8px;border-bottom:2px solid var(--purple);border-radius:0 0 50% 50%/0 0 100% 100%}
+.tx-cell.cm::after{content:',';position:absolute;right:-.16em;bottom:.02em;font-size:1em;line-height:1;z-index:1}
+.tx-cell.hl{background:var(--purple-l)}
+.tx-left .tx-cell.under{border-bottom:2.5px solid var(--ink)}
+.tx-cell.minus{color:var(--ink);font-size:calc(var(--u)*.5)}
+.tx-cell.low{color:var(--purple);font-weight:700}
+.tx-cell.low::before{content:'↓';position:absolute;top:-.62em;font-size:.5em;line-height:1;color:var(--purple)}
+.tx-cell.zero{color:#B8AFA3}
+.tx-cell.rest{color:var(--red);font-weight:700}
+.tx-notes{display:flex;flex-direction:column;align-items:flex-end;order:0}
+.tx-note{white-space:nowrap;font-family:var(--sans);font-size:15px;color:var(--purple);font-weight:600;padding-right:4px}
+#t-tix .ask b{color:var(--purple)}
+.tx-vline{width:2.5px;background:var(--ink);align-self:stretch;min-height:calc(var(--u)*2);margin-left:-10px}
+.tx-right{display:flex;flex-direction:column;min-width:calc(var(--u)*3);margin-left:-10px}
+.tx-right .tx-row{padding-left:10px}
+.tx-hline{height:2.5px;background:var(--ink)}
+.tx-q{color:var(--purple);font-weight:700}
+.tx-slot{border-bottom:2px dashed var(--line2);margin:0 3px;width:calc(var(--u) - 6px)}
+.tx-qtext{width:auto;padding:0 2px;color:var(--purple);font-weight:700;white-space:nowrap}
+.tx-qlab{font-family:var(--sans);font-size:13px;color:var(--muted);height:auto}
+.tx-qlab .tx-cell{height:20px;font-size:13px}
+.tx-eq{font-family:var(--serif);font-size:22px;margin-top:12px;padding:4px 10px;white-space:nowrap}
+.mtab{border-collapse:collapse;margin-top:8px;font-variant-numeric:tabular-nums}
+.mtab td{padding:4px 10px;border:1px solid var(--line2);font-size:18px;background:#fff}
+.mtab td:first-child{font-weight:700;color:var(--purple);background:var(--purple-l)}
+.mtab input{width:80px;min-height:36px;font-size:18px;font-weight:700;text-align:center;border:1.5px solid var(--line2)}
+.tixsteps{display:flex;gap:6px;margin-bottom:10px}
+.tixsteps span{font-weight:700;font-size:15px;padding:4px 12px;border:1.5px solid var(--line2);color:var(--soft);background:#fff}
+.tixsteps span.on{border-color:var(--purple);background:var(--purple);color:#fff}
+.tixsteps span.done{border-color:var(--purple);color:var(--purple)}
+.cbtns{display:flex;gap:8px;flex-wrap:wrap}
+.cbtns .btn{min-width:56px;font-size:22px}
+/* confronto */
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.duo .panel{border-top:5px solid var(--c)}
+.cmp{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+.cmp td{font-family:var(--serif);font-size:24px;padding:4px 8px;height:46px;border-bottom:1px solid var(--line);transition:background .4s}
+.cmp td small{font-family:var(--sans);font-size:14px;color:var(--muted);margin-left:8px}
+.cmp tr.pair-on td{background:#FBF1E6}
+.cmp .minus{color:var(--c)}
+.links{margin-top:14px;display:flex;flex-direction:column;gap:6px}
+.links div{font-size:17px;padding:8px 12px;background:#FBF1E6;border-left:4px solid var(--red)}
+.links div b{color:var(--red)}
+.hidden-row td{visibility:hidden}
+@media (max-width:900px){.duo{grid-template-columns:1fr}.store{grid-template-columns:1fr}}
+@media (max-width:900px){
+  .stage{grid-template-columns:1fr}
+  .classgrid{grid-template-columns:1fr}
+  .scene svg{max-height:none}
+}
+@media (max-width:600px){
+  html{font-size:16px}
+  .brand small{display:none}
+  .brand b{display:none}
+  .brand::before{content:'÷';font-family:var(--serif);font-size:30px;font-weight:700;color:var(--red);line-height:1}
+  .topbar{gap:8px}
+  .classnav a{padding:6px 9px;font-size:14px}
+  .field input{width:96px}
+  .qgrid{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <a class="brand" href="#/"><b>Laboratorio della divisione</b><small>sui percorsi PerContare</small></a>
+  <nav class="classnav" aria-label="Classe">
+    <a href="#/terza" data-c="terza" style="--c:var(--green)">Terza</a>
+    <a href="#/quarta" data-c="quarta" style="--c:var(--blue)">Quarta</a>
+    <a href="#/quinta" data-c="quinta" style="--c:var(--purple)">Quinta</a>
+  </nav>
+  <button class="iconbtn" id="fs-btn" type="button" title="Schermo intero" aria-label="Schermo intero">⛶</button>
+</header>
+
+<main id="app">
+
+<!-- ================= HOME ================= -->
+<section id="v-home">
+  <div class="hero">
+    <p class="kick">Dalla terza alla quinta</p>
+    <h1>Laboratorio della divisione</h1>
+    <p>Distribuire, svuotare, sfascettare: la divisione cresce con i bambini. Scegli la classe e il tavolo su cui lavorare alla LIM, un passo alla volta.</p>
+  </div>
+  <div class="classgrid">
+    <a class="classcard" href="#/terza" style="--c:var(--green)"><span class="big">3ª</span><h2>Terza</h2><p>Si slegano i fascetti e si distribuisce in parti uguali. Nasce il resto, e la divisione per svuotamento.</p><ul><li>Distribuisci al tavolo</li></ul><span class="go">Entra →</span></a>
+    <a class="classcard" href="#/quarta" style="--c:var(--blue)"><span class="big">4ª</span><h2>Quarta</h2><p>Svuotare con meno passi: il multiplo più vicino, la canadese ottimizzata e poi la TIx-, messe a confronto.</p><ul><li>Il multiplo più vicino</li><li>Canadese ottimizzata</li><li>Le risme di Sofia</li><li>La divisione TIx-</li><li>Due strade, stessa meta</li></ul><span class="go">Entra →</span></a>
+    <a class="classcard" href="#/quinta" style="--c:var(--purple)"><span class="big">5ª</span><h2>Quinta</h2><p>E il resto? Si divide anche quello: decimi, centesimi, e i quozienti che non finiscono.</p><ul><li>E il resto?</li><li>Canadese con la virgola</li></ul><span class="go">Entra →</span></a>
+  </div>
+  <p class="note">Un gioco di Matematiche non si nasce, costruito seguendo i percorsi sulla divisione del progetto PerContare. Le guide complete sono su percontare.it.</p>
+</section>
+
+<!-- ================= CLASSE ================= -->
+<section id="v-classe" hidden>
+  <div class="classhead">
+    <div><p class="kick" id="cl-kick"></p><h1 id="cl-title"></h1></div>
+    <p id="cl-lead"></p>
+  </div>
+  <div class="tavgrid" id="cl-grid"></div>
+</section>
+
+<!-- ================= TAVOLO ================= -->
+<section id="v-tavolo" hidden>
+  <div class="tvhead">
+    <a class="back" id="tv-back" href="#/">← Tavoli</a>
+    <div class="tvtitle"><span class="kick" id="tv-kick"></span><h1 id="tv-title"></h1></div>
+    <span class="spacer"></span>
+    <button class="btn ghost" type="button" id="tv-teacher">Per l'insegnante</button>
+  </div>
+
+  <!-- ---------- T1 Distribuisci (terza) ---------- -->
+  <div id="t-distribuisci" class="tavolo" hidden>
+    <form class="panel setup" id="d-setup" novalidate>
+      <div class="field"><label for="d-tot">Quante cose?</label><input id="d-tot" type="number" min="1" max="999" inputmode="numeric" placeholder="59"></div>
+      <div class="field"><label for="d-k">Quanti smile?</label><input id="d-k" type="number" min="2" max="10" inputmode="numeric" placeholder="4"></div>
+      <div class="field"><label for="d-obj">Che cosa dividiamo?</label><select id="d-obj"><option value="cannucce">Cannucce in fascetti da 10</option><option value="ciambelle">Ciambelle</option></select></div>
+      <button class="btn" type="submit">Prepara il tavolo</button>
+      <span class="sep"></span>
+      <div class="field"><span class="lab">Oppure un problema</span><div class="btnrow"><button class="btn ghost" type="button" data-gen="0">con resto 0</button><button class="btn ghost" type="button" data-gen="1">con resto</button></div></div>
+    </form>
+    <p class="msg err" id="d-setup-msg" role="status"></p>
+    <div class="empty" id="d-empty"><p class="kick">Terza · divisioni</p><h2>Una scatola di cannucce, qualche smile intorno al tavolo</h2><p>Scegli quante cannucce e quanti smile, oppure fatti proporre un problema.<br>Prima di distribuire, ricordati: per dividere bisogna slegare.</p></div>
+    <div class="stage" id="d-stage" hidden>
+      <div class="panel scene"><svg id="d-svg" viewBox="-30 -30 580 590" role="img" aria-label="Il tavolo della distribuzione"></svg></div>
+      <div class="side">
+        <div class="panel" id="d-act">
+          <p class="ask" id="d-ask"></p>
+          <div id="d-act-cannucce" class="btnrow" style="margin-bottom:10px">
+            <button class="btn ghost" type="button" id="d-slega">Slega un fascetto</button>
+            <button class="btn" type="button" id="d-fasc">Un fascetto a ciascuno</button>
+          </div>
+          <div class="bigin"><input id="d-n" type="number" min="1" inputmode="numeric" placeholder="?" aria-label="Quante a ciascuno"><button class="btn" type="button" id="d-give">Dai a ciascuno</button></div>
+          <p class="msg" id="d-msg" role="status" aria-live="polite"></p>
+        </div>
+        <div class="panel"><h2>La divisione sul quaderno</h2><div class="quadwrap"><div class="cangrid" id="d-quad"></div></div></div>
+      </div>
+    </div>
+    <div class="panel final" id="d-final" hidden style="margin-top:16px">
+      <p class="kick">Abbiamo finito di distribuire</p>
+      <h2 style="font-size:24px;margin:4px 0 12px">Che cosa abbiamo scoperto?</h2>
+      <div class="qgrid">
+        <div><label for="d-q">Quante <span class="d-objname">cannucce</span> a ciascuno?</label><input id="d-q" type="number" min="0" inputmode="numeric"></div>
+        <div><label for="d-r">Quante <span class="d-objname">cannucce</span> avanzano?</label><input id="d-r" type="number" min="0" inputmode="numeric"></div>
+      </div>
+      <div class="btnrow" style="margin-top:12px"><button class="btn" type="button" id="d-check">Scriviamo la divisione</button><button class="btn ghost" type="button" id="d-again">Rifalla in un altro modo</button><button class="btn ghost" type="button" id="d-new">Nuovo problema</button></div>
+      <p class="msg" id="d-final-msg" role="status" aria-live="polite"></p>
+      <div id="d-formulas"></div>
+    </div>
+  </div>
+
+  <!-- ---------- T2 Multiplo più vicino (quarta) ---------- -->
+  <div id="t-multiplo" class="tavolo" hidden>
+    <div class="panel setup">
+      <div class="field"><label for="m-level">Livello</label><select id="m-level"><option value="guide">Esempi delle guide</option><option value="1">Fino a 100</option><option value="2">Fino a 1 000</option><option value="3">Fino a 10 000</option></select></div>
+      <button class="btn" type="button" id="m-newbtn">Nuova sfida</button>
+      <span class="sep"></span>
+      <div class="field"><label for="m-d">Tieni a mente</label><input id="m-d" type="number" min="2" max="12" inputmode="numeric" placeholder="8"></div>
+      <div class="field"><label for="m-t">Arriva a</label><input id="m-t" type="number" min="2" max="99999" inputmode="numeric" placeholder="259"></div>
+      <button class="btn ghost" type="button" id="m-own">Gioca con questi</button>
+    </div>
+    <p class="msg err" id="m-setup-msg" role="status"></p>
+    <div id="m-game" hidden>
+      <div class="panel">
+        <p class="target" id="m-target"></p>
+        <div class="linewrap"><svg id="m-svg" viewBox="0 0 1000 180" role="img" aria-label="Linea dei multipli"></svg></div>
+      </div>
+      <div class="stage" style="margin-top:16px">
+        <div class="panel">
+          <p class="ask" id="m-ask"></p>
+          <div class="bigin" id="m-in-mult"><span class="op" id="m-d-lab">8 ×</span><input id="m-mult" type="number" min="1" inputmode="numeric" placeholder="?" aria-label="Per quanto moltiplichi"><button class="btn" type="button" id="m-try">Prova</button></div>
+          <div class="bigin" id="m-in-manca" hidden><span class="op">manca</span><input id="m-manca" type="number" min="0" inputmode="numeric" placeholder="?" aria-label="Quanto manca"><button class="btn" type="button" id="m-check">Controlla</button></div>
+          <p class="msg" id="m-msg" role="status" aria-live="polite"></p>
+          <label class="switch" style="margin-top:6px"><input type="checkbox" id="m-help"> Aiuto: per 10, per 100 o per 1000?</label>
+          <div class="coach" id="m-coach" hidden></div>
+        </div>
+        <div class="panel"><h2>Che cosa ho scritto</h2><div id="m-log"></div><div id="m-final"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ---------- T3 Canadese ottimizzata (quarta) ---------- -->
+  <div id="t-canadese" class="tavolo" hidden>
+    <form class="panel setup" id="c-setup" novalidate>
+      <div class="field"><label for="c-tot">Ciambelle</label><input id="c-tot" type="number" min="1" max="9999" inputmode="numeric" placeholder="1479"></div>
+      <div class="field"><label for="c-k">Smile</label><input id="c-k" type="number" min="2" max="12" inputmode="numeric" placeholder="9"></div>
+      <button class="btn" type="submit">Prepara il tavolo</button>
+      <span class="sep"></span>
+      <div class="field"><label for="c-ex">Le divisioni delle guide</label><select id="c-ex"><option value="">Scegli…</option></select></div>
+      <button class="btn ghost" type="button" id="c-rand">A caso</button>
+    </form>
+    <p class="msg err" id="c-setup-msg" role="status"></p>
+    <div class="empty" id="c-empty"><p class="kick">Quarta · canadese ottimizzata</p><h2>Svuotare il tavolo con meno giri possibile</h2><p>A ogni giro scegli quante ciambelle dare a ciascuno smile. Conviene dare 1000, 100 o 10 a testa?<br>Il coach ti aiuta a cercare il multiplo più grande.</p></div>
+    <div class="stage" id="c-stage" hidden>
+      <div class="panel scene"><svg id="c-svg" viewBox="-30 -30 580 590" role="img" aria-label="Il tavolo della canadese"></svg></div>
+      <div class="side">
+        <div class="panel">
+          <p class="ask" id="c-ask"></p>
+          <div class="bigin"><input id="c-n" type="number" min="1" inputmode="numeric" placeholder="?" aria-label="Quante a ciascuno"><button class="btn" type="button" id="c-give">Dai a ciascuno</button></div>
+          <p class="msg" id="c-msg" role="status" aria-live="polite"></p>
+          <label class="switch" style="margin-top:6px"><input type="checkbox" id="c-help" checked> Il coach del massimo svuotamento</label>
+          <div class="coach" id="c-coach"></div>
+        </div>
+        <div class="panel"><h2>La divisione sul quaderno</h2><div class="quadwrap"><div class="cangrid" id="c-quad"></div></div></div>
+      </div>
+    </div>
+    <div class="panel final" id="c-final" hidden style="margin-top:16px">
+      <p class="kick">Il tavolo è svuotato</p>
+      <h2 style="font-size:24px;margin:4px 0 12px">Scriviamo la divisione</h2>
+      <div class="qgrid">
+        <div><label for="c-q">Quante ciambelle a ciascuno?</label><input id="c-q" type="number" min="0" inputmode="numeric"></div>
+        <div><label for="c-r">Quante ne avanzano?</label><input id="c-r" type="number" min="0" inputmode="numeric"></div>
+      </div>
+      <div class="btnrow" style="margin-top:12px"><button class="btn" type="button" id="c-check">Controlla</button><button class="btn ghost" type="button" id="c-again">Rifalla con meno giri</button><button class="btn ghost" type="button" id="c-new">Nuova divisione</button></div>
+      <p class="msg" id="c-final-msg" role="status" aria-live="polite"></p>
+      <div id="c-formulas"></div>
+    </div>
+  </div>
+
+  <!-- ---------- T4 Le risme di Sofia (quarta) ---------- -->
+  <div id="t-risme" class="tavolo" hidden>
+    <form class="panel setup" id="r-setup" novalidate>
+      <div class="field"><label for="r-R">Risme da 100</label><input id="r-R" type="number" min="0" max="9" inputmode="numeric" placeholder="8"></div>
+      <div class="field"><label for="r-P">Pacchetti da 10</label><input id="r-P" type="number" min="0" max="20" inputmode="numeric" placeholder="0"></div>
+      <div class="field"><label for="r-F">Fogli sfusi</label><input id="r-F" type="number" min="0" max="40" inputmode="numeric" placeholder="0"></div>
+      <div class="field"><label for="r-k">Classi</label><input id="r-k" type="number" min="2" max="6" inputmode="numeric" placeholder="3"></div>
+      <button class="btn" type="submit">Prepara il magazzino</button>
+      <span class="sep"></span>
+      <div class="field"><label for="r-ex">I problemi di Sofia</label><select id="r-ex"><option value="">Scegli…</option><option value="0">76 fogli sfusi, 3 classi</option><option value="1">8 pacchetti da 10, 3 classi</option><option value="2">8 risme da 100, 3 classi</option><option value="3">7 risme, 4 pacchetti, 9 fogli, 4 classi</option></select></div>
+    </form>
+    <p class="msg err" id="r-setup-msg" role="status"></p>
+    <div class="empty" id="r-empty"><p class="kick">Quarta · le risme della maestra Sofia</p><h2>Dividere tra le classi aprendo meno risme possibile</h2><p>Sofia ha risme da 100 fogli, pacchetti da 10 e qualche foglio sfuso. Vuole che i fogli restino in ordine:<br>apri una risma o un pacchetto solo quando serve davvero.</p></div>
+    <div id="r-game" hidden>
+      <div class="panel">
+        <p class="ask" id="r-ask"></p>
+        <div class="store">
+          <div class="col"><div class="col-head"><span>Risme da 100</span><span class="col-count" id="r-cR">0</span></div><div class="pile" id="r-pR"></div><div class="col-actions"><button class="btn" type="button" data-give="R">Una risma a ciascuna classe</button><button class="btn ghost" type="button" data-open="R">Apri una risma → 10 pacchetti</button></div></div>
+          <div class="col"><div class="col-head"><span>Pacchetti da 10</span><span class="col-count" id="r-cP">0</span></div><div class="pile" id="r-pP"></div><div class="col-actions"><button class="btn" type="button" data-give="P">Un pacchetto a ciascuna classe</button><button class="btn ghost" type="button" data-open="P">Apri un pacchetto → 10 fogli</button></div></div>
+          <div class="col"><div class="col-head"><span>Fogli sfusi</span><span class="col-count" id="r-cF">0</span></div><div class="pile" id="r-pF"></div><div class="col-actions"><button class="btn" type="button" data-give="F">Un foglio a ciascuna classe</button></div></div>
+        </div>
+        <p class="msg" id="r-msg" role="status" aria-live="polite"></p>
+        <div class="counter"><span id="r-open">Risme aperte: 0 · pacchetti aperti: 0</span></div>
+        <div class="trays" id="r-trays"></div>
+      </div>
+      <div class="panel final" id="r-final" hidden style="margin-top:16px">
+        <p class="kick">Distribuzione finita</p>
+        <h2 style="font-size:24px;margin:4px 0 12px">Quanti fogli a ogni classe?</h2>
+        <div class="qgrid"><div><label for="r-q">Fogli a ogni classe</label><input id="r-q" type="number" min="0" inputmode="numeric"></div><div><label for="r-r">Fogli che avanzano</label><input id="r-r" type="number" min="0" inputmode="numeric"></div></div>
+        <div class="btnrow" style="margin-top:12px"><button class="btn" type="button" id="r-check">Controlla</button><button class="btn ghost" type="button" id="r-again">Rifalla aprendo meno</button></div>
+        <p class="msg" id="r-final-msg" role="status" aria-live="polite"></p>
+        <div id="r-formulas"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ---------- T5 TIx- (quarta) ---------- -->
+  <div id="t-tix" class="tavolo" hidden>
+    <form class="panel setup" id="x-setup" novalidate>
+      <div class="field"><label for="x-a">Dividendo</label><input id="x-a" type="number" min="1" max="99999" inputmode="numeric" placeholder="874"></div>
+      <div class="field"><label for="x-b">Divisore</label><input id="x-b" type="number" min="2" max="99" inputmode="numeric" placeholder="7"></div>
+      <button class="btn" type="submit">Inizia</button>
+      <span class="sep"></span>
+      <div class="field"><label for="x-ex">Le divisioni delle guide</label><select id="x-ex"><option value="">Scegli…</option></select></div>
+      <label class="switch" style="align-self:center"><input type="checkbox" id="x-filltab" checked> La tabella dei multipli la completano i bambini</label>
+    </form>
+    <p class="msg err" id="x-setup-msg" role="status"></p>
+    <div class="empty" id="x-empty"><p class="kick">Quarta · divisione TIx-</p><h2>Tagga, Individua, moltiplica, sottrai</h2><p>Prima si decide quante cifre avrà il quoziente, poi si ripete il ciclo T · I · × · −.<br>E alla fine: quel 7, quanto vale davvero?</p></div>
+    <div class="stage" id="x-stage" hidden>
+      <div class="panel">
+        <div class="tixgrid" id="x-grid"></div>
+        <label class="switch" style="margin-top:10px"><input type="checkbox" id="x-value"> Che cosa vale davvero? Mostra il valore delle cifre</label>
+      </div>
+      <div class="side">
+        <div class="panel">
+          <div class="tixsteps" id="x-steps"><span>T</span><span>I</span><span>×</span><span>−</span></div>
+          <p class="ask" id="x-ask"></p>
+          <div id="x-input"></div>
+          <p class="msg" id="x-msg" role="status" aria-live="polite"></p>
+        </div>
+        <div class="panel"><h2>La tabella dei multipli</h2><div id="x-tab"></div></div>
+      </div>
+    </div>
+    <div class="panel final" id="x-final" hidden style="margin-top:16px">
+      <p class="kick">Divisione finita</p>
+      <div id="x-formulas"></div>
+      <div class="btnrow" style="margin-top:12px"><button class="btn ghost" type="button" id="x-tocmp">Confrontala con la canadese →</button><button class="btn ghost" type="button" id="x-new">Nuova divisione</button></div>
+    </div>
+  </div>
+
+  <!-- ---------- T6 Due strade (quarta) ---------- -->
+  <div id="t-confronto" class="tavolo" hidden>
+    <form class="panel setup" id="k-setup" novalidate>
+      <div class="field"><label for="k-a">Dividendo</label><input id="k-a" type="number" min="1" max="99999" inputmode="numeric" placeholder="874"></div>
+      <div class="field"><label for="k-b">Divisore</label><input id="k-b" type="number" min="2" max="99" inputmode="numeric" placeholder="7"></div>
+      <button class="btn" type="submit">Metti a confronto</button>
+      <span class="sep"></span>
+      <div class="field"><label for="k-ex">Le divisioni delle guide</label><select id="k-ex"><option value="">Scegli…</option></select></div>
+    </form>
+    <p class="msg err" id="k-setup-msg" role="status"></p>
+    <div class="empty" id="k-empty"><p class="kick">Quarta · due strade, stessa meta</p><h2>La stessa divisione, due algoritmi</h2><p>A sinistra la canadese ottimizzata, a destra la TIx-. Andate avanti un passo alla volta:<br>che cosa corrisponde a che cosa?</p></div>
+    <div id="k-game" hidden>
+      <div class="btnrow" style="margin-bottom:12px"><button class="btn" type="button" id="k-next">Passo successivo →</button><button class="btn ghost" type="button" id="k-all">Mostra tutto</button><button class="btn ghost" type="button" id="k-reset">Da capo</button><span class="msg info" id="k-count" style="margin:0"></span></div>
+      <div class="duo">
+        <div class="panel" style="--c:var(--blue)"><p class="kick" style="color:var(--blue)">Canadese ottimizzata</p><div class="cangrid" id="k-can" style="--acc:var(--blue)"></div></div>
+        <div class="panel" style="--c:var(--purple)"><p class="kick" style="color:var(--purple)">TIx-</p><div class="tixgrid" id="k-tix"></div></div>
+      </div>
+      <div class="panel" style="margin-top:16px"><h2>Che cosa corrisponde</h2><div class="links" id="k-links"></div><div id="k-final"></div></div>
+    </div>
+  </div>
+
+  <!-- ---------- T7 E il resto? (quinta) ---------- -->
+  <div id="t-resto" class="tavolo" hidden>
+    <form class="panel setup" id="s-setup" novalidate>
+      <div class="field"><label for="s-a">Strisce</label><input id="s-a" type="text" inputmode="decimal" placeholder="11" style="width:130px"></div>
+      <div class="field"><label for="s-k">Smile</label><input id="s-k" type="number" min="2" max="8" inputmode="numeric" placeholder="4"></div>
+      <button class="btn" type="submit">Prepara le strisce</button>
+      <span class="sep"></span>
+      <div class="field"><label for="s-ex">Le divisioni delle guide</label><select id="s-ex"><option value="">Scegli…</option><option value="11|4">11 strisce, 4 smile · fase 1</option><option value="11|6">11 strisce, 6 smile · fase 2</option><option value="13,8|6">13,8 strisce, 6 smile · canadese fase 3</option><option value="7|2">7 strisce, 2 smile</option><option value="3|4">3 strisce, 4 smile</option></select></div>
+    </form>
+    <p class="msg err" id="s-setup-msg" role="status"></p>
+    <div class="empty" id="s-empty"><p class="kick">Quinta · TIx- con la virgola</p><h2>E il resto, non si può dividere?</h2><p>Strisce di carta millimetrata da distribuire agli smile: tutti devono avere la stessa quantità.<br>Quando le strisce intere non bastano più, si passa ai decimi, poi ai centesimi…</p></div>
+    <div id="s-game" hidden>
+      <div class="panel"><svg id="s-svg" viewBox="0 0 900 300" style="width:100%;height:auto;display:block" role="img" aria-label="Le strisce degli smile"></svg></div>
+      <div class="stage" style="margin-top:16px">
+        <div class="panel">
+          <p class="ask" id="s-ask"></p>
+          <div id="s-input"></div>
+          <p class="msg" id="s-msg" role="status" aria-live="polite"></p>
+        </div>
+        <div class="panel"><h2>La divisione sul quaderno</h2><div class="tixgrid" id="s-tab"></div><div id="s-final"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ---------- T8 Canadese con la virgola (quinta) ---------- -->
+  <div id="t-canadese-virgola" class="tavolo" hidden>
+    <form class="panel setup" id="v-setup" novalidate>
+      <div class="field"><label for="v-a">Dividendo</label><input id="v-a" type="text" inputmode="decimal" placeholder="28,2" style="width:130px"></div>
+      <div class="field"><label for="v-k">Divisore</label><input id="v-k" type="number" min="2" max="12" inputmode="numeric" placeholder="8"></div>
+      <button class="btn" type="submit">Inizia</button>
+      <span class="sep"></span>
+      <div class="field"><label for="v-ex">Le divisioni delle guide</label><select id="v-ex"><option value="">Scegli…</option><option value="11|4">11 : 4 · fase 1</option><option value="11|6">11 : 6 · fase 2</option><option value="13,8|6">13,8 : 6 · fase 3</option><option value="28,2|8">28,2 : 8 · fase 4</option><option value="509,44|4">509,44 : 4 · TIx- fase 4</option></select></div>
+    </form>
+    <p class="msg err" id="v-setup-msg" role="status"></p>
+    <div class="empty" id="v-empty"><p class="kick">Quinta · canadese con la virgola</p><h2>Svuotare anche dopo la virgola</h2><p>Come in quarta, a ogni giro si toglie il multiplo più grande possibile: ma ora anche per un decimo, un centesimo, un millesimo.<br>Alla fine la confrontiamo con la TIx- estesa.</p></div>
+    <div class="stage" id="v-stage" hidden>
+      <div class="side">
+        <div class="panel">
+          <p class="ask" id="v-ask"></p>
+          <div class="bigin"><input id="v-n" type="text" inputmode="decimal" placeholder="?" aria-label="Quanto a ciascuno"><button class="btn" type="button" id="v-give">Dai a ciascuno</button><button class="btn ghost" type="button" id="v-stop">Mi fermo qui</button></div>
+          <p class="msg" id="v-msg" role="status" aria-live="polite"></p>
+          <label class="switch" style="margin-top:6px"><input type="checkbox" id="v-help" checked> Il coach del massimo svuotamento</label>
+          <div class="coach" id="v-coach"></div>
+        </div>
+      </div>
+      <div class="panel"><h2>La divisione sul quaderno</h2><div class="quadwrap"><div class="cangrid" id="v-quad"></div></div></div>
+    </div>
+    <div class="panel final" id="v-final" hidden style="margin-top:16px">
+      <p class="kick">Divisione finita</p>
+      <div id="v-formulas"></div>
+      <h2 style="font-size:22px;margin:18px 0 8px">La stessa divisione con la TIx- estesa</h2>
+      <div class="duo"><div class="panel" style="--c:var(--purple)"><div class="tixgrid" id="v-tix"></div></div><div class="links" id="v-links" style="margin-top:0"></div></div>
+      <div class="btnrow" style="margin-top:12px"><button class="btn ghost" type="button" id="v-again">Rifalla</button><button class="btn ghost" type="button" id="v-new">Nuova divisione</button></div>
+    </div>
+  </div>
+
+  <!-- ---------- Tavoli in arrivo ---------- -->
+  <div id="t-presto" class="tavolo" hidden>
+    <div class="empty"><p class="kick">In arrivo</p><h2 id="p-title"></h2><p id="p-desc"></p><p id="p-link" style="margin-top:12px"></p></div>
+  </div>
+</section>
+</main>
+
+<footer>Laboratorio della divisione · Matematiche non si nasce. Le attività seguono i percorsi del progetto PerContare (materiali CC BY-NC-ND 4.0), che si trovano su <a href="https://www.percontare.it" target="_blank" rel="noopener">percontare.it</a>.</footer>
+
+<div class="sheet" id="sheet" hidden>
+  <div class="sheet-in" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+    <button class="btn ghost sheet-close" type="button" id="sheet-close">Chiudi</button>
+    <p class="kick">Per l'insegnante</p>
+    <h2 id="sheet-title"></h2>
+    <div id="sheet-body"></div>
+  </div>
+</div>
+
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const NS='http://www.w3.org/2000/svg';
+const COLORS={terza:'var(--green)',quarta:'var(--blue)',quinta:'var(--purple)'};
+const ACC={terza:['#2F6F6A','#DDEBE8'],quarta:['#2E5B88','#DCE6F1'],quinta:['#7A4E8C','#EDE3F1']};
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const fmt=n=>{const t=String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g,"'");return n<0?'−'+t:t;};
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const intVal=id=>{const v=$(id).value.trim();return v!==''&&Number.isInteger(Number(v))?Number(v):NaN;};
+function el(tag,attrs={},parent){const n=document.createElementNS(NS,tag);for(const k in attrs)n.setAttribute(k,attrs[k]);if(parent)parent.appendChild(n);return n;}
+function setMsg(id,text,kind=''){const m=$(id);m.textContent=text;m.className='msg'+(kind?' '+kind:'');}
+
+/* ================= Dati: classi e tavoli ================= */
+const PC='https://www.percontare.it/guide/';
+const CLASSI={
+  terza:{name:'Terza',lead:'Le cannucce si slegano e si distribuiscono in parti uguali. Quando non bastano per un altro giro, quello che avanza è il resto.',tavoli:['distribuisci']},
+  quarta:{name:'Quarta',lead:'Non più soltanto come si divide, ma come si divide con meno passaggi, e perché due algoritmi diversi arrivano allo stesso risultato.',tavoli:['multiplo','canadese','risme','tix','confronto']},
+  quinta:{name:'Quinta',lead:'E il resto, non si può dividere? La divisione si allarga ai numeri con la virgola, con gli stessi due algoritmi.',tavoli:['resto','canadese-virgola']}
+};
+const TAVOLI={
+  distribuisci:{n:1,classe:'terza',title:'Distribuisci al tavolo',fase:'Divisioni con resto 0 e con resto',desc:'Slega i fascetti e distribuisci agli smile, quante cannucce vuoi a ogni giro. Il quaderno scrive la divisione per svuotamento.',ready:true,
+    teacher:`<p>Il tavolo riprende la terza fase delle divisioni con resto 0 e le due fasi con resto diverso da 0: le cannucce in fascetti da dieci, gli smile intorno al tavolo, la distribuzione libera.</p>
+<h3>Che cosa osservare</h3><ul><li><b>Il gesto dello slegare.</b> Le cannucce sciolte non bastano? Bisogna slegare un fascetto, con il pulsante apposito. È il primo gesto di ogni divisione: vale la pena nominarlo ogni volta.</li><li><b>Le strategie.</b> Una a una, a gruppetti, un fascetto intero a ciascuno: tutte vanno bene. «Rifalla in un altro modo» ripropone lo stesso problema per confrontarle.</li><li><b>La scrittura.</b> Il risultato si scrive sempre 59 = (4 × 14) + 3, mai con «r».</li></ul>
+<h3>Le fasi su PerContare</h3><ul><li><a target="_blank" rel="noopener" href="${PC}classe-terza/divisioni-con-resto-0/divisioni-con-resto-0-fase-3/">Divisione con resto 0 · fase 3</a></li><li><a target="_blank" rel="noopener" href="${PC}classe-terza/divisioni-con-resto-diverso-da-0/divisioni-con-resto-diverso-da-0-fase-1/">Resto diverso da 0 · fase 1</a></li><li><a target="_blank" rel="noopener" href="${PC}classe-terza/divisioni-con-resto-diverso-da-0/divisioni-con-resto-diverso-da-0-fase-2/">Resto diverso da 0 · fase 2 (software)</a></li></ul>`},
+  multiplo:{n:2,classe:'quarta',title:'Il multiplo più vicino',fase:'Per 10, 100, 1000 · fase 2',desc:'Tieni a mente 8, arriva a 259 senza superarlo. Per 10, per 100 o per 1000? E quanto manca?',ready:true,
+    teacher:`<p>È il gioco della seconda fase di «Moltiplichiamo per 10, 100, 1000»: il ponte tra la moltiplicazione e la canadese ottimizzata. Senza dirlo, i bambini stanno già facendo una divisione.</p>
+<h3>Che cosa osservare</h3><ul><li>Si cerca prima l'<b>ordine di grandezza</b> giusto (×10, ×100, ×1000), poi il multiplo più vicino.</li><li>Dopo ogni passo si chiede <b>quanto manca</b>: è il resto parziale della canadese.</li><li>Alla fine la scrittura 259 = 8 × (30 + 2) + 3 anticipa quella della canadese ottimizzata.</li><li>L'aiuto mostra solo se ×1, ×10, ×100, ×1000 «ci stanno»: la scelta del multiplo resta ai bambini.</li></ul>
+<h3>Le fasi su PerContare</h3><ul><li><a target="_blank" rel="noopener" href="${PC}classe-quarta/moltiplichiamo-per-10_100_1000/moltiplichiamo-per-10-100-1000-fase-2/">Moltiplichiamo per 10, 100, 1000 · fase 2</a></li></ul>`},
+  canadese:{n:3,classe:'quarta',title:'Canadese ottimizzata',fase:'Divisione canadese ottimizzata · fasi 1–4',desc:'Lo stesso tavolo, fino a 9\'999 ciambelle. Il coach chiede: potevi dare 100 a testa? Quanti giri sono serviti?',ready:true,
+    teacher:`<p>Il tavolo segue le quattro fasi della canadese ottimizzata: le divisioni proposte nell'elenco sono quelle delle schede (68 : 6, 573 : 5, 96 : 7, 785 : 6, 201 : 3, 737 : 8, 1479 : 9).</p>
+<h3>Che cosa osservare</h3><ul><li><b>Tutte le strade restano legittime.</b> Il gioco accetta qualunque quantità: il coach non vieta, suggerisce.</li><li><b>Il massimo svuotamento per ordine di grandezza</b>: a ogni giro il multiplo più grande di 1000, 100, 10 o 1. A fine divisione il gioco confronta i giri fatti con quelli minimi.</li><li><b>201 : 3 e 737 : 8</b> sono gli inciampi voluti: 100 a testa è troppo, si ripiega su un multiplo di 10.</li><li>La scrittura finale tiene il quoziente scomposto: 1479 = 9 × (100 + 60 + 4) + 3.</li><li>Il coach si può spegnere quando la classe è pronta.</li></ul>
+<h3>Le fasi su PerContare</h3><ul><li><a target="_blank" rel="noopener" href="${PC}classe-quarta/divisione-canadese-ottimizzata/divisione-canadese-ottimizzata-fase-1/">Fase 1 · Ottimizziamo la divisione</a></li><li><a target="_blank" rel="noopener" href="${PC}classe-quarta/divisione-canadese-ottimizzata/divisione-canadese-ottimizzata-fase-2/">Fase 2 · Sempre più impegnativo</a></li><li><a target="_blank" rel="noopener" href="${PC}classe-quarta/divisione-canadese-ottimizzata/divisione-canadese-ottimizzata-fase-3/">Fase 3 · Divisioni davvero difficili</a></li><li><a target="_blank" rel="noopener" href="${PC}classe-quarta/divisione-canadese-ottimizzata/divisione-canadese-ottimizzata-fase-4/">Fase 4 · Una prima formalizzazione</a></li></ul>`},
+  risme:{n:4,classe:'quarta',title:'Le risme di Sofia',fase:'Divisione TIx- · fasi 1–2',desc:'Risme da 100, pacchetti da 10, fogli sfusi da dividere tra le classi aprendone il meno possibile.',ready:true,
+    teacher:`<p>Il tavolo segue le prime due fasi della TIx-: la maestra Sofia deve dividere i fogli tra le sue classi e vuole aprire meno risme possibile, perché i fogli restino in ordine. È la parola chiave del percorso: <b>sfascettare</b>.</p>
+<h3>Che cosa osservare</h3><ul><li>Il gioco conta le risme e i pacchetti aperti e, alla fine, li confronta con il minimo indispensabile. Se si apre una risma quando ce n'erano ancora abbastanza per tutte le classi, lo segnala.</li><li>Le guide raccomandano di non confondere i <b>vassoi</b> delle classi con le colonne di centinaia, decine e unità: per questo il magazzino ha le colonne, e ogni vassoio riceve risme, pacchetti e fogli insieme.</li><li>Chi tiene fascettato quello che può restare intero sta controllando davvero il valore posizionale: è un buon indicatore per la valutazione.</li><li>800 : 3 con le risme prepara la TIx- del tavolo 5: aprire le 2 risme che avanzano è «abbassare lo 0».</li></ul>
+<h3>Le fasi su PerContare</h3><ul><li><a target="_blank" rel="noopener" href="${PC}classe-quarta/divisione-tix/divisione-tix-fase-1/">Fase 1 · Un bel problema!</a></li><li><a target="_blank" rel="noopener" href="${PC}classe-quarta/divisione-tix/divisione-tix-fase-2/">Fase 2 · Ma quanti fogli da dividere!</a></li><li><a target="_blank" rel="noopener" href="https://www.percontare.it/software/software-sfascetta-distribuisci/">Il software «Sfascetta e distribuisci»</a></li></ul>`},
+  tix:{n:5,classe:'quarta',title:'La divisione TIx-',fase:'Divisione TIx- · fasi 3–4',desc:'Quante cifre avrà il quoziente? Tagga, Individua con la tabella ×1 ×2 ×5 ×10, moltiplica, sottrai. E quel 7, quanto vale davvero?',ready:true,
+    teacher:`<p>Il tavolo segue le fasi 3 e 4 della TIx-. Nelle guide la procedura si scopre da un video muto della maestra Sofia: qui la si ripercorre passo per passo, dopo averla scoperta.</p>
+<h3>Che cosa osservare</h3><ul><li><b>La tabella dei multipli</b> ×1, ×2, ×5, ×10 si prepara prima: dagli altri multipli si ricavano tutti quelli che servono. L'opzione nel riquadro iniziale decide se la completano i bambini.</li><li><b>Quante cifre avrà il quoziente</b>: è la caratteristica che distingue la TIx-. Il gioco lo chiede prima di cominciare e spiega il perché.</li><li><b>Il ciclo T · I · × · −</b> è evidenziato a ogni passo: Tagga, Individua il multiplo più vicino, moltiplica, sottrai.</li><li><b>«Che cosa vale davvero?»</b> mostra accanto a ogni sottrazione il valore vero (7 centinaia = 700) e sotto il quoziente h, da, u. Conviene accenderlo solo dopo aver chiesto alla classe: quell'8 che cosa rappresenta?</li></ul>
+<h3>Le fasi su PerContare</h3><ul><li><a target="_blank" rel="noopener" href="${PC}classe-quarta/divisione-tix/divisione-tix-fase-3/">Fase 3 · Un altro modo di dividere</a></li><li><a target="_blank" rel="noopener" href="${PC}classe-quarta/divisione-tix/divisione-tix-fase-4/">Fase 4</a></li><li><a target="_blank" rel="noopener" href="https://www.percontare.it/software/terza-e-quarta/software-tixmeno/">Il software TIx-</a></li></ul>`},
+  confronto:{n:6,classe:'quarta',title:'Due strade, stessa meta',fase:'Divisione TIx- · fasi 5–6',desc:'La stessa divisione con la canadese ottimizzata e con la TIx-, una accanto all\'altra: 700 ↔ 7 centinaia.',ready:true,
+    teacher:`<p>Il tavolo accompagna le fasi 5 e 6 della TIx-: la stessa divisione svolta con i due algoritmi, uno accanto all'altro. È pensato per la discussione collettiva alla LIM: si va avanti un passo alla volta e si chiede alla classe che cosa corrisponde a che cosa, prima di leggere la spiegazione.</p>
+<h3>Che cosa osservare</h3><ul><li>Le righe dello stesso passo si accendono insieme: −700 nella canadese, −7 nella TIx-.</li><li>Le cifre 0 del quoziente sono il caso più interessante (prova 800 : 3 o 1479 : 9 contro 201 : 3): nella TIx- si scrive 0, nella canadese quel giro semplicemente non c'è.</li><li>L'obiettivo non è far preferire un algoritmo: la domanda finale è «quale preferisci, quando, perché?».</li></ul>
+<h3>Le fasi su PerContare</h3><ul><li><a target="_blank" rel="noopener" href="${PC}classe-quarta/divisione-tix/divisione-tix-fase-5/">Fase 5 · Quale mi piace di più?</a></li><li><a target="_blank" rel="noopener" href="${PC}classe-quarta/divisione-tix/divisione-tix-fase-6/">Fase 6</a></li></ul>`},
+  resto:{n:7,classe:'quinta',title:'E il resto?',fase:'TIx- con la virgola · fasi 1–4',desc:'Le strisce si dividono: il resto diventa decimi e centesimi. Quozienti che finiscono, quozienti che non finiscono (≈).',ready:true,
+    teacher:`<p>Il tavolo segue l'attività «TIx- con la virgola»: strisce di carta millimetrata da distribuire agli smile, finché tutti hanno la stessa quantità. Quando le strisce intere non bastano, si passa ai decimi, poi ai centesimi e ai millesimi.</p>
+<h3>Che cosa osservare</h3><ul><li><b>Ci fermiamo o andiamo avanti?</b> Dopo le strisce intere il gioco chiede che cosa fare del resto. Fermarsi non è sbagliato: è quello che si faceva prima, e il gioco mostra 11 = 4 × 2 + 3 e anche 2 + 3/4 = 11/4, la frazione come quoziente.</li><li><b>Più scritture dello stesso quoziente</b>: 2,75, 2 + 7/10 + 5/100 (il bruco Germano), 11/4, 2 + 3/4. Quale dice meglio come si è diviso?</li><li><b>11 : 6 non finisce</b>: avanza sempre 2. Il gioco si ferma ai millesimi e scrive ≈, come raccomandano le guide, invece dei puntini.</li><li>13,8 : 6 porta il dividendo con la virgola: gli 8 decimi del dividendo si aggiungono al resto.</li><li>Prima della lezione conviene provare le divisioni: con 2, 4, 5, 8 il quoziente si chiude, con 3, 6, 7, 9 spesso no.</li></ul>
+<h3>Le fasi su PerContare</h3><ul><li><a target="_blank" rel="noopener" href="${PC}classe-quinta/tix-con-la-virgola/tix-con-la-virgola-fase-1/">Fase 1 · E il resto?</a></li><li><a target="_blank" rel="noopener" href="${PC}classe-quinta/tix-con-la-virgola/tix-con-la-virgola-fase-2/">Fase 2 · Il resto e la carta millimetrata</a></li><li><a target="_blank" rel="noopener" href="${PC}classe-quinta/tix-con-la-virgola/tix-con-la-virgola-fase-3/">Fase 3 · «Estendiamo» la TIx-</a></li><li><a target="_blank" rel="noopener" href="${PC}classe-quinta/tix-con-la-virgola/tix-con-la-virgola-fase-4/">Fase 4 · Con il dividendo decimale</a></li><li><a target="_blank" rel="noopener" href="https://www.percontare.it/software/software-tix-con-decimali/">Il software TIx- con decimali</a></li></ul>`},
+  'canadese-virgola':{n:8,classe:'quinta',title:'Canadese con la virgola',fase:'Canadese con la virgola · fasi 1–4',desc:'La canadese ottimizzata per decimi, centesimi e millesimi, accanto alla TIx- estesa: quel 16 vale 16 centesimi.',ready:true,
+    teacher:`<p>Il tavolo segue l'attività «Canadese con la virgola»: la canadese ottimizzata continua dopo la virgola, togliendo a ogni giro il multiplo più grande per un decimo, un centesimo, un millesimo, proprio come in quarta si toglieva per 100 o per 10.</p>
+<h3>Che cosa osservare</h3><ul><li>Si può dare qualunque quantità, anche 0,5 o 0,25: il coach suggerisce il massimo svuotamento ma non lo impone.</li><li>«Mi fermo qui» permette di chiudere prima, per discutere quando ha senso fermarsi.</li><li>Alla fine compare la stessa divisione con la TIx- estesa, con le corrispondenze: −0,16 nella canadese è −16 nella TIx-, cioè 16 centesimi. È la fase 4, la più impegnativa: le guide suggeriscono almeno due lezioni.</li><li>Il problema del muro (8,5 : 0,4, con il divisore decimale) per ora resta fuori dal gioco: va fatto in classe con le strisce e il cambio di unità di misura.</li></ul>
+<h3>Le fasi su PerContare</h3><ul><li><a target="_blank" rel="noopener" href="${PC}classe-quinta/canadese-con-la-virgola/canadese-con-la-virgola-fase-1/">Fase 1 · Estendiamo la canadese</a></li><li><a target="_blank" rel="noopener" href="${PC}classe-quinta/canadese-con-la-virgola/canadese-con-la-virgola-fase-2/">Fase 2 · E se la divisione non finisce?</a></li><li><a target="_blank" rel="noopener" href="${PC}classe-quinta/canadese-con-la-virgola/canadese-con-la-virgola-fase-3/">Fase 3 · E se il dividendo ha la virgola?</a></li><li><a target="_blank" rel="noopener" href="${PC}classe-quinta/canadese-con-la-virgola/canadese-con-la-virgola-fase-4/">Fase 4 · Perché la TIx- estesa funziona?</a></li></ul>`}
+};
+
+/* ================= Navigazione ================= */
+let current=null;
+function route(){
+  const parts=location.hash.replace(/^#\/?/,'').split('/').filter(Boolean);
+  const [c,t]=parts;
+  $('v-home').hidden=$('v-classe').hidden=$('v-tavolo').hidden=true;
+  document.querySelectorAll('.classnav a').forEach(a=>a.classList.toggle('on',a.dataset.c===c));
+  if(c&&CLASSI[c]&&t&&TAVOLI[t])showTavolo(c,t);
+  else if(c&&CLASSI[c])showClasse(c);
+  else{$('v-home').hidden=false;document.documentElement.style.removeProperty('--acc');}
+  window.scrollTo(0,0);
+}
+function setAccent(c){const [a,l]=ACC[c];document.documentElement.style.setProperty('--acc',a);document.documentElement.style.setProperty('--acc-l',l);}
+function showClasse(c){
+  setAccent(c);const C=CLASSI[c];
+  $('cl-kick').textContent='Classe '+C.name.toLowerCase()+' · divisioni';$('cl-title').textContent='I tavoli della '+C.name.toLowerCase();$('cl-lead').textContent=C.lead;
+  $('cl-grid').innerHTML=C.tavoli.map(id=>{const T=TAVOLI[id];return `<a class="tavcard${T.ready?'':' soon'}" style="--c:${COLORS[c]}" href="#/${c}/${id}"><div class="head"><span class="n">${T.n}</span><h3>${T.title}</h3></div><div class="body"><span class="fase">${T.fase}</span><p>${T.desc}</p>${T.ready?'':'<span class="pill">In arrivo</span>'}</div></a>`;}).join('');
+  $('v-classe').hidden=false;
+}
+function showTavolo(c,t){
+  setAccent(c);const T=TAVOLI[t];current=t;
+  $('tv-back').href='#/'+c;$('tv-back').textContent='← Tavoli della '+CLASSI[c].name.toLowerCase();
+  $('tv-kick').textContent=`Tavolo ${T.n} · ${T.fase}`;$('tv-title').textContent=T.title;
+  document.querySelectorAll('.tavolo').forEach(d=>d.hidden=true);
+  $('tv-teacher').hidden=!T.ready;
+  if(T.ready)$('t-'+t).hidden=false;
+  else{$('t-presto').hidden=false;$('p-title').textContent=T.title;$('p-desc').textContent=T.desc+' Arriva con la prossima consegna del laboratorio.';
+    $('p-link').innerHTML=T.link?`Nel frattempo c'è il gioco <a href="${T.link}" target="_blank" rel="noopener">Divisione a danda lunga</a>.`:'';}
+  $('v-tavolo').hidden=false;
+  if(t==='confronto'&&window.pendingCmp){kStart(...window.pendingCmp);window.pendingCmp=null;}
+}
+window.addEventListener('hashchange',route);
+$('tv-teacher').onclick=()=>{const T=TAVOLI[current];$('sheet-title').textContent=T.title;$('sheet-body').innerHTML=T.teacher;$('sheet').hidden=false;$('sheet-close').focus();};
+$('sheet-close').onclick=()=>{$('sheet').hidden=true;};
+$('sheet').addEventListener('click',e=>{if(e.target.id==='sheet')$('sheet').hidden=true;});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('sheet').hidden=true;});
+$('fs-btn').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen?.();};
+
+/* ================= Il tavolo tondo (scena condivisa) ================= */
+const SMILE_COLORS=['#F2C14E','#8FC1A9','#F4A28C','#9DB4D8','#C9A7D8','#E8B86D','#A7C7A0','#F0A3B5'];
+const DEFS=`<defs>
+<radialGradient id="GID-wood" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#F3E7D2"/><stop offset="1" stop-color="#E4D0AF"/></radialGradient>
+<symbol id="GID-stick" viewBox="0 0 6 30"><rect x=".8" y=".5" width="4.4" height="29" rx="2.2" fill="#E8735E" stroke="#B5503E" stroke-width=".6"/><path d="M1 6h4M1 12h4M1 18h4M1 24h4" stroke="#FBE3DC" stroke-width="1.3"/></symbol>
+<symbol id="GID-bundle" viewBox="0 0 24 32"><g stroke="#B5503E" stroke-width=".6">${[2,6,10,14,18].map((x,i)=>`<rect x="${x}" y="${1+(i%2)}" width="4" height="29" rx="2" fill="${i%2?'#EE8A76':'#E8735E'}"/>`).join('')}</g><rect x="0.5" y="13" width="23" height="5" rx="2" fill="#2E5B88"/></symbol>
+<symbol id="GID-donut" viewBox="-10 -10 20 20"><circle r="8.6" fill="#C98B47"/><circle r="7" fill="#E7A2BA"/><circle r="2.9" fill="#F3E3BE"/><path d="M-5-2l2-1m5-2l1 2m1 6l-2 1m-6-1l1 2" stroke="#FFF2D5" stroke-width="1.3" stroke-linecap="round"/></symbol>
+<symbol id="GID-smile" viewBox="-24 -24 48 48"><circle r="21" fill="currentColor" stroke="#4b3b22" stroke-width="1.6"/><circle cx="-7" cy="-5" r="2.6" fill="#2a2a2a"/><circle cx="7" cy="-5" r="2.6" fill="#2a2a2a"/><path d="M-10 5q10 10 20 0" fill="none" stroke="#2a2a2a" stroke-width="2.4" stroke-linecap="round"/></symbol>
+</defs>`;
+let sceneCount=0;
+class TableScene{
+  constructor(svg){
+    this.svg=svg;this.gid='g'+(++sceneCount);
+    svg.innerHTML=DEFS.replace(/GID/g,this.gid);
+    el('circle',{cx:260,cy:260,r:205,fill:`url(#${this.gid}-wood)`,stroke:'#C9AE84','stroke-width':3},svg);
+    el('circle',{cx:260,cy:260,r:196,fill:'none',stroke:'#F6EEDD','stroke-width':2},svg);
+    this.plates=el('g',{},svg);this.pool=el('g',{},svg);this.seats=el('g',{},svg);this.flyL=el('g',{'aria-hidden':'true'},svg);
+    this.k=0;this.pos=[];this.seatPos=[];
+  }
+  sym(name){return `#${this.gid}-${name}`;}
+  setSeats(k){
+    this.k=k;this.plates.innerHTML='';this.seats.innerHTML='';this.pos=[];this.seatPos=[];this.plateG=[];this.badges=[];
+    this.pr=k<=6?50:k<=9?40:32;
+    for(let i=0;i<k;i++){
+      const a=-Math.PI/2+2*Math.PI*i/k;
+      const p={x:260+138*Math.cos(a),y:260+138*Math.sin(a)},s={x:260+232*Math.cos(a),y:260+232*Math.sin(a)};
+      this.pos.push(p);this.seatPos.push(s);
+      el('circle',{cx:p.x,cy:p.y,r:this.pr,fill:'#FFFDF7',stroke:'#D4BF99','stroke-width':1.6},this.plates);
+      this.plateG.push(el('g',{},this.plates));
+      const g=el('g',{},this.seats);
+      el('use',{href:this.sym('smile'),x:s.x-22,y:s.y-22,width:44,height:44,style:`color:${SMILE_COLORS[i%SMILE_COLORS.length]}`},g);
+      const by=s.y+(s.y>260?34:-34);
+      el('rect',{x:s.x-24,y:by-13,width:48,height:24,rx:12,fill:'#fff',stroke:'#D9D4CC'},g);
+      const t=el('text',{x:s.x,y:by+5,class:'seat-badge',fill:'var(--acc)'},g);t.textContent='0';this.badges.push(t);
+    }
+  }
+  badge(i,v){this.badges[i].textContent=v;}
+  clearPool(){this.pool.innerHTML='';return this.pool;}
+  /* oggetti in fila dentro un cerchio: n icone, oppure icona + "× n" */
+  iconRow(g,sym,n,cx,cy,w,h,maxCols,maxDraw,gap=2){
+    if(n<=0)return;
+    if(n>maxDraw){
+      el('use',{href:this.sym(sym),x:cx-w-6,y:cy-h/2,width:w,height:h},g);
+      const t=el('text',{x:cx+2,y:cy+6,class:'plate-label','font-size':Math.max(13,h*.6)},g);t.textContent='× '+n;return;
+    }
+    const cols=Math.min(maxCols,n),rows=Math.ceil(n/cols);
+    for(let j=0;j<n;j++){const r=Math.floor(j/cols),c=j%cols,rl=Math.min(cols,n-r*cols);
+      el('use',{href:this.sym(sym),x:cx+(c-(rl-1)/2)*(w+gap)-w/2,y:cy+(r-(rows-1)/2)*(h+gap)-h/2,width:w,height:h},g);}
+  }
+  fly(moves){
+    if(reduced||!moves.length){moves.forEach(m=>m.done&&m.done());return Promise.resolve();}
+    return new Promise(res=>{
+      const items=moves.map(m=>{const g=el('g',{transform:`translate(${m.from.x} ${m.from.y})`},this.flyL);m.draw(g);return {...m,g,started:false,arrived:false};});
+      let t0=null;const D=520;
+      const frame=t=>{if(t0===null)t0=t;const e=t-t0;let fin=0;
+        for(const m of items){if(m.arrived){fin++;continue;}if(e<m.delay)continue;
+          const p=Math.min(1,(e-m.delay)/D),q=p*p*(3-2*p),x=m.from.x+(m.to.x-m.from.x)*q,y=m.from.y+(m.to.y-m.from.y)*q-Math.sin(Math.PI*p)*28;
+          m.g.setAttribute('transform',`translate(${x} ${y})`);
+          if(p===1){m.arrived=true;m.g.remove();m.done&&m.done();fin++;}}
+        if(fin===items.length)res();else requestAnimationFrame(frame);};
+      requestAnimationFrame(frame);
+    });
+  }
+}
+
+/* canadese come sulle schede: dividendo | divisore, sottrazioni a sinistra, moltiplicazioni a destra */
+function canGridHTML(o){ // o:{a,k,steps:[{give,prod,before}],rem,done,f,approx,cur,restLab}
+  const f=o.f||fmt,st=o.steps.filter(x=>x.give);
+  let h=`<table class="can"><tr><td class="cl">${f(o.a)}</td><td class="cr top">${o.k}</td></tr>`;
+  st.forEach((x,i)=>{const on=o.cur===i?' class="on"':'',last=i===st.length-1,after=x.before-x.prod;
+    h+=`<tr${on}><td class="cl sub"><span class="mn">−</span>${f(x.prod)}</td><td class="cr">${o.k} × <span class="circ">${f(x.give)}</span> = ${f(x.prod)}</td></tr>`;
+    h+=`<tr${on}><td class="cl${last&&o.done?' rest':''}">${f(after)}</td><td class="cr">${last&&o.done&&after?`<small>${o.restLab||'resto'}</small>`:''}</td></tr>`;});
+  h+='</table>';
+  if(st.length&&(o.done||st.length>1)){const q=st.reduce((t,x)=>t+x.give,0);
+    h+=`<div class="can-end">${st.length>1?`<div>${st.map(x=>f(x.give)).join(' + ')} = ${f(q)}</div>`:''}${o.done?`<div class="can-box">${o.rem?(o.approx?`${f(o.a)} : ${o.k} ≈ ${f(q)}`:`${f(o.a)} = ${o.k} × ${f(q)} + ${f(o.rem)}`):`${f(o.a)} : ${o.k} = ${f(q)}`}</div>`:''}</div>`;}
+  return h;
+}
+function renderQuad(id,total,k,steps,rem,done){
+  const t=$(id);t.innerHTML=canGridHTML({a:total,k,steps,rem,done});const w=t.parentElement;w.scrollTop=w.scrollHeight;
+}
+
+/* ================= TAVOLO 1 · Distribuisci (terza) ================= */
+const D={scene:new TableScene($('d-svg')),total:0,k:0,obj:'cannucce',F:0,S:0,pf:0,ps:0,steps:[],busy:false,done:false};
+const objName=()=>D.obj==='cannucce'?'cannucce':'ciambelle';
+function dRem(){return D.F*10+D.S;}
+function dStart(total,k,obj){
+  Object.assign(D,{total,k,obj,F:obj==='cannucce'?Math.floor(total/10):0,S:obj==='cannucce'?total%10:total,pf:0,ps:0,steps:[],busy:false,done:false});
+  $('d-tot').value=total;$('d-k').value=k;$('d-obj').value=obj;
+  setMsg('d-setup-msg','');$('d-empty').hidden=true;$('d-stage').hidden=false;$('d-final').hidden=true;$('d-formulas').innerHTML='';setMsg('d-final-msg','');
+  $('d-q').value='';$('d-r').value='';$('d-q').className=$('d-r').className='';
+  document.querySelectorAll('.d-objname').forEach(s=>s.textContent=objName());
+  $('d-act-cannucce').hidden=obj!=='cannucce';
+  D.scene.setSeats(k);dDraw();renderQuad('d-quad',total,k,D.steps,dRem(),false);
+  setMsg('d-msg',obj==='cannucce'?`Sul tavolo ci sono ${D.F} fascetti da 10 e ${D.S} cannucce sciolte.`:'','info');dUpdate();
+}
+function dDraw(){
+  const s=D.scene,g=s.clearPool();
+  if(D.obj==='cannucce'){
+    s.iconRow(g,'bundle',D.F,260,D.S?(D.F>6?212:226):250,24,32,6,12,3);
+    s.iconRow(g,'stick',D.S,260,D.F?(D.S>10?292:290):256,7,30,10,20,3);
+    const t=el('text',{x:260,y:D.F||D.S?338:265,class:'pool-cap'},g);
+    t.textContent=dRem()===0?'Il tavolo è vuoto':`${D.F} fascett${D.F===1?'o':'i'} · ${D.S} sciolt${D.S===1?'a':'e'}`;
+  }else{
+    if(D.S<=60)s.iconRow(g,'donut',D.S,260,255,14,14,10,60,2);
+    else{const t=el('text',{x:260,y:268,class:'pool-num','font-size':44},g);t.textContent=fmt(D.S);}
+    const t=el('text',{x:260,y:332,class:'pool-cap'},g);t.textContent=D.S===0?'Il tavolo è vuoto':(D.S<D.k&&D.steps.length?'avanzano':'ciambelle sul tavolo');
+  }
+  for(let i=0;i<D.k;i++)dPlate(i,D.pf,D.ps);
+}
+function dPlate(i,f,sc){
+  const s=D.scene,g=s.plateG[i];g.innerHTML='';const p=s.pos[i],sc_=s.pr/50;
+  if(D.obj==='cannucce'){
+    s.iconRow(g,'bundle',f,p.x,p.y-(sc?16*sc_:0),20*sc_,27*sc_,4,4,2);
+    s.iconRow(g,'stick',sc,p.x,p.y+(f?18*sc_:0),5*sc_,22*sc_,9,9,2);
+  }else s.iconRow(g,'donut',sc,p.x,p.y,15*sc_,15*sc_,5,15,2);
+  s.badge(i,fmt(f*10+sc));
+}
+function dUpdate(){
+  const rem=dRem(),busy=D.busy,k=D.k;
+  D.done=rem<k;
+  $('d-slega').disabled=busy||D.F===0||D.done;$('d-fasc').disabled=busy||D.F<k||D.done;$('d-give').disabled=busy||D.done;$('d-n').disabled=busy||D.done;
+  const per=D.pf*10+D.ps;
+  if(D.done){$('d-ask').innerHTML=rem===0?`Il tavolo è vuoto: tutte le ${objName()} sono state distribuite.`:`Restano <b>${rem}</b> ${objName()}: troppo poche per un altro giro.`;
+    $('d-final').hidden=false;}
+  else $('d-ask').innerHTML=per===0?`Come distribuiamo <b>${fmt(D.total)}</b> ${objName()} a <b>${k}</b> smile?`:`Ognuno ne ha <b>${per}</b>. Ne restano <b>${fmt(rem)}</b>: come continuiamo?`;
+  if(!D.done&&D.obj==='cannucce'&&D.S<k&&D.F>0&&D.F<k&&!busy)setMsg('d-msg','Le cannucce sciolte non bastano per un altro giro, e i fascetti non bastano per darne uno a ciascuno. Che cosa possiamo fare?','info');
+}
+async function dGive(n,kind){
+  if(D.busy||D.done)return;
+  const k=D.k,rem=dRem();
+  if(kind==='fascetto'){
+    if(D.F<k){setMsg('d-msg',`I fascetti sono ${D.F}: non bastano per darne uno a ciascuno smile.`,'err');return;}
+  }else{
+    if(!Number.isInteger(n)||n<1){setMsg('d-msg','Scrivi quante ne dai a ciascuno: un numero intero, almeno 1.','err');return;}
+    if(n*k>rem){setMsg('d-msg',`Non bastano: per darne ${n} a ciascuno ne servono ${k} × ${n} = ${n*k}, e sul tavolo ce ne sono ${rem}.`,'err');return;}
+    if(D.obj==='cannucce'&&n*k>D.S){setMsg('d-msg',`Le cannucce sciolte sono ${D.S}: per darne ${n} a ciascuno ne servono ${n*k}. Prima bisogna slegare qualche fascetto!`,'err');return;}
+  }
+  D.busy=true;dUpdate();setMsg('d-msg','');
+  const give=kind==='fascetto'?10:n,s=D.scene;
+  if(kind==='fascetto')D.F-=k;else D.S-=n*k;
+  dDraw();for(let i=0;i<k;i++)dPlate(i,D.pf,D.ps);
+  const moves=[],shown=kind==='fascetto'?1:Math.min(n,6),cnt=Array(k).fill(0),step=Math.min(380,3000/Math.max(1,shown));
+  for(let r=0;r<shown;r++)for(let i=0;i<k;i++){
+    const to={x:s.pos[i].x,y:s.pos[i].y};
+    moves.push({from:{x:260,y:260},to,delay:r*step+i*Math.min(70,step/k),
+      draw:g=>{const sym=kind==='fascetto'?'bundle':D.obj==='cannucce'?'stick':'donut',w=kind==='fascetto'?20:D.obj==='cannucce'?5:14,h=kind==='fascetto'?27:D.obj==='cannucce'?25:14;el('use',{href:s.sym(sym),x:-w/2,y:-h/2,width:w,height:h},g);},
+      done:()=>{cnt[i]++;if(kind==='fascetto')dPlate(i,D.pf+1,D.ps);else dPlate(i,D.pf,D.ps+(cnt[i]===shown?n:cnt[i]));}});
+  }
+  await D.scene.fly(moves);
+  if(kind==='fascetto')D.pf++;else D.ps+=n;
+  D.steps.push({give,before:rem,prod:give*k});
+  D.busy=false;dDraw();renderQuad('d-quad',D.total,k,D.steps,dRem(),dRem()<k);
+  $('d-n').value='';dUpdate();
+  if(!D.done)setMsg('d-msg',`Tolte ${give*k}: ${k} × ${give} = ${give*k}.`,'info');
+}
+$('d-slega').onclick=()=>{if(D.F<1||D.busy)return;D.F--;D.S+=10;dDraw();setMsg('d-msg','Hai slegato un fascetto: dieci cannucce sciolte in più sul tavolo.','ok');dUpdate();};
+$('d-fasc').onclick=()=>dGive(10,'fascetto');
+$('d-give').onclick=()=>dGive(intVal('d-n'),'sciolte');
+$('d-n').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();dGive(intVal('d-n'),'sciolte');}});
+$('d-setup').addEventListener('submit',e=>{e.preventDefault();
+  const t=intVal('d-tot'),k=intVal('d-k');
+  if(!(t>=1&&t<=999)){setMsg('d-setup-msg','Scrivi quante cose dividere: un numero da 1 a 999.','err');return;}
+  if(!(k>=2&&k<=10)){setMsg('d-setup-msg','Gli smile possono essere da 2 a 10.','err');return;}
+  dStart(t,k,$('d-obj').value);});
+document.querySelectorAll('[data-gen]').forEach(b=>b.onclick=()=>{const k=rnd(2,6),q=rnd(6,24),r=b.dataset.gen==='1'?rnd(1,k-1):0;dStart(k*q+r,k,$('d-obj').value);});
+$('d-check').onclick=()=>{
+  const q=intVal('d-q'),r=intVal('d-r'),Q=D.pf*10+D.ps,R=dRem();
+  if(!Number.isInteger(q)||!Number.isInteger(r)){setMsg('d-final-msg','Rispondi a tutte e due le domande, anche con zero se serve.','err');return;}
+  $('d-q').className=q===Q?'good':'bad';$('d-r').className=r===R?'good':'bad';
+  if(q!==Q||r!==R){setMsg('d-final-msg','Qualcosa non torna: guarda i piatti degli smile e il centro del tavolo.','err');$('d-formulas').innerHTML='';return;}
+  setMsg('d-final-msg','Proprio così!','ok');
+  $('d-formulas').innerHTML=`<div class="formula">${fmt(D.total)} = (${D.k} × ${Q}) + ${R}</div>`+(R===0?`<div class="formula">${fmt(D.total)} : ${D.k} = ${Q}</div>`:'')+
+    `<p class="msg info">Verifica: ${D.k} smile × ${Q} ${objName()} = ${D.k*Q}${R?`, più le ${R} che avanzano, fa ${fmt(D.total)}`:''}. Erano proprio ${fmt(D.total)}.</p>`;
+};
+$('d-again').onclick=()=>dStart(D.total,D.k,D.obj);
+$('d-new').onclick=()=>{const k=rnd(2,6),q=rnd(6,24),r=Math.random()<.6?rnd(1,k-1):0;dStart(k*q+r,k,D.obj);};
+
+/* ================= TAVOLO 2 · Il multiplo più vicino (quarta) ================= */
+const M={d:0,T:0,steps:[],acc:0,phase:'mult',ghost:null};
+const GUIDE_M=[[6,65],[7,143],[4,402],[9,9006],[8,259],[6,68]];
+function bestOrder(rem,d){let p=0;while(d*10**(p+1)<=rem)p++;return d<=rem?p:-1;}
+function optimalSteps(q){return String(q).split('').filter(c=>c!=='0').length;}
+function mStart(d,T){
+  Object.assign(M,{d,T,steps:[],acc:0,phase:'mult',ghost:null});
+  $('m-d').value=d;$('m-t').value=T;setMsg('m-setup-msg','');$('m-game').hidden=false;
+  $('m-target').innerHTML=`Tieni a mente <b>${d}</b>. Arriva a <b>${fmt(T)}</b> senza superarlo.`;
+  $('m-d-lab').textContent=d+' ×';$('m-final').innerHTML='';setMsg('m-msg','');mRender();
+}
+function mRender(){
+  const {d,T,acc}=M,manca=T-acc;
+  $('m-in-mult').hidden=M.phase!=='mult';$('m-in-manca').hidden=M.phase!=='manca';
+  if(M.phase==='mult')$('m-ask').innerHTML=M.steps.length?`Con quale multiplo di <b>${d}</b> ti avvicini ancora a <b>${fmt(T)}</b>?`:`Per avvicinarti a <b>${fmt(T)}</b>, moltiplichi ${d} per 10, per 100 o per 1000? Prova!`;
+  else if(M.phase==='manca')$('m-ask').innerHTML=`Sei arrivato a <b>${fmt(acc)}</b>. Quanto manca per arrivare a ${fmt(T)}?`;
+  else $('m-ask').innerHTML=`Manca <b>${manca}</b>: meno di ${d}, non ci sta più neanche un ${d}. Finito!`;
+  // coach
+  const show=$('m-help').checked&&M.phase==='mult';$('m-coach').hidden=!show;
+  if(show){let h='<h3>Ci sta?</h3><table>';for(const m of [1,10,100,1000]){const ok=acc+d*m<=T;h+=`<tr><td>${d} × ${fmt(m)} = ${fmt(d*m)}</td><td class="${ok?'y':'n'}">${ok?'ci sta':'troppo'}</td></tr>`;}
+    $('m-coach').innerHTML=h+`</table><p class="msg info" style="margin-top:6px">Manca ${fmt(manca)}.</p>`;}
+  // log
+  $('m-log').innerHTML=M.steps.length?M.steps.map((s,i)=>`<div class="formula" style="font-size:22px;padding:8px 12px">${d} × ${fmt(s.m)} = ${fmt(s.p)} <small style="font-family:var(--sans);font-size:14px;color:var(--muted)">· ${i?'in tutto '+fmt(s.acc)+' · ':''}manca ${fmt(T-s.acc)}</small></div>`).join(''):'<p class="msg info">Qui compaiono i multipli che scegli.</p>';
+  mLine();
+}
+function mLine(){
+  const svg=$('m-svg'),{T,steps,d}=M;svg.innerHTML='';
+  const ext=Math.max(T*1.14,M.ghost?M.acc+M.ghost:0),L=30,W=940,x=v=>L+v/ext*W,y=60,h=44;
+  el('rect',{x:L,y,width:W,height:h,fill:'#FAF8F5',stroke:'#D9D4CC'},svg);
+  const cols=['#2E5B88','#6F93BC','#3E6E9E','#88A8CB'];let a=0;
+  steps.forEach((s,i)=>{const w=x(a+s.p)-x(a);el('rect',{x:x(a),y,width:Math.max(1,w),height:h,fill:cols[i%4]},svg);
+    if(w>70){const t=el('text',{x:x(a)+w/2,y:y+28,'text-anchor':'middle','font-size':17,'font-weight':700,fill:'#fff','font-family':'Source Sans 3,sans-serif'},svg);t.textContent=`${d} × ${fmt(s.m)}`;}
+    a+=s.p;const t=el('text',{x:x(a),y:y+h+24,'text-anchor':'middle','font-size':15,fill:'#2E5B88','font-family':'Source Sans 3,sans-serif','font-weight':700},svg);t.textContent=fmt(a);});
+  if(M.ghost){const w=x(M.acc+M.ghost)-x(M.acc);el('rect',{x:x(M.acc),y,width:w,height:h,fill:'#F4C6BC',stroke:'#B8352C','stroke-dasharray':'6 4','stroke-width':2},svg);}
+  el('line',{x1:x(T),x2:x(T),y1:y-22,y2:y+h+8,stroke:'#B8352C','stroke-width':3},svg);
+  let t=el('text',{x:x(T),y:y-28,'text-anchor':'middle','font-size':22,'font-weight':700,fill:'#B8352C','font-family':'Source Serif 4,serif'},svg);t.textContent=fmt(T);
+  t=el('text',{x:L,y:y+h+24,'text-anchor':'middle','font-size':15,fill:'#5C5C5C','font-family':'Source Sans 3,sans-serif'},svg);t.textContent='0';
+  if(steps.length&&T-M.acc>0){const w=x(T)-x(M.acc);if(w>40){t=el('text',{x:x(M.acc)+w/2,y:y+28,'text-anchor':'middle','font-size':16,fill:'#5C5C5C','font-family':'Source Sans 3,sans-serif'},svg);t.textContent=M.phase==='manca'?'?':'manca '+fmt(T-M.acc);}}
+}
+function mTry(){
+  const m=intVal('m-mult'),{d,T}=M;
+  if(!Number.isInteger(m)||m<1){setMsg('m-msg',`Scrivi per quanto moltiplichi ${d}.`,'err');return;}
+  const p=d*m;
+  if(M.acc+p>T){M.ghost=p;mLine();setMsg('m-msg',`${d} × ${fmt(m)} = ${fmt(p)}${M.acc?`, e ${fmt(M.acc)} + ${fmt(p)} = ${fmt(M.acc+p)}`:''}: supera ${fmt(T)}! Troppo.`,'err');setTimeout(()=>{M.ghost=null;mLine();},1600);return;}
+  M.ghost=null;M.acc+=p;M.steps.push({m,p,acc:M.acc});$('m-mult').value='';
+  const best=bestOrder(T-(M.acc-p),d),bm=best>=0?Math.floor((T-(M.acc-p))/(d*10**best))*10**best:0;
+  setMsg('m-msg',m===bm?`${d} × ${fmt(m)} = ${fmt(p)}: è il multiplo più vicino con un solo ordine di grandezza. Bene!`:(m<bm?`${d} × ${fmt(m)} = ${fmt(p)}: ci sta! Potevi avvicinarti di più anche con ${d} × ${fmt(bm)} = ${fmt(d*bm)}.`:`${d} × ${fmt(m)} = ${fmt(p)}: ci sta!`),m<bm?'info':'ok');
+  M.phase='manca';mRender();$('m-manca').value='';$('m-manca').focus();
+}
+function mCheck(){
+  const v=intVal('m-manca'),manca=M.T-M.acc;
+  if(v!==manca){setMsg('m-msg',Number.isInteger(v)?`Non è ${fmt(v)}: quanto manca da ${fmt(M.acc)} a ${fmt(M.T)}?`:'Scrivi quanto manca.','err');return;}
+  if(manca<M.d){M.phase='done';mRender();mFinal();return;}
+  setMsg('m-msg',`Giusto, manca ${fmt(manca)}. Avviciniamoci anche a quello.`,'ok');M.phase='mult';mRender();$('m-mult').focus();
+}
+function mFinal(){
+  const {d,T,steps,acc}=M,ms=steps.map(s=>fmt(s.m)),q=steps.reduce((a,s)=>a+s.m,0),r=T-acc,opt=optimalSteps(q);
+  setMsg('m-msg','');
+  $('m-final').innerHTML=`<p class="kick" style="margin-top:14px">La scrittura</p>
+  <div class="formula">${fmt(T)} = ${d} × (${ms.join(' + ')}) + ${r}</div>`+(steps.length>1?`<div class="formula">${fmt(T)} = ${d} × ${fmt(q)} + ${r}</div>`:'')+
+  `<p class="msg ${steps.length<=opt?'ok':'info'}">Ce l'hai fatta in ${steps.length} pass${steps.length===1?'o':'i'}. ${steps.length<=opt?'Meno di così non si può!':`Con il multiplo più grande a ogni passo ne bastano ${opt}.`} Senza accorgertene hai fatto la divisione ${fmt(T)} : ${d}.</p>
+  <div class="btnrow"><button class="btn ghost" type="button" onclick="mStart(M.d,M.T)">Rifalla</button><button class="btn" type="button" onclick="mNew()">Nuova sfida</button></div>`;
+}
+function mNew(){
+  const lv=$('m-level').value;let d,T;
+  if(lv==='guide'){[d,T]=GUIDE_M[rnd(0,GUIDE_M.length-1)];}
+  else{d=rnd(3,9);const lo=[0,20,100,1000][+lv],hi=[0,99,999,9999][+lv];T=rnd(Math.max(lo,d*2),hi);}
+  mStart(d,T);
+}
+$('m-newbtn').onclick=mNew;$('m-try').onclick=mTry;$('m-check').onclick=mCheck;
+$('m-own').onclick=()=>{const d=intVal('m-d'),T=intVal('m-t');if(!(d>=2&&d<=12)){setMsg('m-setup-msg','Il numero da tenere a mente va da 2 a 12.','err');return;}if(!(T>=d&&T<=99999)){setMsg('m-setup-msg',`Il numero a cui arrivare deve essere almeno ${d||2} e al massimo 99'999.`,'err');return;}mStart(d,T);};
+$('m-mult').addEventListener('keydown',e=>{if(e.key==='Enter')mTry();});
+$('m-manca').addEventListener('keydown',e=>{if(e.key==='Enter')mCheck();});
+$('m-help').onchange=mRender;
+
+/* ================= TAVOLO 3 · Canadese ottimizzata (quarta) ================= */
+const C={scene:new TableScene($('c-svg')),total:0,k:0,rem:0,steps:[],busy:false,done:false};
+const GUIDE_C=[[68,6,'Fase 1'],[573,5,'Fase 1'],[96,7,'Fase 2'],[785,6,'Fase 2'],[201,3,'Fase 3'],[737,8,'Fase 3'],[1479,9,'Fase 4'],[964,7,''],[459,8,''],[874,7,'TIx- fase 6']];
+$('c-ex').innerHTML+=GUIDE_C.map(([a,b,f],i)=>`<option value="${i}">${fmt(a)} : ${b}${f?' · '+f:''}</option>`).join('');
+function bestGive(rem,k){const p=bestOrder(rem,k);return p<0?0:Math.floor(rem/(k*10**p))*10**p;}
+function cStart(total,k){
+  Object.assign(C,{total,k,rem:total,steps:[],busy:false,done:false});
+  $('c-tot').value=total;$('c-k').value=k;setMsg('c-setup-msg','');$('c-empty').hidden=true;$('c-stage').hidden=false;$('c-final').hidden=true;
+  $('c-formulas').innerHTML='';setMsg('c-final-msg','');$('c-q').value='';$('c-r').value='';$('c-q').className=$('c-r').className='';setMsg('c-msg','');
+  C.scene.setSeats(k);cDraw();renderQuad('c-quad',total,k,[],total,false);cUpdate();
+}
+const BLOCK={3:{w:14,h:18,fill:'#1F3F61',u:'k'},2:{w:12,h:12,fill:'#2E5B88',u:'h'},1:{w:4,h:16,fill:'#88A8CB',u:'da'},0:{w:10,h:10,fill:'',u:'u'}};
+function cDraw(){
+  const s=C.scene,g=s.clearPool(),rem=C.rem;
+  let t=el('text',{x:260,y:208,class:'pool-num','font-size':40},g);t.textContent=fmt(rem);
+  t=el('text',{x:260,y:228,class:'pool-cap'},g);t.textContent=(rem<C.k)?(rem?'avanzano':'tavolo vuoto'):'ciambelle sul tavolo';
+  // le cifre del numero come blocchi: migliaia, centinaia, decine, unità
+  const ds=String(rem).padStart(4,'0').split('').map(Number);let y=244;
+  for(let p=3;p>=0;p--){const n=ds[3-p];if(!n)continue;const B=BLOCK[p],gap=3,rowW=n*(B.w+gap)+22;let x0=260-rowW/2;
+    for(let j=0;j<n;j++){const x=x0+j*(B.w+gap);
+      if(p===0)el('use',{href:s.sym('donut'),x,y,width:B.w,height:B.h},g);
+      else el('rect',{x,y,width:B.w,height:B.h,rx:1.5,fill:B.fill},g);}
+    const tt=el('text',{x:x0+n*(B.w+gap)+3,y:y+B.h/2+5,'font-size':13,'font-weight':700,fill:'#6d5a3b','font-family':'Source Sans 3,sans-serif'},g);tt.textContent=n+B.u;
+    y+=B.h+6;}
+  const gl=C.steps.map(x=>x.give);for(let i=0;i<C.k;i++)cPlate(i,gl);
+}
+function cPlate(i,list){
+  const s=C.scene,g=s.plateG[i];g.innerHTML='';const p=s.pos[i];
+  const fs=s.pr>=50?15:s.pr>=40?13:11,lh=fs+5,show=list.slice(-4);
+  const top=p.y-(show.length-1)*lh/2;
+  show.forEach((v,j)=>{const w=String(fmt(v)).length*fs*.62+12;el('rect',{x:p.x-w/2,y:top+j*lh-fs*.75,width:w,height:fs+3,rx:3,fill:'#DCE6F1',stroke:'#2E5B88','stroke-width':.8},g);
+    const t=el('text',{x:p.x,y:top+j*lh+fs*.32,'text-anchor':'middle','font-size':fs,'font-weight':700,fill:'#1F3F61','font-family':'Source Sans 3,sans-serif'},g);t.textContent=fmt(v);});
+  if(list.length>4){const t=el('text',{x:p.x,y:top-lh+fs*.3,'text-anchor':'middle','font-size':fs-2,fill:'#5C5C5C'},g);t.textContent='…';}
+  s.badge(i,fmt(list.reduce((a,b)=>a+b,0)));
+}
+function cUpdate(){
+  const {rem,k,busy}=C;C.done=rem<k;const per=C.steps.reduce((a,s)=>a+s.give,0);
+  $('c-give').disabled=busy||C.done;$('c-n').disabled=busy||C.done;
+  if(C.done){$('c-ask').innerHTML=rem?`Restano <b>${rem}</b> ciambelle: meno di ${k}, non basta per un altro giro.`:'Il tavolo è vuoto!';$('c-final').hidden=false;}
+  else $('c-ask').innerHTML=per?`Ognuno ne ha <b>${fmt(per)}</b>. Sul tavolo ne restano <b>${fmt(rem)}</b>: quante ancora a ciascuno?`:`<b>${fmt(C.total)}</b> ciambelle, <b>${k}</b> smile. Quante ne dai a ciascuno al primo giro?`;
+  cCoach();
+}
+function cCoach(){
+  const box=$('c-coach'),on=$('c-help').checked&&!C.done;box.hidden=!on;if(!on)return;
+  const {rem,k}=C;let h='<h3>Quanto posso dare a testa?</h3><table>';
+  for(let p=Math.min(3,String(rem).length-1);p>=0;p--){const m=10**p;const ok=k*m<=rem;h+=`<tr><td>${fmt(m)} a testa?</td><td>${k} × ${fmt(m)} = ${fmt(k*m)}</td><td class="${ok?'y':'n'}">${ok?'sì':'troppo'}</td></tr>`;}
+  h+='</table><div class="reveal"><button class="btn ghost" type="button" id="c-reveal">Qual è il multiplo più grande?</button> <span id="c-reveal-t"></span></div>';
+  box.innerHTML=h;
+  $('c-reveal').onclick=()=>{const b=bestGive(rem,k);$('c-reveal-t').innerHTML=`<b>${fmt(b)}</b> a testa: ${k} × ${fmt(b)} = ${fmt(k*b)}`;};
+}
+async function cGive(){
+  if(C.busy||C.done)return;
+  const n=intVal('c-n'),{k,rem}=C;
+  if(!Number.isInteger(n)||n<1){setMsg('c-msg','Scrivi quante ciambelle dai a ciascuno: un numero intero, almeno 1.','err');return;}
+  if(n*k>rem){setMsg('c-msg',`Non bastano: ${k} × ${fmt(n)} = ${fmt(n*k)}, ma sul tavolo ne restano ${fmt(rem)}.`,'err');return;}
+  const best=bestGive(rem,k);
+  C.busy=true;cUpdate();setMsg('c-msg','');
+  const s=C.scene,moving={give:n,before:rem,prod:n*k},after=[...C.steps.map(x=>x.give),n];
+  C.rem=rem-n*k;cDraw();
+  const moves=[];for(let i=0;i<k;i++)moves.push({from:{x:260,y:220},to:s.pos[i],delay:i*Math.min(110,900/k),
+    draw:g=>{const w=String(fmt(n)).length*10+14;el('rect',{x:-w/2,y:-12,width:w,height:22,rx:4,fill:'#2E5B88'},g);const t=el('text',{x:0,y:5,'text-anchor':'middle','font-size':15,'font-weight':700,fill:'#fff','font-family':'Source Sans 3,sans-serif'},g);t.textContent=fmt(n);},
+    done:()=>cPlate(i,after)});
+  await s.fly(moves);
+  C.steps.push(moving);C.busy=false;$('c-n').value='';
+  renderQuad('c-quad',C.total,k,C.steps,C.rem,C.rem<k);cDraw();cUpdate();
+  if(n===best)setMsg('c-msg',`Massimo svuotamento! ${k} × ${fmt(n)} = ${fmt(n*k)}: di più, con un solo ordine di grandezza, non si poteva.`,'ok');
+  else if(n<best)setMsg('c-msg',`Va bene, ${k} × ${fmt(n)} = ${fmt(n*k)}. Ma potevi dare anche ${fmt(best)} a ciascuno: ${k} × ${fmt(best)} = ${fmt(k*best)}, e ci stava.`,'info');
+  else setMsg('c-msg',`Ottimo calcolo: ${k} × ${fmt(n)} = ${fmt(n*k)}. Hai dato in un colpo solo più di un ordine di grandezza.`,'ok');
+}
+$('c-give').onclick=cGive;
+$('c-n').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();cGive();}});
+$('c-help').onchange=cCoach;
+$('c-setup').addEventListener('submit',e=>{e.preventDefault();const t=intVal('c-tot'),k=intVal('c-k');
+  if(!(t>=1&&t<=9999)){setMsg('c-setup-msg','Le ciambelle vanno da 1 a 9\'999.','err');return;}
+  if(!(k>=2&&k<=12)){setMsg('c-setup-msg','Gli smile vanno da 2 a 12.','err');return;}cStart(t,k);});
+$('c-ex').onchange=()=>{const v=$('c-ex').value;if(v==='')return;const [a,b]=GUIDE_C[+v];cStart(a,b);};
+$('c-rand').onclick=()=>{const k=rnd(3,9),t=rnd(Math.max(60,k*12),2999);cStart(t,k);};
+$('c-check').onclick=()=>{
+  const q=intVal('c-q'),r=intVal('c-r'),Q=C.steps.reduce((a,s)=>a+s.give,0),R=C.rem;
+  if(!Number.isInteger(q)||!Number.isInteger(r)){setMsg('c-final-msg','Rispondi a tutte e due le domande, anche con zero se serve.','err');return;}
+  $('c-q').className=q===Q?'good':'bad';$('c-r').className=r===R?'good':'bad';
+  if(q!==Q||r!==R){setMsg('c-final-msg','Qualcosa non torna: guarda l\'ultima riga del quaderno e i piatti.','err');$('c-formulas').innerHTML='';return;}
+  const opt=optimalSteps(Q),n=C.steps.length;
+  setMsg('c-final-msg','Proprio così!','ok');
+  $('c-formulas').innerHTML=(n>1?`<div class="formula">${fmt(C.total)} = ${C.k} × (${C.steps.map(s=>fmt(s.give)).join(' + ')}) + ${R}</div>`:'')+`<div class="formula">${fmt(C.total)} = ${C.k} × ${fmt(Q)} + ${R}</div>`+
+  `<p class="msg ${n<=opt?'ok':'info'}"><span class="badge">${n} gir${n===1?'o':'i'}</span> ${n<=opt?'Massimo svuotamento: meno giri di così non si può.':`Con il massimo svuotamento ne bastano ${opt}: prima le ${['unità','decine','centinaia','migliaia'][String(Q).length-1]}, poi gli ordini più piccoli. Proviamo?`}</p>`;
+};
+$('c-again').onclick=()=>cStart(C.total,C.k);
+$('c-new').onclick=()=>{$('c-stage').hidden=true;$('c-final').hidden=true;$('c-empty').hidden=false;$('c-ex').value='';$('c-tot').value='';$('c-k').value='';$('c-tot').focus();};
+
+/* ================= Utilità condivise per la TIx- ================= */
+const UN=[['unità','unità'],['decina','decine'],['centinaio','centinaia'],['migliaio','migliaia'],['decina di migliaia','decine di migliaia']];
+const UAB=['u','da','h','k','dak'];
+const unitName=(p,n)=>UN[p][n===1?0:1];
+function tixSteps(a,b){
+  const d=String(a).split('').map(Number),L=d.length,s=[];let pos=0,rem=d[0];
+  while(rem<b&&pos<L-1){pos++;rem=rem*10+d[pos];}
+  while(true){const q=Math.floor(rem/b),prod=q*b,r=rem-prod;s.push({partial:rem,q,prod,r,endPos:pos,p:L-1-pos});pos++;if(pos>=L)break;rem=r*10+d[pos];}
+  return s;
+}
+const GUIDE_X=[[874,7,'TIx- fase 6'],[800,3,'Le risme di Sofia'],[1479,9,'Canadese fase 4'],[785,6,'Canadese fase 2'],[737,8,'Canadese fase 3'],[201,3,'Canadese fase 3'],[96,7,'Canadese fase 2']];
+
+/* ================= TAVOLO 4 · Le risme di Sofia ================= */
+const RS={};
+const IC={
+  R:'<svg class="ic icR" width="30" height="34" viewBox="0 0 30 34" aria-hidden="true"><rect x="1" y="4" width="28" height="29" rx="2" fill="#F7F3EA" stroke="#8C7B5E"/><path d="M1 10h28M1 16h28M1 22h28M1 28h28" stroke="#D8CDB8"/><rect x="1" y="13" width="28" height="9" fill="#2E5B88"/><text x="15" y="20.5" text-anchor="middle" font-size="8" font-weight="700" fill="#fff" font-family="Source Sans 3,sans-serif">100</text></svg>',
+  P:'<svg class="ic icP" width="18" height="26" viewBox="0 0 18 26" aria-hidden="true"><rect x="1" y="3" width="16" height="22" rx="2" fill="#F7F3EA" stroke="#8C7B5E"/><rect x="1" y="10" width="16" height="7" fill="#88A8CB"/><text x="9" y="15.8" text-anchor="middle" font-size="6.5" font-weight="700" fill="#1F3F61" font-family="Source Sans 3,sans-serif">10</text></svg>',
+  F:'<svg class="ic icF" width="11" height="14" viewBox="0 0 11 14" aria-hidden="true"><path d="M1 1h6l3 3v9H1z" fill="#fff" stroke="#8C7B5E" stroke-width=".9"/><path d="M7 1v3h3" fill="none" stroke="#8C7B5E" stroke-width=".9"/></svg>'
+};
+const icons=(t,n,max)=>n<=max?IC[t].repeat(n):IC[t]+`<b style="font-size:16px;margin-left:4px">× ${n}</b>`;
+const EX_R=[[0,0,76,3],[0,8,0,3],[8,0,0,3],[7,4,9,4]];
+function rStart(R,P,F,k){
+  Object.assign(RS,{R,P,F,k,gR:0,gP:0,gF:0,oR:0,oP:0,start:[R,P,F],tot:100*R+10*P+F});
+  ['R','P','F'].forEach((c,i)=>$('r-'+c).value=[R,P,F][i]);$('r-k').value=k;
+  setMsg('r-setup-msg','');$('r-empty').hidden=true;$('r-game').hidden=false;$('r-final').hidden=true;$('r-formulas').innerHTML='';setMsg('r-final-msg','');setMsg('r-msg','');
+  $('r-q').value='';$('r-r').value='';$('r-q').className=$('r-r').className='';
+  rRender();
+}
+const rRem=()=>100*RS.R+10*RS.P+RS.F;
+function rRender(){
+  const {R,P,F,k}=RS;
+  $('r-cR').textContent=R;$('r-cP').textContent=P;$('r-cF').textContent=F;
+  $('r-pR').innerHTML=icons('R',R,12);$('r-pP').innerHTML=icons('P',P,24);$('r-pF').innerHTML=icons('F',F,40);
+  $('r-open').textContent=`Risme aperte: ${RS.oR} · pacchetti aperti: ${RS.oP}`;
+  const per=100*RS.gR+10*RS.gP+RS.gF;
+  $('r-trays').innerHTML=Array.from({length:k},(_,i)=>`<div class="tray"><div class="tray-name"><span>Classe ${String.fromCharCode(65+i)}</span><b>${per}</b></div><div class="tray-items">${icons('R',RS.gR,6)}${icons('P',RS.gP,9)}${icons('F',RS.gF,9)}</div></div>`).join('');
+  const done=rRem()<k;
+  document.querySelectorAll('#t-risme [data-give]').forEach(b=>b.disabled=done||RS[b.dataset.give]<k);
+  document.querySelectorAll('#t-risme [data-open]').forEach(b=>b.disabled=done||RS[b.dataset.open]<1);
+  $('r-ask').innerHTML=done?`Restano <b>${rRem()}</b> fogli: non bastano per darne uno a ogni classe.`:`<b>${fmt(RS.tot)}</b> fogli da dividere tra <b>${k}</b> classi. Ogni classe ne ha già <b>${per}</b>.`;
+  $('r-final').hidden=!done;
+}
+document.querySelectorAll('#t-risme [data-give]').forEach(b=>b.onclick=()=>{const c=b.dataset.give;if(RS[c]<RS.k)return;RS[c]-=RS.k;RS['g'+c]++;
+  setMsg('r-msg',`Una ${c==='R'?'risma da 100':c==='P'?'confezione da 10':'foglio'} a ogni classe: ${RS.k} × ${c==='R'?100:c==='P'?10:1} = ${RS.k*(c==='R'?100:c==='P'?10:1)} fogli.`.replace('Una foglio','Un foglio').replace('Una confezione da 10','Un pacchetto da 10'),'info');rRender();});
+document.querySelectorAll('#t-risme [data-open]').forEach(b=>b.onclick=()=>{const c=b.dataset.open;if(RS[c]<1)return;const wasty=RS[c]>=RS.k;RS[c]--;
+  if(c==='R'){RS.P+=10;RS.oR++;}else{RS.F+=10;RS.oP++;}
+  setMsg('r-msg',wasty?`Attenzione: c'erano ancora abbastanza ${c==='R'?'risme':'pacchetti'} per darne uno a ogni classe. Sofia voleva aprirne il meno possibile!`:`Aperto: ${c==='R'?'una risma diventa 10 pacchetti da 10':'un pacchetto diventa 10 fogli sfusi'}. Si sfascetta solo quello che serve.`,wasty?'err':'ok');rRender();});
+$('r-setup').addEventListener('submit',e=>{e.preventDefault();const R=intVal('r-R')||0,P=intVal('r-P')||0,F=intVal('r-F')||0,k=intVal('r-k');
+  if(!(k>=2&&k<=6)){setMsg('r-setup-msg','Le classi vanno da 2 a 6.','err');return;}
+  if(R<0||R>9||P<0||P>20||F<0||F>40||100*R+10*P+F<k){setMsg('r-setup-msg','Usa fino a 9 risme, 20 pacchetti e 40 fogli, e almeno un foglio per classe.','err');return;}rStart(R,P,F,k);});
+$('r-ex').onchange=()=>{const v=$('r-ex').value;if(v!=='')rStart(...EX_R[+v]);};
+$('r-again').onclick=()=>rStart(...RS.start,RS.k);
+$('r-check').onclick=()=>{
+  const q=intVal('r-q'),r=intVal('r-r'),Q=100*RS.gR+10*RS.gP+RS.gF,Rr=rRem();
+  if(!Number.isInteger(q)||!Number.isInteger(r)){setMsg('r-final-msg','Rispondi a tutte e due le domande.','err');return;}
+  $('r-q').className=q===Q?'good':'bad';$('r-r').className=r===Rr?'good':'bad';
+  if(q!==Q||r!==Rr){setMsg('r-final-msg','Qualcosa non torna: conta che cosa c\'è in un vassoio.','err');$('r-formulas').innerHTML='';return;}
+  const [R0,P0]=RS.start,mR=R0%RS.k,mP=(P0+10*mR)%RS.k,min=mR+mP,used=RS.oR+RS.oP;
+  setMsg('r-final-msg','Proprio così!','ok');
+  const parts=[];if(RS.gR)parts.push(100*RS.gR);if(RS.gP)parts.push(10*RS.gP);if(RS.gF)parts.push(RS.gF);
+  $('r-formulas').innerHTML=`<div class="formula">${fmt(RS.tot)} = ${RS.k} × ${Q} + ${Rr}</div><p class="msg info">In ogni vassoio: ${RS.gR} rism${RS.gR===1?'a':'e'}, ${RS.gP} pacchett${RS.gP===1?'o':'i'}, ${RS.gF} fogl${RS.gF===1?'io':'i'}: ${parts.join(' + ')} = ${Q}.</p>`+
+  `<p class="msg ${used<=min?'ok':'info'}"><span class="badge">${used} apert${used===1?'a':'e'}</span> ${used<=min?'Hai aperto il minimo indispensabile: i fogli di Sofia sono in ordine!':`Si poteva fare aprendone solo ${min}: ${mR} rism${mR===1?'a':'e'} e ${mP} pacchett${mP===1?'o':'i'}.`}</p>`;
+};
+
+/* ================= TAVOLO 5 · TIx- ================= */
+const X={};
+$('x-ex').innerHTML+=GUIDE_X.map(([a,b,f],i)=>`<option value="${i}">${fmt(a)} : ${b} · ${f}</option>`).join('');
+function xStart(a,b){
+  Object.assign(X,{a,b,steps:tixSteps(a,b),i:0,stage:$('x-filltab').checked?'tab':'cifre',qd:[],showN:false});
+  $('x-a').value=a;$('x-b').value=b;setMsg('x-setup-msg','');$('x-empty').hidden=true;$('x-stage').hidden=false;$('x-final').hidden=true;setMsg('x-msg','');
+  xRender();
+}
+const PW={4:'dak',3:'k',2:'h',1:'da',0:'u','-1':'d','-2':'c','-3':'m'};
+/* divisione "a danda lunga" come sulle schede: intestazione k h da u , d c m, archetti sulle cifre considerate,
+   il meno nel margine, il divisore a destra con il quoziente sotto */
+function dlGridHTML(o){
+  // o: digits[], show (cifre scritte nel dividendo), intLen, b, steps, rev[] (0 niente,1 prodotto,2 resto,3 resto+abbasso),
+  //    cur {i}, arc (fino a quale cifra), qSlots [{t,lab}] oppure qText, notes, done, eq
+  const D=o.digits,st=o.steps,n=st.length;
+  let vis=st[0].endPos;st.forEach((x,i)=>{if((o.rev[i]||0)>=3&&st[i+1])vis=st[i+1].endPos;});
+  const N=Math.max(o.show,vis+1),cols=N+1;
+  const C=(t='',c='')=>({t,c});
+  const blank=()=>{const r=[];for(let j=0;j<cols;j++)r.push(C('',j?'':'mg'));return r;};
+  const add=(r,j,c)=>{r[j].c+=' '+c;};
+  const rows=[],notes=[];
+  const push=(r,note='',cls='')=>{rows.push(`<div class="tx-row ${cls}">${r.map(x=>`<div class="tx-cell ${x.c}">${x.t}</div>`).join('')}</div>`);notes.push(note);};
+  const hd=blank();for(let j=0;j<N;j++)hd[j+1].t=PW[o.intLen-1-j]||'';push(hd,'','tx-hdr');
+  const r0=blank();const s0=st[0],pl0=String(s0.partial).length;
+  for(let j=0;j<N;j++){const x=r0[j+1];if(j<o.show)x.t=D[j];if(j<=o.arc&&j<o.show)add(r0,j+1,'arc');
+    if(o.cur&&o.cur.i===0&&j<=s0.endPos&&j>s0.endPos-pl0)add(r0,j+1,'hl');if(j===o.intLen-1&&N>o.intLen)add(r0,j+1,'cm');}
+  push(r0);
+  st.forEach((x,i)=>{
+    const rv=o.rev[i]||0;if(!rv)return;
+    const PL=String(x.partial).length,start=x.endPos-PL+1,isCur=o.cur&&o.cur.i===i;
+    const pr=blank();pr[0].t='−';add(pr,0,'minus');
+    [...String(x.prod).padStart(PL,' ')].forEach((ch,j)=>{pr[start+1+j].t=ch.trim();if(isCur&&ch.trim())add(pr,start+1+j,'hl');});
+    for(let c=0;c<=x.endPos+1;c++)add(pr,c,'under');
+    push(pr,o.notes&&x.p>=0?`${x.prod} ${unitName(x.p,x.prod)} = ${fmt(x.prod*10**x.p)}`:'');
+    if(rv>=2){
+      const rr=blank(),rs=String(x.r),last=i===n-1,red=last&&o.done!==false;
+      [...rs].forEach((ch,j)=>{const c=x.endPos-rs.length+2+j;rr[c].t=ch;add(rr,c,red?'rest':(x.r===0&&rv>=3?'zero':''));});
+      if(rv>=3&&!last){const nx=st[i+1];rr[nx.endPos+1].t=D[nx.endPos];add(rr,nx.endPos+1,'low');
+        if(o.cur&&o.cur.i===i+1){const nl=String(nx.partial).length;for(let c=nx.endPos-nl+2;c<=nx.endPos+1;c++)add(rr,c,'hl');}}
+      push(rr,o.notes&&rv>=3&&!last&&st[i+1].p>=0?`${st[i+1].partial} ${unitName(st[i+1].p,st[i+1].partial)}`:'');
+    }
+  });
+  let q='';
+  if(o.qSlots)q=o.qSlots.map(x=>x.t!==undefined?`<div class="tx-cell tx-q">${x.t}</div>`:`<div class="tx-cell tx-slot"></div>`).join('');
+  else if(o.qText)q=`<div class="tx-cell tx-qtext">${o.qText}</div>`;
+  const labs=o.qSlots&&o.qSlots.length?`<div class="tx-row tx-qlab">${o.qSlots.map(x=>`<div class="tx-cell">${x.lab}</div>`).join('')}</div>`:'';
+  const noteCol=o.notes?`<div class="tx-notes">${notes.map(t=>`<div class="tx-row${t===''&&notes.indexOf(t)===0?' tx-hdr':''}"><span class="tx-note">${t}</span></div>`).join('')}</div>`:'';
+  return `${noteCol}<div class="tx-left">${rows.join('')}</div><div class="tx-vline"></div><div class="tx-right"><div class="tx-row tx-hdr"></div><div class="tx-row"><div class="tx-cell" style="width:auto;padding:0 4px">${o.b}</div></div><div class="tx-hline"></div><div class="tx-row">${q}</div>${labs}${o.eq?`<div class="tx-eq">${o.eq}</div>`:''}</div>`;
+}
+function xRev(){
+  return X.steps.map((s,i)=>{if(i<X.i)return 3;if(i>X.i)return 0;return X.stage==='rem'?1:X.stage==='done'?2:0;});
+}
+function xRender(){
+  const {a,b,steps,i,stage}=X,s=steps[i],showN=stage!=='tab'&&stage!=='cifre';
+  const ad=String(a).split('');
+  $('x-grid').innerHTML=dlGridHTML({digits:ad,show:ad.length,intLen:ad.length,b,steps,rev:xRev(),cur:(stage==='q'||stage==='prod')?{i}:null,arc:showN?steps[Math.min(i,steps.length-1)].endPos:-1,qSlots:showN?steps.map((x,j)=>({t:X.qd[j],lab:UAB[x.p]})):null,notes:$('x-value').checked,eq:stage==='done'?(a%b?`${fmt(a)} = ${b} × ${fmt(Math.floor(a/b))} + ${a%b}`:`${fmt(a)} : ${b} = ${fmt(a/b)}`):''});
+  // tabella
+  const T=[1,2,5,10];
+  if(stage==='tab')$('x-tab').innerHTML=`<table class="mtab">${T.map(m=>`<tr><td>${b} × ${m}</td><td><input type="number" inputmode="numeric" data-m="${m}" aria-label="${b} per ${m}"></td></tr>`).join('')}</table><button class="btn" type="button" id="x-tabok" style="margin-top:8px">Controlla la tabella</button>`;
+  else $('x-tab').innerHTML=`<table class="mtab">${T.map(m=>`<tr><td>${b} × ${m}</td><td>${fmt(b*m)}</td></tr>`).join('')}</table><p class="msg info">Con questi si trovano tutti gli altri: ${b} × 3 = ${b} × 2 + ${b} × 1, ${b} × 9 = ${b} × 10 − ${b}…</p>`;
+  if(stage==='tab'){$('x-tabok').onclick=xTab;}
+  // passi T I × −
+  const on={q:[0,1],prod:[2],rem:[3]}[stage]||[];
+  [...$('x-steps').children].forEach((c,j)=>{c.className=on.includes(j)?'on':(stage==='done'?'done':'');});
+  $('x-steps').hidden=stage==='tab'||stage==='cifre';
+  const inp=$('x-input');
+  if(stage==='tab'){$('x-ask').innerHTML=`Prima prepariamo la tabella dei multipli di <b>${b}</b>: ×1, ×2, ×5, ×10.`;inp.innerHTML='';}
+  else if(stage==='cifre'){$('x-ask').innerHTML=`Quante cifre avrà il quoziente di <b>${fmt(a)} : ${b}</b>?`;
+    inp.innerHTML=`<div class="cbtns">${String(a).split('').map((_,j)=>`<button class="btn ghost" type="button" data-c="${j+1}">${j+1}</button>`).join('')}</div>`;
+    inp.querySelectorAll('[data-c]').forEach(bt=>bt.onclick=()=>xCifre(+bt.dataset.c));}
+  else if(stage==='done'){$('x-ask').innerHTML='Fatto!';inp.innerHTML='';}
+  else{
+    const lab={q:`<b>T</b>agga ${fmt(s.partial)}. <b>I</b>ndividua: quante volte ${b} ci sta in ${fmt(s.partial)}?`,prod:`<b>×</b> Moltiplica: ${b} × ${s.q} = ?`,rem:`<b>−</b> Sottrai: ${fmt(s.partial)} − ${fmt(s.prod)} = ?`}[stage];
+    $('x-ask').innerHTML=lab;
+    inp.innerHTML=`<div class="bigin"><input id="x-n" type="number" min="0" inputmode="numeric" placeholder="?" aria-label="Risposta"><button class="btn" type="button" id="x-ok">Conferma</button></div>`;
+    $('x-ok').onclick=xAnswer;$('x-n').addEventListener('keydown',e=>{if(e.key==='Enter')xAnswer();});setTimeout(()=>$('x-n')?.focus(),30);
+  }
+}
+function xTab(){
+  const ins=[...document.querySelectorAll('#x-tab input')];let ok=true;
+  ins.forEach(x=>{const good=Number(x.value)===X.b*Number(x.dataset.m)&&x.value.trim()!=='';x.style.borderColor=good?'var(--ok)':'var(--red)';if(!good)ok=false;});
+  if(!ok){setMsg('x-msg','Qualche multiplo non torna: ricontrolla quelli in rosso. Per ×5 puoi fare la metà di ×10.','err');return;}
+  setMsg('x-msg','Tabella pronta!','ok');X.stage='cifre';xRender();
+}
+function xCifre(n){
+  const s0=X.steps[0],N=X.steps.length,first=String(X.a).slice(0,s0.endPos+1);
+  const why=`Si parte da ${first}: ${X.b} ci sta in ${first}${s0.endPos>0?`, ma non in ${String(X.a).slice(0,s0.endPos)}`:''}. Qui ${first} vuol dire ${first} ${unitName(s0.p,+first)}: la prima cifra del quoziente sarà delle ${UN[s0.p][1]}, quindi ${N} cifr${N===1?'a':'e'} in tutto (${X.steps.map(s=>UAB[s.p]).join(', ')}).`;
+  if(n!==N){setMsg('x-msg',`Non proprio. ${why}`,'err');return;}
+  setMsg('x-msg',`Giusto! ${why}`,'ok');X.stage='q';xRender();
+}
+function xAnswer(){
+  const v=intVal('x-n'),s=X.steps[X.i],b=X.b;
+  if(!Number.isInteger(v)||v<0){setMsg('x-msg','Scrivi un numero.','err');return;}
+  if(X.stage==='q'){
+    if(v>9){setMsg('x-msg','Nel quoziente va una cifra sola, da 0 a 9.','err');return;}
+    if(v*b>s.partial){setMsg('x-msg',`${b} × ${v} = ${v*b}: supera ${s.partial}. Troppo!`,'err');return;}
+    if((v+1)*b<=s.partial){setMsg('x-msg',`${b} × ${v} = ${v*b}: ci sta ancora un ${b}. Prova un numero più grande.`,'err');return;}
+    X.qd[X.i]=v;X.stage='prod';setMsg('x-msg',`${v} nel quoziente: sono ${v} ${unitName(s.p,v)}.`,'ok');xRender();return;}
+  if(X.stage==='prod'){if(v!==s.prod){setMsg('x-msg',`Ricontrolla: ${b} × ${s.q} non fa ${v}.`,'err');return;}X.stage='rem';setMsg('x-msg','','');xRender();return;}
+  if(X.stage==='rem'){if(v!==s.r){setMsg('x-msg',`Ricontrolla: ${s.partial} − ${s.prod} non fa ${v}.`,'err');return;}
+    if(X.i<X.steps.length-1){const nx=X.steps[X.i+1],dg=String(X.a)[nx.endPos];X.i++;X.stage='q';setMsg('x-msg',`Abbasso il ${dg}: ${s.r} e ${dg} fanno ${nx.partial}.`,'ok');xRender();}
+    else{X.stage='done';xRender();xFinal();}}
+}
+function xFinal(){
+  const {a,b,steps}=X,q=Math.floor(a/b),r=a%b;setMsg('x-msg','');
+  const dec=steps.filter(s=>s.q).map(s=>fmt(s.q*10**s.p));
+  $('x-formulas').innerHTML=`<div class="formula">${fmt(a)} = ${b} × ${fmt(q)} + ${r}</div>`+
+   `<p class="msg info" style="margin-top:10px">Che cosa vale davvero ogni cifra del quoziente? ${steps.map(s=>`${s.q} ${unitName(s.p,s.q)}`).join(', ')}: ${dec.join(' + ')} = ${fmt(q)}.</p>`;
+  $('x-final').hidden=false;
+}
+$('x-setup').addEventListener('submit',e=>{e.preventDefault();const a=intVal('x-a'),b=intVal('x-b');
+  if(!(a>=1&&a<=99999)){setMsg('x-setup-msg','Il dividendo va da 1 a 99\'999.','err');return;}
+  if(!(b>=2&&b<=99)){setMsg('x-setup-msg','Il divisore va da 2 a 99.','err');return;}
+  if(a<b){setMsg('x-setup-msg','Il dividendo deve essere almeno quanto il divisore.','err');return;}xStart(a,b);});
+$('x-ex').onchange=()=>{const v=$('x-ex').value;if(v!=='')xStart(GUIDE_X[+v][0],GUIDE_X[+v][1]);};
+$('x-value').onchange=()=>{if(X.steps)xRender();};
+$('x-new').onclick=()=>{$('x-stage').hidden=true;$('x-final').hidden=true;$('x-empty').hidden=false;$('x-ex').value='';};
+$('x-tocmp').onclick=()=>{window.pendingCmp=[X.a,X.b];location.hash='#/quarta/confronto';};
+
+/* ================= TAVOLO 6 · Due strade, stessa meta ================= */
+const K={};
+$('k-ex').innerHTML+=GUIDE_X.map(([a,b,f],i)=>`<option value="${i}">${fmt(a)} : ${b} · ${f}</option>`).join('');
+function kStart(a,b){
+  const st=tixSteps(a,b);let before=a;
+  const can=st.map(s=>{const give=s.q*10**s.p,o={give,before,prod:b*give};before-=b*give;o.after=before;return o;});
+  Object.assign(K,{a,b,st,can,shown:0});
+  $('k-a').value=a;$('k-b').value=b;setMsg('k-setup-msg','');$('k-empty').hidden=true;$('k-game').hidden=false;kRender();
+}
+function kRender(){
+  const {a,b,st,can,shown}=K,n=st.length;
+  const fin=shown>=n,r=a%b,q=Math.floor(a/b),ad=String(a).split('');
+  const vis=can.slice(0,shown),cg=vis.filter(c=>c.give);
+  $('k-can').innerHTML=canGridHTML({a,k:b,steps:vis,rem:r,done:fin,cur:shown&&can[shown-1].give?cg.length-1:null});
+  $('k-tix').innerHTML=dlGridHTML({digits:ad,show:ad.length,intLen:ad.length,b,steps:st,rev:st.map((x,i)=>i<shown-1?3:i===shown-1?2:0),cur:shown?{i:shown-1}:null,arc:shown?st[shown-1].endPos:-1,qSlots:st.map((x,j)=>({t:j<shown?x.q:undefined,lab:UAB[x.p]})),done:fin,eq:fin?(r?`${fmt(a)} = ${b} × ${fmt(q)} + ${r}`:`${fmt(a)} : ${b} = ${fmt(q)}`):''});
+  $('k-count').textContent=`Passo ${Math.min(shown,n)} di ${n}`;
+  $('k-next').disabled=fin;
+  $('k-links').innerHTML=st.slice(0,shown).map((s,i)=>{const c=can[i];
+    return `<div>${s.q?`<b>− ${fmt(c.prod)}</b> nella canadese è <b>− ${s.prod}</b> nella TIx-: ${s.prod} ${unitName(s.p,s.prod)} = ${fmt(s.prod*10**s.p)}. Nel quoziente, il ${s.q} vale ${fmt(c.give)}.`:`Nella TIx- scrivo <b>0</b> nel quoziente: nella canadese questo giro non c'è, perché ${b} × ${fmt(10**s.p)} è più di ${fmt(c.before)}.`}</div>`;}).join('')||'<p class="msg info">Premi «Passo successivo»: le righe dello stesso passo si accendono insieme.</p>';
+  $('k-final').innerHTML=fin?`<div class="formula">${fmt(a)} = ${b} × (${can.filter(c=>c.give).map(c=>fmt(c.give)).join(' + ')}) + ${r}</div><div class="formula">${fmt(a)} = ${b} × ${fmt(q)} + ${r}</div><p class="msg info" style="margin-top:8px">Stesso risultato, due strade. La TIx- «nasconde gli zeri», la canadese ottimizzata li mostra. Quale preferisci? E quando? Perché?</p>`:'';
+}
+$('k-next').onclick=()=>{if(K.shown<K.st.length){K.shown++;kRender();}};
+$('k-all').onclick=()=>{K.shown=K.st.length;kRender();};
+$('k-reset').onclick=()=>{K.shown=0;kRender();};
+$('k-setup').addEventListener('submit',e=>{e.preventDefault();const a=intVal('k-a'),b=intVal('k-b');
+  if(!(a>=1&&a<=99999)||!(b>=2&&b<=99)||a<b){setMsg('k-setup-msg','Dividendo da 1 a 99\'999, divisore da 2 a 99, e il dividendo almeno quanto il divisore.','err');return;}kStart(a,b);});
+$('k-ex').onchange=()=>{const v=$('k-ex').value;if(v!=='')kStart(GUIDE_X[+v][0],GUIDE_X[+v][1]);};
+
+
+/* ================= Numeri con la virgola (in millesimi) ================= */
+function parseDec(str){const t=String(str).trim().replace(/\s/g,'').replace(',','.');if(!/^\d+(\.\d{1,3})?$/.test(t))return NaN;return Math.round(parseFloat(t)*1000);}
+function fmtD(mil){const i=Math.floor(mil/1000),d=mil%1000;if(!d)return fmt(i);return fmt(i)+','+String(d).padStart(3,'0').replace(/0+$/,'');}
+const UQ={3:['migliaio','migliaia'],2:['centinaio','centinaia'],1:['decina','decine'],0:['unità','unità'],'-1':['decimo','decimi'],'-2':['centesimo','centesimi'],'-3':['millesimo','millesimi']};
+const uq=(p,n)=>UQ[p][n===1?0:1];
+const decDigits=mil=>String(mil%1000).padStart(3,'0').split('').map(Number);
+function gcd(a,b){return b?gcd(b,a%b):a;}
+
+/* ================= TAVOLO 7 · E il resto? ================= */
+const S={};
+const SM=['strisce','decimi','centesimi','millesimi'],SM1=['striscia','decimo','centesimo','millesimo'];
+const sName=(L,n)=>n===1?SM1[L]:SM[L];
+function sStart(mil,k){
+  Object.assign(S,{A:mil,k,dd:decDigits(mil),levels:[{have:Math.floor(mil/1000)}],L:0,stage:'q',end:null});
+  $('s-a').value=fmtD(mil);$('s-k').value=k;setMsg('s-setup-msg','');$('s-empty').hidden=true;$('s-game').hidden=false;$('s-final').innerHTML='';setMsg('s-msg','');
+  sRender();
+}
+const moreDigits=L=>S.dd.slice(L).some(x=>x>0); // cifre del dividendo ancora da usare dopo il livello L
+function sQ(){return S.levels.reduce((a,l,L)=>a+(l.q||0)*10**(3-L),0);} // quoziente in millesimi
+function sRender(){
+  const {k,L,stage,levels}=S,cur=levels[L];
+  // tabella
+  const ip=String(Math.floor(S.A/1000)).split(''),il=ip.length,dg=[...ip,...S.dd.map(String)];
+  const sig=S.A%1000?String(S.A%1000).padStart(3,'0').replace(/0+$/,'').length:0;
+  const lv=levels.filter(l=>l.have!==undefined);
+  const st=lv.map((l,i)=>({partial:l.have,q:l.q||0,prod:(l.q||0)*k,r:l.r||0,endPos:il-1+i,p:-i}));
+  const rev=lv.map((l,i)=>l.r!==undefined?(lv[i+1]?3:2):l.q!==undefined?1:0);
+  const qs=levels.map(l=>l.q);let qt=qs[0]!==undefined?fmt(qs[0]):'';
+  if(qs.length>1&&qs[1]!==undefined)qt+=','+qs.slice(1).filter(x=>x!==undefined).join('');
+  $('s-tab').innerHTML=dlGridHTML({digits:dg,show:il+sig,intLen:il,b:k,steps:st,rev,cur:stage==='q'?{i:L}:null,arc:st[st.length-1].endPos,qText:qt,done:!!S.end});
+  sDraw();
+  const inp=$('s-input');
+  const box=(ph)=>`<div class="bigin"><input id="s-n" type="number" min="0" inputmode="numeric" placeholder="${ph}"><button class="btn" type="button" id="s-ok">Conferma</button></div>`;
+  if(stage==='have'){const prev=levels[L-1],dig=S.dd[L-1];
+    $('s-ask').innerHTML=`Le <b>${prev.r}</b> ${sName(L-1,prev.r)} avanzate${dig?` più i <b>${dig}</b> ${sName(L,dig)} del dividendo`:''}: quanti <b>${SM[L]}</b> abbiamo da dividere?`;inp.innerHTML=box('?');}
+  else if(stage==='q'){$('s-ask').innerHTML=`Abbiamo <b>${fmt(cur.have)}</b> ${sName(L,cur.have)} e <b>${k}</b> smile. Quant${L?'i':'e'} ${SM[L]} a testa?`;inp.innerHTML=box('?');}
+  else if(stage==='r'){$('s-ask').innerHTML=`${fmt(cur.q)} ${sName(L,cur.q)} a testa a ${k} smile. Quant${L?'i':'e'} ${SM[L]} avanzano?`;inp.innerHTML=box('?');}
+  else if(stage==='choice'){
+    $('s-ask').innerHTML=`Avanzano <b>${cur.r}</b> ${sName(L,cur.r)}${S.dd[L]?` (e nel dividendo ci sono ancora ${S.dd[L]} ${sName(L+1,S.dd[L])})`:''}. Che cosa facciamo?`;
+    inp.innerHTML=`<div class="btnrow"><button class="btn ghost" type="button" id="s-stop">Ci fermiamo qui</button><button class="btn" type="button" id="s-go">Dividiamo in ${SM[L+1]}</button></div>`;
+    $('s-stop').onclick=()=>sEnd('stop');$('s-go').onclick=()=>{S.L++;S.levels.push({});S.stage='have';setMsg('s-msg',L===0?'Pieghiamo? Con la carta millimetrata conviene dividere ogni striscia in 10 parti uguali: i decimi.':'Ogni parte si divide ancora in 10.','info');sRender();};}
+  else inp.innerHTML='';
+  if($('s-ok')){$('s-ok').onclick=sAnswer;$('s-n').addEventListener('keydown',e=>{if(e.key==='Enter')sAnswer();});setTimeout(()=>$('s-n')?.focus(),30);}
+}
+function sAnswer(){
+  const v=intVal('s-n'),{k,L}=S,cur=S.levels[L];
+  if(!Number.isInteger(v)||v<0){setMsg('s-msg','Scrivi un numero intero.','err');return;}
+  if(S.stage==='have'){const want=S.levels[L-1].r*10+S.dd[L-1];
+    if(v!==want){setMsg('s-msg',`Ricorda: 1 ${SM1[L-1]} = 10 ${SM[L]}. ${S.levels[L-1].r} ${sName(L-1,S.levels[L-1].r)} = ${S.levels[L-1].r*10} ${SM[L]}${S.dd[L-1]?`, più ${S.dd[L-1]}`:''}.`,'err');return;}
+    cur.have=v;S.stage='q';setMsg('s-msg','','');sRender();return;}
+  if(S.stage==='q'){const q=Math.floor(cur.have/k);
+    if(v*k>cur.have){setMsg('s-msg',`${k} × ${v} = ${k*v}: sono più di ${cur.have}.`,'err');return;}
+    if(v<q){setMsg('s-msg',`Ne avanzano ancora abbastanza per un altro giro: ${k} × ${v+1} = ${k*(v+1)} ci sta in ${cur.have}.`,'err');return;}
+    cur.q=v;S.stage='r';setMsg('s-msg','','');sRender();return;}
+  if(S.stage==='r'){const r=cur.have-cur.q*k;
+    if(v!==r){setMsg('s-msg',`Ricontrolla: ${cur.have} − ${k} × ${cur.q} = ${cur.have} − ${k*cur.q}.`,'err');return;}
+    cur.r=v;setMsg('s-msg','','');
+    if(v===0&&!moreDigits(L)){sEnd('esatta');return;}
+    if(L===3){sEnd('approx');return;}
+    S.stage='choice';sRender();}
+}
+function sEnd(kind){
+  S.end=kind;S.stage='done';sRender();
+  const {A,k,levels}=S,L=levels.length-1,Q=sQ(),aS=fmtD(A),r=levels[L].r,intA=A%1000===0;
+  let h='<p class="kick" style="margin-top:14px">Come lo scriviamo</p>';
+  if(kind==='stop'&&L===0){
+    h+=`<div class="formula">${aS} = ${k} × ${levels[0].q} + ${r}</div>`;
+    if(intA&&r){const g=gcd(r,k),G=gcd(A/1000,k);h+=`<p class="msg info">E se il resto lo dividessimo? Ogni smile avrebbe anche ${r}/${k} di striscia:</p><div class="formula">${aS} : ${k} = ${levels[0].q} + ${r}/${k} = ${A/1000}/${k}${G>1?` = ${A/1000/G}/${k/G}`:''}</div>`;}
+  }else if(kind==='esatta'){
+    h+=`<div class="formula">${aS} : ${k} = ${fmtD(Q)}</div>`;
+    const parts=levels.map((l,i)=>i===0?String(l.q):(l.q?`${l.q}/${10**i}`:null)).filter(Boolean);
+    if(levels.length>1)h+=`<div class="formula">${fmtD(Q)} = ${parts.join(' + ')}</div><p class="msg info">È la scomposizione del bruco Germano, ottenuta distribuendo.</p>`;
+    if(intA&&levels.length>1){const W=A/1000,G=gcd(W,k);h+=`<div class="formula">${aS} : ${k} = ${W}/${k}${G>1?` = ${W/G}/${k/G}`:''} = ${levels[0].q} + ${W-levels[0].q*k}/${k}</div><p class="msg info">Lo stesso quoziente scritto come frazione e come numero misto: quale scrittura dice meglio come abbiamo diviso?</p>`;}
+  }else{
+    const rep=L>=2&&levels[L].r===levels[L-1].r&&!moreDigits(L-1);
+    h+=`<div class="formula">${aS} : ${k} ≈ ${fmtD(Q)}</div><p class="msg info">${rep?`Avanza sempre ${r}: ${r} decimi, ${r} centesimi, ${r} millesimi… La divisione non finisce.`:`Avanzano ancora ${r} ${sName(L,r)}.`} Per questo scriviamo ≈ e non «uguale»: è un'approssimazione.</p>`;
+    if(intA){const W=A/1000,G=gcd(W,k);h+=`<div class="formula">${aS} : ${k} = ${W}/${k}${G>1?` = ${W/G}/${k/G}`:''}</div><p class="msg info">Con la frazione invece il quoziente si scrive in modo esatto.</p>`;}
+  }
+  h+=`<div class="btnrow" style="margin-top:10px"><button class="btn ghost" type="button" onclick="sStart(S.A,S.k)">Rifalla</button></div>`;
+  $('s-final').innerHTML=h;$('s-ask').innerHTML=kind==='stop'?'Ci siamo fermati.':'Finito!';
+}
+function sDraw(){
+  const svg=$('s-svg'),{k,levels,L}=S;svg.innerHTML='';
+  const q0=levels[0].q||0,maxW=700,U=Math.min(120,maxW/(Math.max(q0,Math.floor(levels[0].have/k))+1.4),780/(levels[0].have+.5));
+  const rowH=40,top=16,H=top+k*rowH+90;svg.setAttribute('viewBox',`0 0 900 ${H}`);
+  const cols=['#7A4E8C','#A57CB5','#C9A7D8','#E2CDEA'];
+  for(let i=0;i<k;i++){const y=top+i*rowH;
+    const sg=el('g',{transform:`translate(19 ${y+15})`},svg);el('circle',{r:14,fill:SMILE_COLORS[i%8],stroke:'#4b3b22','stroke-width':1.2},sg);el('circle',{cx:-4.5,cy:-3,r:1.8,fill:'#2a2a2a'},sg);el('circle',{cx:4.5,cy:-3,r:1.8,fill:'#2a2a2a'},sg);el('path',{d:'M-6 3q6 6 12 0',fill:'none',stroke:'#2a2a2a','stroke-width':1.6,'stroke-linecap':'round'},sg);
+    let x=50;
+    levels.forEach((l,Lv)=>{const n=l.q||0,w=U/10**Lv;for(let j=0;j<n;j++){if(w>=.6)el('rect',{x,y:y+5,width:Math.max(w-(Lv?0.4:2),.6),height:22,fill:cols[Lv],stroke:Lv===0?'#5C3A6B':'none','stroke-width':.8},svg);x+=w;}});
+    const tot=levels.reduce((a,l,Lv)=>a+(l.q||0)*10**(3-Lv),0);
+    if(tot){const t=el('text',{x:x+10,y:y+22,'font-size':17,'font-weight':700,fill:'#5C3A6B','font-family':'Source Sans 3,sans-serif'},svg);t.textContent=fmtD(tot);}
+  }
+  // sul tavolo: quello che resta da dividere
+  const y=top+k*rowH+20;const cur=levels[L];const left=cur.r!==undefined?cur.r:(cur.have!==undefined?cur.have-(cur.q||0)*k:0);
+  const lab=el('text',{x:50,y:y-4,'font-size':14,fill:'#5C5C5C','font-family':'Source Sans 3,sans-serif'},svg);lab.textContent='Sul tavolo';
+  const lv=cur.r!==undefined||cur.have!==undefined?L:L-1,w=U/10**lv;let x=50;
+  const n=cur.have!==undefined?left:levels[L-1].r; // sul tavolo resta solo quello che non è ancora stato dato
+  for(let j=0;j<Math.min(n,60);j++){if(w>=.6){el('rect',{x,y:y+4,width:Math.max(w-2,1),height:26,fill:'#FBF1E6',stroke:'#B8352C','stroke-width':1},svg);
+      if(w>=30)for(let m=1;m<10;m++)el('line',{x1:x+m*w/10,x2:x+m*w/10,y1:y+4,y2:y+30,stroke:'#E4B5AE','stroke-width':.7},svg);}x+=w+2;}
+  const t=el('text',{x:x+10,y:y+23,'font-size':16,'font-weight':700,fill:'#B8352C','font-family':'Source Sans 3,sans-serif'},svg);t.textContent=n?`${n} ${sName(lv,n)}`:'niente';
+}
+$('s-setup').addEventListener('submit',e=>{e.preventDefault();const a=parseDec($('s-a').value),k=intVal('s-k');
+  if(!(a>=1000&&a<=99000)){setMsg('s-setup-msg','Scrivi quante strisce: da 1 a 99, anche con la virgola (fino ai millesimi).','err');return;}
+  if(!(k>=2&&k<=8)){setMsg('s-setup-msg','Gli smile vanno da 2 a 8.','err');return;}sStart(a,k);});
+$('s-ex').onchange=()=>{const v=$('s-ex').value;if(!v)return;const [a,k]=v.split('|');sStart(parseDec(a),+k);};
+
+/* ================= TAVOLO 8 · Canadese con la virgola ================= */
+const V={};
+function vBest(rem,k){let u=1e6;while(u>=1){if(k*u<=rem)return Math.floor(rem/(k*u))*u;u/=10;}return 0;}
+function vStart(mil,k){
+  Object.assign(V,{A:mil,k,rem:mil,steps:[],done:false,stopped:false});
+  $('v-a').value=fmtD(mil);$('v-k').value=k;setMsg('v-setup-msg','');$('v-empty').hidden=true;$('v-stage').hidden=false;$('v-final').hidden=true;setMsg('v-msg','');$('v-n').value='';
+  vRender();
+}
+function vQuad(){
+  const {A,k,steps,rem}=V,done=V.done;
+  $('v-quad').innerHTML=canGridHTML({a:A,k,steps,rem,done,f:fmtD,approx:true,restLab:'avanzano'});
+}
+function vRender(){
+  const {rem,k}=V;V.done=V.stopped||rem<k;
+  vQuad();
+  $('v-give').disabled=$('v-n').disabled=$('v-stop').disabled=V.done;
+  const per=V.steps.reduce((a,s)=>a+s.give,0);
+  $('v-ask').innerHTML=V.done?'Finito!':(per?`Ognuno ha <b>${fmtD(per)}</b>. Restano <b>${fmtD(rem)}</b>: quanto ancora a ciascuno?`:`<b>${fmtD(V.A)} : ${k}</b>. Quanto dai a ciascuno al primo giro?`);
+  const box=$('v-coach'),on=$('v-help').checked&&!V.done;box.hidden=!on;
+  if(on){let h='<h3>Quanto posso dare a testa?</h3><table>';const top=Math.min(2,String(Math.floor(rem/1000)).length-1);
+    for(let p=Math.max(top,0);p>=-3;p--){const u=10**(p+3);const ok=k*u<=rem;h+=`<tr><td>${fmtD(u)} a testa?</td><td>${k} × ${fmtD(u)} = ${fmtD(k*u)}</td><td class="${ok?'y':'n'}">${ok?'sì':'troppo'}</td></tr>`;}
+    h+='</table><div class="reveal"><button class="btn ghost" type="button" id="v-reveal">Qual è il multiplo più grande?</button> <span id="v-reveal-t"></span></div>';box.innerHTML=h;
+    $('v-reveal').onclick=()=>{const b=vBest(rem,k);$('v-reveal-t').innerHTML=`<b>${fmtD(b)}</b> a testa: ${k} × ${fmtD(b)} = ${fmtD(k*b)}`;};}
+  if(V.done)vFinal();
+}
+function vGive(){
+  if(V.done)return;const n=parseDec($('v-n').value),{k,rem}=V;
+  if(!(n>0)){setMsg('v-msg','Scrivi quanto dai a ciascuno, anche con la virgola (per esempio 0,5), fino ai millesimi.','err');return;}
+  if(n*k>rem){setMsg('v-msg',`Non basta: ${k} × ${fmtD(n)} = ${fmtD(n*k)}, ma restano ${fmtD(rem)}.`,'err');return;}
+  const best=vBest(rem,k);
+  V.steps.push({give:n,before:rem,prod:n*k});V.rem=rem-n*k;$('v-n').value='';
+  if(n===best)setMsg('v-msg',`Massimo svuotamento! ${k} × ${fmtD(n)} = ${fmtD(n*k)}.`,'ok');
+  else if(n<best)setMsg('v-msg',`Va bene. Ma potevi dare anche ${fmtD(best)} a ciascuno: ${k} × ${fmtD(best)} = ${fmtD(k*best)}.`,'info');
+  else setMsg('v-msg',`Ottimo calcolo: ${k} × ${fmtD(n)} = ${fmtD(n*k)}.`,'ok');
+  vRender();
+}
+function vFinal(){
+  const {A,k,steps,rem}=V,Q=steps.reduce((a,s)=>a+s.give,0);
+  let h='';
+  if(steps.length>1)h+=`<div class="formula">${fmtD(A)} = ${k} × (${steps.map(s=>fmtD(s.give)).join(' + ')})${rem?' + '+fmtD(rem):''}</div>`;
+  h+=rem?`<div class="formula">${fmtD(A)} : ${k} ≈ ${fmtD(Q)}</div><p class="msg info">Avanzano ancora ${fmtD(rem)}: il quoziente è approssimato. Si poteva continuare? ${rem<k?'Non oltre i millesimi, qui ci fermiamo.':'Sì: hai scelto di fermarti.'}</p>`:`<div class="formula">${fmtD(A)} : ${k} = ${fmtD(Q)}</div>`;
+  const opt=vOptimal();h+=`<p class="msg ${steps.length<=opt.length?'ok':'info'}"><span class="badge">${steps.length} gir${steps.length===1?'o':'i'}</span> ${steps.length<=opt.length?'Massimo svuotamento!':`Con il massimo svuotamento ne bastano ${opt.length}: ${opt.map(fmtD).join(' + ')}.`}</p>`;
+  $('v-formulas').innerHTML=h;
+  // TIx- estesa: la stessa divisione, in millesimi
+  const st=tixSteps(A,k).map(s=>({...s,p:s.p-3}));while(st.length>1&&st[st.length-1].partial===0&&st[st.length-1].p<0)st.pop();
+  const ds=String(A).padStart(4,'0'),off=ds.length-String(A).length,il=ds.length-3,sig=A%1000?String(A%1000).padStart(3,'0').replace(/0+$/,'').length:0;
+  const sh=st.map(x=>({...x,endPos:x.endPos+off})),Qm=Math.floor(A/k),Rm=A-Qm*k;
+  $('v-tix').innerHTML=dlGridHTML({digits:ds.split(''),show:il+sig,intLen:il,b:k,steps:sh,rev:sh.map((x,i)=>i<sh.length-1?3:2),arc:sh[sh.length-1].endPos,qText:fmtD(Qm),eq:`${fmtD(A)} : ${k} ${Rm?'≈':'='} ${fmtD(Qm)}`});
+  $('v-links').innerHTML=st.filter(s=>s.q).map(s=>{const val=s.prod*Math.round(10**(s.p+3));return `<div><b>− ${fmtD(val)}</b> nella canadese è <b>− ${s.prod}</b> nella TIx- estesa: ${s.prod} ${uq(s.p,s.prod)} = ${fmtD(val)}.</div>`;}).join('');
+  $('v-final').hidden=false;
+}
+function vOptimal(){let r=V.A;const out=[];while(r>=V.k&&out.length<12){const b=vBest(r,V.k);out.push(b);r-=b*V.k;}return out;}
+$('v-give').onclick=vGive;$('v-n').addEventListener('keydown',e=>{if(e.key==='Enter')vGive();});
+$('v-stop').onclick=()=>{if(!V.steps.length){setMsg('v-msg','Prima fai almeno un giro.','err');return;}V.stopped=true;vRender();};
+$('v-help').onchange=vRender;
+$('v-again').onclick=()=>vStart(V.A,V.k);
+$('v-new').onclick=()=>{$('v-stage').hidden=true;$('v-final').hidden=true;$('v-empty').hidden=false;$('v-ex').value='';};
+$('v-setup').addEventListener('submit',e=>{e.preventDefault();const a=parseDec($('v-a').value),k=intVal('v-k');
+  if(!(a>=1&&a<=9999999)){setMsg('v-setup-msg','Scrivi il dividendo, anche con la virgola (fino ai millesimi), fino a 9\'999.','err');return;}
+  if(!(k>=2&&k<=12)){setMsg('v-setup-msg','Il divisore va da 2 a 12.','err');return;}vStart(a,k);});
+$('v-ex').onchange=()=>{const v=$('v-ex').value;if(!v)return;const [a,k]=v.split('|');vStart(parseDec(a),+k);};
+
+
+route();
+</script>
+</body>
+</html>
