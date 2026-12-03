@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>La pascalina</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --ink: #1F2A44; --red: #B8352C; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #fff; font-family: 'Poppins', sans-serif; color: var(--ink); }
+  body { display: flex; flex-direction: column; align-items: center; overflow: hidden; }
+  .top { display: flex; flex-direction: column; align-items: center; padding-top: 8px; flex: none; }
+  .logo { display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; }
+  .logo img { width: 54px; height: 54px; object-fit: contain; border-radius: 50%; }
+  .logo span { font-size: 13px; color: #5f5e5a; }
+  h1 { font-size: clamp(18px, 3vw, 26px); margin: 4px 0 0; font-weight: 700; }
+  #stage { flex: 1; width: 100%; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 4px 12px; }
+  svg#sv { width: 100%; height: 100%; user-select: none; -webkit-user-select: none; }
+  svg text { font-family: 'Poppins', sans-serif; font-weight: 700; }
+  .wheel { cursor: pointer; }
+  #stage { position: relative; }
+  #col { position: absolute; right: 14px; top: 6px; display: none; background: #fff; border: 2px solid #D9CDB5; border-radius: 14px; padding: 8px 14px 10px; font-weight: 700; }
+  #col.on { display: block; }
+  #col .t { font-size: 14px; color: #5f5e5a; text-align: center; margin-bottom: 2px; }
+  #col table { border-collapse: collapse; font-size: clamp(22px, 3vw, 34px); }
+  #col td { width: 1.2em; height: 1.3em; text-align: center; padding: 0; }
+  #col td.op { width: .9em; color: #5f5e5a; }
+  #col tr.carry td { font-size: .55em; height: 1.1em; color: #B8352C; vertical-align: bottom; }
+  #col tr.res td { border-top: 3px solid #1F2A44; }
+  #col tr.head td { font-size: .5em; }
+  .msg { flex: none; text-align: center; font-size: clamp(17px, 2.5vw, 26px); font-weight: 600; min-height: 2.7em; line-height: 1.35; margin: 0 16px; }
+  .msg b { color: var(--red); }
+  .bar { flex: none; display: flex; gap: 10px; padding: 6px 12px 14px; flex-wrap: wrap; justify-content: center; align-items: center; }
+  .bar button, .opform button { font-family: inherit; font-size: clamp(14px, 2vw, 18px); font-weight: 600; border-radius: 999px; padding: 9px 22px; cursor: pointer;
+                border: 2px solid var(--ink); background: #fff; color: var(--ink); }
+  .bar button.main { background: var(--ink); color: #fff; }
+  .bar button:disabled { opacity: .4; cursor: default; }
+  .seg-choice { display: flex; align-items: center; border: 2px solid var(--ink); border-radius: 999px; overflow: hidden; }
+  .seg-choice .lbl { padding: 0 10px 0 14px; font-size: 14px; color: #5f5e5a; }
+  .bar .seg-choice button { border: 0; border-radius: 0; padding: 9px 13px; }
+  .bar .seg-choice button + button, .bar .seg-choice .lbl + button { border-left: 2px solid var(--ink); }
+  .bar .seg-choice button.on { background: var(--ink); color: #fff; }
+  .opform { display: flex; align-items: center; border: 2px solid var(--ink); border-radius: 999px; overflow: hidden; }
+  .opform input { font-family: inherit; font-size: clamp(14px, 2vw, 18px); font-weight: 600; color: var(--ink); border: 0; outline: 0; width: 4.2em; padding: 9px 4px 9px 14px; text-align: center; }
+  .opform select { font-family: inherit; font-size: 20px; font-weight: 700; border: 0; background: #fff; color: var(--ink); padding: 4px; cursor: pointer; }
+  .bar .opform button { border: 0; border-left: 2px solid var(--ink); border-radius: 0; padding: 9px 16px; background: var(--ink); color: #fff; }
+  #step { display: none; } #step.on { display: flex; gap: 10px; }
+  #step button.off { display: none; }
+  .bar.auto > :not(#step):not(#hide):not(#colBtn) { display: none; }
+  .msg { max-width: 1100px; min-height: 4.05em; display: flex; align-items: center; justify-content: center; }
+  .msg > span { display: block; }
+  .err { animation: shake .3s; border-color: var(--red) !important; }
+  @keyframes shake { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+</style>
+</head>
+<body>
+  <header class="top">
+    <a class="logo" href="https://matematichenonsinasce.com/" target="_blank" rel="noopener">
+      <img src="https://raw.githubusercontent.com/rdiianni-alt/matematichenonsinasce/main/logo.png" alt="Matematiche non si nasce">
+      <span>Matematiche non si nasce</span>
+    </a>
+    <h1>La pascalina</h1>
+  </header>
+  <main id="stage"><svg id="sv"></svg><div id="col"></div></main>
+  <div class="msg" id="msg">Tocca una ruota per girarla di un dente in avanti.</div>
+  <div class="bar" id="bar">
+    <form class="opform" id="opForm" autocomplete="off">
+      <input id="a" inputmode="numeric" placeholder="38" aria-label="primo numero">
+      <select id="op" aria-label="operazione"><option>+</option><option>−</option></select>
+      <input id="b" inputmode="numeric" placeholder="47" aria-label="secondo numero">
+      <button type="submit">Via!</button>
+    </form>
+    <div id="step"><button id="check" class="main">Controlla ✓</button><button id="next" class="main">Avanti ▶</button><button id="show">Fammi vedere</button><button id="stop">Esci</button></div>
+    <button id="zero">Azzera</button>
+    <button id="hide">Copri le finestre</button>
+    <button id="colBtn">In colonna</button>
+    <div class="seg-choice" id="nsel"><span class="lbl">ruote</span><button data-n="2">2</button><button data-n="3" class="on">3</button><button data-n="4">4</button></div>
+  </div>
+
+<script>
+const $ = s => document.querySelector(s);
+const sv = $("#sv"); const NS = "http://www.w3.org/2000/svg";
+const NAMES = ["unità", "decine", "centinaia", "migliaia"];
+const ONE = ["unità", "decina", "centinaio", "migliaio"];
+const COLORS = Array(4).fill(["#5B6577", "#FBF8F1"]);   // ruote tutte uguali: il valore lo dà la posizione, non il colore
+let N = 3, vals = [0, 0, 0, 0], angs = [0, 0, 0, 0], busy = false, hidden = false, auto = false;
+let W = [];  // elementi delle ruote
+
+function el(tag, attrs, parent) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+const R = 100, GAP = 34;
+function cx(i) { return (N - 1 - i) * (2 * R + GAP); }   // ruota 0 = unità, a destra
+
+function gearPath(r, teeth, depth) {
+  let d = "";
+  for (let t = 0; t < teeth; t++) {
+    const a0 = (t / teeth) * 2 * Math.PI, a1 = ((t + .25) / teeth) * 2 * Math.PI, a2 = ((t + .5) / teeth) * 2 * Math.PI, a3 = ((t + .75) / teeth) * 2 * Math.PI;
+    const p = (a, rr) => `${(Math.sin(a) * rr).toFixed(2)},${(-Math.cos(a) * rr).toFixed(2)}`;
+    d += (t ? "L" : "M") + p(a0, r) + "L" + p(a1, r + depth) + "L" + p(a2, r + depth) + "L" + p(a3, r);
+  }
+  return d + "Z";
+}
+
+function build() {
+  sv.innerHTML = "";
+  const totalW = N * 2 * R + (N - 1) * GAP;
+  sv.setAttribute("viewBox", `${-R - 30} ${-R - 140} ${totalW + 60} ${2 * R + 315}`);
+  // base di legno
+  el("rect", { x: -R - 22, y: -R - 120, width: totalW + 44, height: 2 * R + 160, rx: 26, fill: "#F6F1E7", stroke: "#D9CDB5", "stroke-width": 3 }, sv);
+  W = [];
+  for (let i = 0; i < N; i++) {
+    const [c, cl] = COLORS[i];
+    const g = el("g", { transform: `translate(${cx(i)} 0)` }, sv);
+    // nome
+    const nm = el("text", { x: 0, y: R + 34, "text-anchor": "middle", "font-size": 22, fill: "#1F2A44" }, g); nm.textContent = NAMES[i];
+    // ruota
+    const halo = el("circle", { r: R + 12, fill: "none", stroke: "#E0922F", "stroke-width": 10, opacity: 0 }, g);
+    const wheel = el("g", { class: "wheel" }, g);
+    const rot = el("g", {}, wheel);
+    el("path", { d: gearPath(R - 6, 30, 9), fill: c }, rot);
+    el("circle", { r: R - 12, fill: cl, stroke: c, "stroke-width": 3 }, rot);
+    for (let k = 0; k < 10; k++) {
+      const phi = -36 * k, a = phi * Math.PI / 180, rr = R - 40;
+      const t = el("text", { x: 0, y: 0, "text-anchor": "middle", "dominant-baseline": "central", "font-size": 30, fill: "#1F2A44",
+        transform: `rotate(${phi}) translate(0 ${-rr})` }, rot);
+      t.textContent = k;
+      // tacche tra i numeri
+      el("line", { x1: 0, y1: -(R - 14), x2: 0, y2: -(R - 24), stroke: c, "stroke-width": 3, transform: `rotate(${phi + 18})` }, rot);
+    }
+    // perno per girare con il dito
+    el("circle", { r: 14, fill: c }, rot);
+    el("circle", { r: 9, fill: "#fff", transform: `translate(0 ${-(R - 72)})`, opacity: .9 }, rot);
+    // finestra in alto
+    const win = el("g", { transform: `translate(0 ${-R - 70})` }, g);
+    el("path", { d: `M -32 -34 H 32 V 26 L 0 44 L -32 26 Z`, fill: "#fff", stroke: c, "stroke-width": 5, "stroke-linejoin": "round" }, win);
+    const wt = el("text", { x: 0, y: -2, "text-anchor": "middle", "dominant-baseline": "central", "font-size": 46, fill: "#1F2A44" }, win);
+    const cover = el("rect", { x: -29, y: -31, width: 58, height: 56, rx: 4, fill: c, opacity: 0 }, win);
+    // pulsanti + / −
+    const mk = (dx, sym, d) => {
+      const b = el("g", { transform: `translate(${dx} ${R + 76})`, style: "cursor:pointer" }, g);
+      el("circle", { r: 24, fill: "#fff", stroke: "#1F2A44", "stroke-width": 3 }, b);
+      const t = el("text", { "text-anchor": "middle", "dominant-baseline": "central", "font-size": 30, fill: "#1F2A44", y: -1 }, b); t.textContent = sym;
+      b.addEventListener("click", () => userTurn(i, d));
+    };
+    mk(-36, "−", -1); mk(36, "+", 1);
+    wheel.addEventListener("click", () => userTurn(i, G && !G.plus ? -1 : 1));
+    W.push({ rot, wt, cover, win, halo });
+    // ingranaggino tra una ruota e la successiva
+    if (i > 0) {
+      const sg = el("g", { transform: `translate(${cx(i) + R + GAP / 2} ${-R * .35})` }, sv);
+      const sr = el("g", {}, sg);
+      el("path", { d: gearPath(11, 8, 5), fill: "#9a8f7a" }, sr);
+      el("circle", { r: 4, fill: "#F6F1E7" }, sr);
+      W[i].small = sr; W[i].sAng = 0;
+    }
+  }
+  // lettura del numero
+  const rd = el("text", { id: "reading", x: (N - 1) * (2 * R + GAP) / 2, y: R + 156, "text-anchor": "middle", "font-size": 50 }, sv);
+  W.reading = rd;
+  for (let i = 0; i < N; i++) { angs[i] = vals[i] * 36; W[i].rot.setAttribute("transform", `rotate(${angs[i]})`); }
+  refresh();
+}
+
+function refresh() {
+  for (let i = 0; i < N; i++) {
+    W[i].wt.textContent = vals[i];
+    W[i].cover.setAttribute("opacity", hidden ? 1 : 0);
+  }
+  const rd = W.reading; rd.innerHTML = "";
+  if (hidden) { rd.textContent = ""; return; }
+  for (let i = N - 1; i >= 0; i--) { const ts = el("tspan", { fill: "#1F2A44" }, rd); ts.textContent = vals[i]; }
+}
+function tween(dur, fn) {
+  return new Promise(res => {
+    const t0 = performance.now();
+    const f = now => { const t = Math.min(1, (now - t0) / dur); fn(1 - (1 - t) ** 3); if (t < 1) requestAnimationFrame(f); else res(); };
+    requestAnimationFrame(f);
+  });
+}
+// gira la ruota i di un dente; restituisce una promessa. Riporto e prestito avanzano la ruota vicina.
+async function turn(i, d, user) {
+  if (user) busy = true;
+  const from = angs[i]; angs[i] += 36 * d;
+  const old = vals[i];
+  vals[i] = (vals[i] + d + 10) % 10;
+  refresh();
+  await tween(d * d === 1 ? 320 : 320, t => W[i].rot.setAttribute("transform", `rotate(${from + 36 * d * t})`));
+  const carry = (d > 0 && old === 9) || (d < 0 && old === 0);
+  if (carry && i + 1 < N) {
+    // l'ingranaggino scatta
+    const s = W[i + 1]; const sf = s.sAng; s.sAng += d * 45;
+    flash(i + 1, d > 0 ? "cambio!" : "prestito!");
+    if ((auto || G) && colState) colMark(i + 1, d);
+    if (G && G.phase === "wheel" && !G.carry) G.carry = { i, d };
+    await tween(220, t => s.small.setAttribute("transform", `rotate(${sf + d * 45 * t})`));
+    await turn(i + 1, d, false);
+  }
+  if (user) { busy = false; if (G) gAfter(); else if (!auto) say(); }
+}
+function flash(i, txt) {
+  const g = W[i].win;
+  const t = el("text", { x: 0, y: -52, "text-anchor": "middle", "font-size": 22, fill: "#B8352C" }, g); t.textContent = txt;
+  setTimeout(() => t.remove(), 900);
+}
+function value() { return vals.slice(0, N).reduce((s, v, i) => s + v * 10 ** i, 0); }
+function say() { msg(hidden ? "Le finestre sono coperte: che numero c'è sulla pascalina?" : `Sulla pascalina c'è <b>${value()}</b>.`); }
+
+async function setValue(n) {
+  for (let i = 0; i < N; i++) {
+    const target = Math.floor(n / 10 ** i) % 10;
+    const from = angs[i]; const diff = (target - vals[i] + 10) % 10;
+    vals[i] = target; angs[i] = from + diff * 36;
+    tween(500, t => W[i].rot.setAttribute("transform", `rotate(${from + diff * 36 * t})`));
+  }
+  refresh();
+  await new Promise(r => setTimeout(r, 560));
+}
+const wait = ms => new Promise(r => setTimeout(r, ms));
+// ---- operazione guidata: sono i bambini a girare le ruote, un passo alla volta ----
+let G = null;   // { a, b, plus, steps, si, phase: "set" | "wheel" | "zero" | "end", i, k, done, carry }
+const msg = h => $("#msg").innerHTML = `<span>${h}</span>`;
+const sm = (k, i) => `${k} ${k === 1 ? ONE[i] : NAMES[i]}`;
+const shown = v => hidden ? "?" : v;
+function focus(i) { W.forEach((w, j) => w.halo.setAttribute("opacity", j === i ? .85 : 0)); }
+function buttons(...on) { ["check", "next", "show", "stop"].forEach(id => $("#" + id).classList.toggle("off", !on.includes(id) && id !== "stop")); }
+function parts(n) { const out = []; for (let i = N - 1; i >= 0; i--) { const k = Math.floor(n / 10 ** i) % 10; if (k || (i === 0 && !out.length)) out.push(sm(k, i)); } return out.join(" e "); }
+function userTurn(i, d) {
+  if (busy) return;
+  if (G) {
+    if (G.phase === "wheel") {
+      const dd = G.plus ? 1 : -1;
+      if (i !== G.i) { msg(`Adesso giriamo solo la ruota delle <b>${NAMES[G.i]}</b>. ${count()}`); return; }
+      if (d !== dd) { msg(`Per ${G.plus ? "aggiungere" : "togliere"} la ruota va girata ${G.plus ? "in avanti (+)" : "all'indietro (−)"}. ${count()}`); return; }
+      if (G.done >= G.k) return;
+      G.done++;
+    } else if (G.phase !== "set") return;
+  }
+  turn(i, d, true);
+}
+function count() { return `Denti girati: <b>${G.done}</b> su ${G.k}.`; }
+function carryNote() {
+  if (!G.carry) return "";
+  const { i, d } = G.carry;
+  return d > 0
+    ? `Avete visto? La ruota delle ${NAMES[i]} è passata da 9 a 0 e la ruota delle <b>${NAMES[i + 1]}</b> è scattata da sola: 10 ${NAMES[i]} = 1 ${ONE[i + 1]}. `
+    : `Avete visto? La ruota delle ${NAMES[i]} è passata da 0 a 9 e la ruota delle <b>${NAMES[i + 1]}</b> è tornata indietro da sola: 1 ${ONE[i + 1]} = 10 ${NAMES[i]}. `;
+}
+// dopo ogni dente girato dai bambini
+function gAfter() {
+  if (G.phase === "set") { msg(`Posizionate <b>${G.a}</b> sulla pascalina (${parts(G.a)}). Ora c'è <b>${shown(value())}</b>. Quando avete finito, premete Controlla.`); return; }
+  if (G.phase !== "wheel") return;
+  if (G.done < G.k) { msg(carryNote() + count()); return; }
+  colResult(G.i);
+  msg(`${carryNote()}Fatto: avete ${G.plus ? "aggiunto" : "tolto"} ${sm(G.k, G.i)}. Sulla pascalina ora c'è <b>${shown(value())}</b>.`);
+  G.phase = "done"; buttons("next");
+}
+// prossima consegna
+function nextStep() {
+  G.si++; const st = G.steps[G.si];
+  if (!st) {
+    focus(-1); G.phase = "end"; colDraw();
+    for (let i = 0; i < N; i++) colResult(i);
+    if (colState) { const L = String(value()).length; for (let i = L; i < N; i++) colState.res[i] = ""; colDraw(); }
+    msg(`${G.a} ${G.plus ? "+" : "−"} ${G.b} = <b>${shown(value())}</b> 🎉`); buttons(); $("#stop").textContent = "Fine"; return;
+  }
+  const { i, k } = st; focus(i); G.i = i; colDraw();
+  if (!k) { G.phase = "zero"; msg(`Nel ${G.b} ci sono <b>0 ${NAMES[i]}</b>: la ruota delle ${NAMES[i]} non si gira.`); colResult(i); buttons("next"); return; }
+  Object.assign(G, { phase: "wheel", i, k, done: 0, carry: null });
+  msg(`Ora le <b>${NAMES[i]}</b>: nel ${G.b} ci sono ${sm(k, i)}. ${G.plus ? "Aggiungetele" : "Toglietele"}: girate la ruota delle ${NAMES[i]} ${G.plus ? "in avanti" : "all'indietro"} di <b>${k}</b> ${k === 1 ? "dente" : "denti"}, contando ad alta voce.`);
+  buttons("show");
+}
+$("#opForm").onsubmit = async e => {
+  e.preventDefault();
+  if (busy) return;
+  const max = 10 ** N - 1;
+  const a = parseInt($("#a").value || $("#a").placeholder, 10), b = parseInt($("#b").value || $("#b").placeholder, 10);
+  const plus = $("#op").value === "+";
+  if (isNaN(a) || isNaN(b) || a > max || b > max || (plus && a + b > max) || (!plus && b > a)) { const f = $("#opForm"); f.classList.remove("err"); void f.offsetWidth; f.classList.add("err"); return; }
+  busy = true; await setValue(0); busy = false;
+  const steps = []; for (let i = 0; i < N && 10 ** i <= b; i++) steps.push({ i, k: Math.floor(b / 10 ** i) % 10 });
+  G = { a, b, plus, steps, si: -1, phase: "set" };
+  $("#bar").classList.add("auto"); $("#step").classList.add("on"); $("#stop").textContent = "Esci";
+  colOn = true; $("#col").classList.add("on"); $("#colBtn").classList.add("main");
+  colStart(a, b, plus); focus(-1);
+  msg(`Ho azzerato la pascalina. Primo passo: posizionate <b>${a}</b> (${parts(a)}). Poi premete Controlla.`);
+  buttons("check", "show");
+};
+$("#check").onclick = () => {
+  if (!G || G.phase !== "set" || busy) return;
+  if (value() !== G.a) { msg(`Non ancora: deve esserci <b>${G.a}</b>, cioè ${parts(G.a)}. Guardate una ruota alla volta.`); return; }
+  msg(`Bene, c'è ${G.a}!`); nextStep();
+  msg(`Bene, c'è ${G.a}! ` + $("#msg span").innerHTML);
+};
+$("#next").onclick = () => { if (G && !busy && (G.phase === "done" || G.phase === "zero")) nextStep(); };
+// l'insegnante può mostrare il passo
+$("#show").onclick = async () => {
+  if (!G || busy) return;
+  if (G.phase === "set") { busy = true; await setValue(G.a); busy = false; $("#check").onclick(); return; }
+  if (G.phase !== "wheel") return;
+  busy = true;
+  while (G.done < G.k) { G.done++; await turn(G.i, G.plus ? 1 : -1, false); if (G.done < G.k) { msg(carryNote() + count()); await wait(700); } }
+  busy = false; gAfter();
+};
+$("#stop").onclick = () => { if (busy) return; G = null; focus(-1); $("#bar").classList.remove("auto"); $("#step").classList.remove("on"); say(); };
+// ---- l'operazione in colonna accanto alla pascalina ----
+let colState = null, colOn = false;
+const COLC = Array(4).fill("#1F2A44");
+function colStart(a, b, plus) { colState = { a, b, plus, marks: Array(N).fill(""), res: Array(N).fill("") }; colDraw(); }
+function colMark(i, d) { colState.marks[i] = d > 0 ? "1" : "−1"; colDraw(); }
+function colResult(i) { if (colState) { colState.res[i] = hidden ? "?" : vals[i]; colDraw(); } }
+function colDraw() {
+  const c = $("#col"); if (!colState) { c.innerHTML = `<div class="t">scrivi un'operazione e premi Via!</div>`; return; }
+  const { a, b, plus, marks, res } = colState;
+  const dig = (n, i) => { const s = String(n); const k = s.length - 1 - i; return k >= 0 ? s[k] : ""; };
+  const cols = [...Array(N).keys()].reverse();
+  const row = (cls, first, f) => `<tr class="${cls}"><td class="op">${first}</td>${cols.map(i => `<td style="color:${COLC[i]}${G && G.i === i && G.phase !== "end" && G.phase !== "set" ? ";background:#FCE8CC" : ""}">${f(i)}</td>`).join("")}</tr>`;
+  c.innerHTML = `<div class="t">in colonna</div><table>
+    ${row("head", "", i => ["u", "da", "h", "k"][i])}
+    ${row("carry", "", i => marks[i])}
+    ${row("", "", i => dig(a, i))}
+    ${row("", plus ? "+" : "−", i => dig(b, i))}
+    ${row("res", "", i => res[i])}</table>`;
+}
+$("#colBtn").onclick = () => { colOn = !colOn; $("#col").classList.toggle("on", colOn); $("#colBtn").classList.toggle("main", colOn); colDraw(); };
+$("#zero").onclick = async () => { if (busy) return; busy = true; await setValue(0); busy = false; say(); };
+$("#hide").onclick = () => { hidden = !hidden; $("#hide").classList.toggle("main", hidden); $("#hide").textContent = hidden ? "Scopri le finestre" : "Copri le finestre"; refresh(); if (!busy && !G) say(); else if (G) gAfter(); };
+$("#nsel").onclick = e => {
+  const b = e.target.closest("button"); if (!b || busy) return;
+  N = +b.dataset.n; for (let i = N; i < 4; i++) vals[i] = 0;
+  document.querySelectorAll("#nsel button").forEach(x => x.classList.toggle("on", x === b));
+  build(); say();
+};
+build();
+</script>
+</body>
+</html>

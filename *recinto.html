@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Il recinto</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --ink: #1F2A44; --red: #B8352C; --green: #3E8E41; --blue: #2E5B88; --orange: #E0922F; --purple: #7A4E8C; --soft: #5f5e5a; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #fff; font-family: 'Poppins', sans-serif; color: var(--ink); }
+  body { display: flex; flex-direction: column; align-items: center; overflow: hidden; }
+  .top { display: flex; align-items: center; justify-content: center; gap: 14px; padding: 6px 10px 0; flex: none; }
+  .logo { display: flex; align-items: center; gap: 8px; text-decoration: none; }
+  .logo img { width: 42px; height: 42px; object-fit: contain; border-radius: 50%; }
+  .logo span { font-size: 12px; color: var(--soft); }
+  h1 { font-size: clamp(18px, 3vw, 26px); margin: 0; font-weight: 700; }
+  .tabs { display: flex; border: 2px solid var(--ink); border-radius: 999px; overflow: hidden; margin: 8px 0 0; flex: none; flex-wrap: wrap; justify-content: center; }
+  .tabs button { font-family: inherit; font-size: clamp(13px, 1.8vw, 17px); font-weight: 600; border: 0; background: #fff; color: var(--ink); padding: 7px 16px; cursor: pointer; }
+  .tabs button + button { border-left: 2px solid var(--ink); }
+  .tabs button.on { background: var(--ink); color: #fff; }
+  .stage { flex: 1; width: 100%; min-height: 0; position: relative; display: flex; align-items: center; justify-content: center; padding: 6px 12px; }
+  .stage > svg.full { width: 100%; height: 100%; user-select: none; -webkit-user-select: none; touch-action: none; }
+  svg text { font-family: 'Poppins', sans-serif; font-weight: 700; }
+  .msg { flex: none; text-align: center; font-size: clamp(16px, 2.3vw, 23px); font-weight: 600; min-height: 2.7em; line-height: 1.35; margin: 0 16px; max-width: 1150px; }
+  .msg b { color: var(--red); }
+  .bar { flex: none; display: flex; gap: 10px; padding: 6px 12px 14px; flex-wrap: wrap; justify-content: center; align-items: center; }
+  .bar button, .btn { font-family: inherit; font-size: clamp(14px, 1.9vw, 18px); font-weight: 600; border-radius: 999px; padding: 8px 18px; cursor: pointer;
+                border: 2px solid var(--ink); background: #fff; color: var(--ink); }
+  .bar button.main, .btn.main { background: var(--ink); color: #fff; }
+  .bar button:disabled { opacity: .35; cursor: default; }
+  .seg { display: flex; align-items: center; border: 2px solid var(--ink); border-radius: 999px; overflow: hidden; }
+  .seg .lbl { padding: 0 10px 0 14px; font-size: 14px; color: var(--soft); }
+  .bar .seg button { border: 0; border-radius: 0; padding: 8px 12px; }
+  .bar .seg button + button, .bar .seg .lbl + button { border-left: 2px solid var(--ink); }
+  .bar .seg button.on { background: var(--ink); color: #fff; }
+  .stepper { display: flex; align-items: center; border: 2px solid var(--ink); border-radius: 999px; overflow: hidden; font-weight: 600; }
+  .stepper span { padding: 0 8px 0 14px; font-size: 14px; color: var(--soft); }
+  .stepper b { min-width: 1.8em; text-align: center; font-size: 18px; }
+  .bar .stepper button { font-size: 20px; font-weight: 700; border: 0; border-radius: 0; width: 38px; height: 40px; padding: 0; }
+  .numform { display: flex; border: 2px solid var(--ink); border-radius: 999px; overflow: hidden; }
+  .numform input { font-family: inherit; font-size: clamp(14px, 1.9vw, 18px); font-weight: 600; color: var(--ink); border: 0; outline: 0; width: 5.5em; padding: 8px 6px 8px 16px; background: #fff; }
+  .bar .numform button { border: 0; border-left: 2px solid var(--ink); border-radius: 0; padding: 8px 16px; }
+  .keys { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+  .keys button { min-width: 48px; padding: 8px 10px; }
+  .keys button.ok { background: #3E8E41; border-color: #3E8E41; color: #fff; }
+  .keys button.no { background: var(--red); border-color: var(--red); color: #fff; }
+  .err { animation: shake .3s; border-color: var(--red) !important; }
+  @keyframes shake { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+
+  .wrap { display: flex; gap: 20px; align-items: stretch; width: 100%; height: 100%; }
+  .wrap svg { flex: 1; min-width: 0; touch-action: none; user-select: none; }
+  table { border-collapse: collapse; font-weight: 700; align-self: center; font-size: clamp(14px, 1.8vw, 19px); }
+  th, td { border: 2px solid #d8dde6; padding: 4px 10px; text-align: center; }
+  th { color: #5f5e5a; font-size: .8em; }
+  tr.best td { background: #E8F3DA; color: var(--green); }
+  #tab tr[data-w] { cursor: pointer; }
+  #tab tr.cur td { outline: 3px solid #B8352C; outline-offset: -3px; }
+  #tab .empty { color: #8a93a3; font-weight: 600; border: 0; padding-top: 10px; max-width: 220px; }
+</style>
+</head>
+<body>
+  <header class="top">
+    <a class="logo" href="https://matematichenonsinasce.com/" target="_blank" rel="noopener">
+      <img src="https://raw.githubusercontent.com/rdiianni-alt/matematichenonsinasce/main/logo.png" alt="Matematiche non si nasce">
+      <span>Matematiche non si nasce</span>
+    </a>
+    <h1>Il recinto</h1>
+  </header>
+
+  <nav class="tabs" id="tabs"><button data-v="P" class="on">Stesso recinto (perimetro)</button><button data-v="A">Stesso prato (area)</button></nav>
+  <main class="stage"><div class="wrap"><svg id="sv"></svg><table id="tab"></table></div></main>
+  <div class="msg" id="msg"></div>
+  <div class="bar">
+    <button id="one" class="main">Mostra una soluzione ▶</button>
+    <button id="all">Tutte le soluzioni</button>
+    <button id="try">Prova a muovere</button>
+    <button id="save">Aggiungi questa alla tabella</button>
+    <button id="clr">Ricomincia</button>
+    <div class="stepper" id="sV"></div>
+  </div>
+
+<script>
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const NS = "http://www.w3.org/2000/svg";
+function el(tag, attrs, parent) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+function txt(parent, x, y, s, attrs = {}) { const t = el("text", Object.assign({ x, y, "text-anchor": "middle", "dominant-baseline": "central" }, attrs), parent); t.textContent = s; return t; }
+function svgPt(svg, e) { const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; return p.matrixTransform(svg.getScreenCTM().inverse()); }
+const rnd = n => Math.floor(Math.random() * n);
+const pick = a => a[rnd(a.length)];
+const wait = ms => new Promise(r => setTimeout(r, ms));
+function shake(e) { e.classList.remove("err"); void e.offsetWidth; e.classList.add("err"); }
+function tween(dur, fn) { return new Promise(res => { const t0 = performance.now(); const f = now => { const t = Math.min(1, (now - t0) / dur); const k = t < .5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2; fn(k); if (t < 1) requestAnimationFrame(f); else res(); }; requestAnimationFrame(f); }); }
+// gruppi di pulsanti a scelta singola: <div class="seg" id="x"><button data-v="..">
+function segGroup(id, cb) { const g = $(id); g.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; g.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); cb(b.dataset.v, b); }); }
+function stepper(id, label, min, max, val, cb, step = 1, fmt = v => v) {
+  const box = $(id); let v = val;
+  const draw = () => { box.innerHTML = `<span>${label}</span><button aria-label="meno">−</button><b>${fmt(v)}</b><button aria-label="più">+</button>`;
+    const [m, p] = box.querySelectorAll("button"); m.disabled = v - step < min; p.disabled = v + step > max;
+    m.onclick = () => { if (v - step >= min) { v -= step; draw(); cb(v); } }; p.onclick = () => { if (v + step <= max) { v += step; draw(); cb(v); } }; };
+  draw(); return { get: () => v, set: x => { v = x; draw(); } };
+}
+
+const sv = $("#sv");
+let mode = "P", P = 10, A = 12, w = 4, rows = [], vis = false;
+// le soluzioni: rettangoli diversi (base ≤ altezza), da scoprire uno alla volta dopo il lavoro sul quaderno
+function sols() { const out = []; if (mode === "P") { for (let b = 1; b <= P / 4; b++) out.push(b); } else { for (let b = 1; b * b <= A; b++) if (A % b === 0) out.push(b); } return out; }
+const h = () => mode === "P" ? P / 2 - w : A / w;
+function valid(x) { return mode === "P" ? x >= 1 && x <= P / 2 - 1 : x >= 1 && x <= A && A % x === 0; }
+function draw() {
+  sv.innerHTML = "";
+  const maxW = mode === "P" ? P / 2 : A, maxH = mode === "P" ? P / 2 : A;
+  const G = Math.min(14, maxW) + 2, H = Math.min(13, maxH) + 2;
+  const cols = Math.max(G, w + 2), rws = Math.max(H, h() + 2);
+  sv.setAttribute("viewBox", `-1 -1 ${cols} ${rws}`);
+  for (let x = -1; x <= cols; x++) el("line", { x1: x, y1: -1, x2: x, y2: rws, stroke: "#cfe0ea", "stroke-width": .04 }, sv);
+  for (let y = -1; y <= rws; y++) el("line", { x1: -1, y1: y, x2: cols, y2: y, stroke: "#cfe0ea", "stroke-width": .04 }, sv);
+  if (!vis) return;
+  const hh = h();
+  el("rect", { x: 0, y: 0, width: w, height: hh, fill: "#CDE8B5" }, sv);
+  for (let i = 0; i < w; i++) for (let j = 0; j < hh; j++) if (w * hh <= 60) txt(sv, i + .5, j + .5, "🌱", { "font-size": .5 });
+  el("rect", { x: 0, y: 0, width: w, height: hh, fill: "none", stroke: "#8B5A2B", "stroke-width": .14, "stroke-dasharray": ".35 .12" }, sv);
+  txt(sv, w / 2, hh + .5, w, { "font-size": .55, fill: "#1F2A44" });
+  txt(sv, w + .45, hh / 2, Number.isInteger(hh) ? hh : hh.toFixed(1), { "font-size": .55, fill: "#1F2A44" });
+  const hd = el("circle", { cx: w, cy: hh, r: .45, fill: "#B8352C", style: "cursor:grab" }, sv);
+  hd.addEventListener("pointerdown", e => {
+    sv.setPointerCapture(e.pointerId);
+    const mv = ev => { const p = svgPt(sv, ev); let nw = Math.round(p.x);
+      if (mode === "A") { const divs = [...Array(A).keys()].map(i => i + 1).filter(valid); nw = divs.reduce((b, d) => Math.abs(d - p.x) < Math.abs(b - p.x) ? d : b, divs[0]); }
+      if (valid(nw) && nw !== w) { w = nw; draw(); say(); table(); } };
+    const up = () => { sv.removeEventListener("pointermove", mv); sv.removeEventListener("pointerup", up); };
+    sv.addEventListener("pointermove", mv); sv.addEventListener("pointerup", up);
+  });
+}
+function task() {
+  return mode === "P" ? `Il recinto è lungo <b>${P}</b> quadretti. Quali prati rettangolari si possono recintare? Disegnateli sul quaderno, poi scopriteli qui.`
+    : `Il prato è di <b>${A}</b> quadretti. Quali rettangoli si possono fare? Quanto è lungo il recinto di ciascuno? Prima sul quaderno, poi qui.`;
+}
+function say() {
+  if (!vis) { $("#msg").innerHTML = task(); return; }
+  const hh = h(), area = w * hh, per = 2 * (w + hh);
+  $("#msg").innerHTML = mode === "P" ? `Recinto di <b>${per}</b> quadretti: base ${w}, altezza ${hh}. Il prato è di <b>${area}</b> quadretti. Trascina il pallino rosso per provare.`
+    : `Prato di <b>${area}</b> quadretti: base ${w}, altezza ${hh}. Il recinto è lungo <b>${per}</b> quadretti. Trascina il pallino rosso per provare.`;
+}
+function table() {
+  const key = mode === "P" ? "area" : "per";
+  const best = rows.length ? (mode === "P" ? Math.max(...rows.map(r => r.area)) : Math.min(...rows.map(r => r.per))) : null;
+  $("#tab").innerHTML = `<tr><th>base</th><th>altezza</th><th>perimetro</th><th>area</th></tr>` +
+    rows.map(r => `<tr data-w="${r.w}" class="${r[key] === best && rows.length > 1 ? "best" : ""}${vis && r.w === w ? " cur" : ""}"><td>${r.w}</td><td>${r.h}</td><td>${r.per}</td><td>${r.area}</td></tr>`).join("") +
+    (rows.length ? "" : `<tr><td colspan="4" class="empty">Qui compariranno le soluzioni.</td></tr>`);
+}
+const addRow = b => { const hh = mode === "P" ? P / 2 - b : A / b; if (!rows.some(r => r.w === b || r.w === hh)) rows.push({ w: b, h: hh, per: 2 * (b + hh), area: b * hh }); rows.sort((x, y) => x.w - y.w); };
+// tocca una riga della tabella per rivedere quel rettangolo
+$("#tab").onclick = e => { const tr = e.target.closest("tr[data-w]"); if (!tr) return; vis = true; w = +tr.dataset.w; draw(); say(); table(); };
+const has = b => rows.some(r => r.w === b || r.h === b);
+$("#one").onclick = () => {
+  // se la maestra ha costruito un rettangolo che non è ancora in tabella, prima segna quello
+  if (vis && !has(w)) { addRow(w); table(); $("#msg").innerHTML = `Ho segnato nella tabella il rettangolo ${w} × ${h()}. ${sols().some(b => !has(b)) ? "Premete ancora per un'altra soluzione." : "Ci sono tutte!"}`; return; }
+  const next = sols().find(b => !has(b));
+  if (next == null) { $("#msg").innerHTML = `Sono tutte: <b>${rows.length}</b> ${rows.length === 1 ? "rettangolo" : "rettangoli diversi"}. ${ending()}`; return; }
+  addRow(next); vis = true; w = next; draw(); table(); say();
+};
+$("#all").onclick = () => { sols().forEach(addRow); vis = true; w = rows[rows.length - 1].w; draw(); table(); $("#msg").innerHTML = `Ecco tutti i rettangoli: <b>${rows.length}</b>. ${ending()} Toccate una riga per vederlo.`; };
+$("#try").onclick = () => { if (!vis) { vis = true; w = 1; } draw(); table(); say(); };
+function ending() { return mode === "P" ? "Stesso recinto, prati diversi: quale ha il prato più grande?" : "Stesso prato, recinti diversi: quale ha il recinto più corto?"; }
+$("#save").onclick = () => { if (!vis) return; const known = has(w); addRow(w); table();
+  $("#msg").innerHTML = known ? `Il rettangolo ${w} × ${h()} c'è già nella tabella (magari girato).` : `Aggiunto: ${w} × ${h()}. ${sols().some(b => !has(b)) ? "Ce ne sono altri?" : "Ci sono tutti! " + ending()}`; };
+$("#clr").onclick = () => { rows = []; vis = false; draw(); table(); say(); };
+let st;
+function setStepper() { st = stepper("#sV", mode === "P" ? "recinto" : "prato", mode === "P" ? 4 : 4, mode === "P" ? 28 : 36, mode === "P" ? P : A, v => { if (mode === "P") P = v; else A = v; w = 1; rows = []; vis = false; table(); draw(); say(); }, mode === "P" ? 2 : 1); }
+segGroup("#tabs", v => { mode = v; w = 1; rows = []; vis = false; setStepper(); table(); draw(); say(); });
+setStepper(); table(); draw(); say();
+</script>
+</body>
+</html>

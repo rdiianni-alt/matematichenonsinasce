@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Il quadrato del cento</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --ink: #1F2A44; --red: #B8352C; --green: #3E8E41; --blue: #2E5B88; --orange: #E0922F; --purple: #7A4E8C; --soft: #5f5e5a; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #fff; font-family: 'Poppins', sans-serif; color: var(--ink); }
+  body { display: flex; flex-direction: column; align-items: center; overflow: hidden; }
+  .top { display: flex; align-items: center; justify-content: center; gap: 14px; padding: 6px 10px 0; flex: none; }
+  .logo { display: flex; align-items: center; gap: 8px; text-decoration: none; }
+  .logo img { width: 42px; height: 42px; object-fit: contain; border-radius: 50%; }
+  .logo span { font-size: 12px; color: var(--soft); }
+  h1 { font-size: clamp(18px, 3vw, 26px); margin: 0; font-weight: 700; }
+  .tabs { display: flex; border: 2px solid var(--ink); border-radius: 999px; overflow: hidden; margin: 8px 0 0; flex: none; flex-wrap: wrap; justify-content: center; }
+  .tabs button { font-family: inherit; font-size: clamp(13px, 1.8vw, 17px); font-weight: 600; border: 0; background: #fff; color: var(--ink); padding: 7px 16px; cursor: pointer; }
+  .tabs button + button { border-left: 2px solid var(--ink); }
+  .tabs button.on { background: var(--ink); color: #fff; }
+  .stage { flex: 1; width: 100%; min-height: 0; position: relative; display: flex; align-items: center; justify-content: center; padding: 6px 12px; }
+  .stage > svg.full { width: 100%; height: 100%; user-select: none; -webkit-user-select: none; touch-action: none; }
+  svg text { font-family: 'Poppins', sans-serif; font-weight: 700; }
+  .msg { flex: none; text-align: center; font-size: clamp(16px, 2.3vw, 23px); font-weight: 600; min-height: 1.6em; margin: 0 16px; max-width: 1150px; }
+  .msg b { color: var(--red); }
+  .bar { flex: none; display: flex; gap: 10px; padding: 6px 12px 14px; flex-wrap: wrap; justify-content: center; align-items: center; }
+  .bar button, .btn { font-family: inherit; font-size: clamp(14px, 1.9vw, 18px); font-weight: 600; border-radius: 999px; padding: 8px 18px; cursor: pointer;
+                border: 2px solid var(--ink); background: #fff; color: var(--ink); }
+  .bar button.main, .btn.main { background: var(--ink); color: #fff; }
+  .bar button:disabled { opacity: .35; cursor: default; }
+  .seg { display: flex; align-items: center; border: 2px solid var(--ink); border-radius: 999px; overflow: hidden; }
+  .seg .lbl { padding: 0 10px 0 14px; font-size: 14px; color: var(--soft); }
+  .bar .seg button { border: 0; border-radius: 0; padding: 8px 12px; }
+  .bar .seg button + button, .bar .seg .lbl + button { border-left: 2px solid var(--ink); }
+  .bar .seg button.on { background: var(--ink); color: #fff; }
+  .stepper { display: flex; align-items: center; border: 2px solid var(--ink); border-radius: 999px; overflow: hidden; font-weight: 600; }
+  .stepper span { padding: 0 8px 0 14px; font-size: 14px; color: var(--soft); }
+  .stepper b { min-width: 1.8em; text-align: center; font-size: 18px; }
+  .bar .stepper button { font-size: 20px; font-weight: 700; border: 0; border-radius: 0; width: 38px; height: 40px; padding: 0; }
+  .numform { display: flex; border: 2px solid var(--ink); border-radius: 999px; overflow: hidden; }
+  .numform input { font-family: inherit; font-size: clamp(14px, 1.9vw, 18px); font-weight: 600; color: var(--ink); border: 0; outline: 0; width: 5.5em; padding: 8px 6px 8px 16px; background: #fff; }
+  .bar .numform button { border: 0; border-left: 2px solid var(--ink); border-radius: 0; padding: 8px 16px; }
+  .keys { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+  .keys button { min-width: 48px; padding: 8px 10px; }
+  .keys button.ok { background: #3E8E41; border-color: #3E8E41; color: #fff; }
+  .keys button.no { background: var(--red); border-color: var(--red); color: #fff; }
+  .err { animation: shake .3s; border-color: var(--red) !important; }
+  @keyframes shake { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+
+  .wrap { display: flex; gap: 28px; align-items: center; justify-content: center; width: 100%; height: 100%; }
+  #grid { display: grid; grid-template-columns: repeat(10, 1fr); border: 3px solid var(--ink); touch-action: none; user-select: none; }
+  #grid div { border: 1px solid #c9d3df; background: #fff; transition: background .15s; }
+  #grid div.on { background: #E0922F; }
+  #grid div.col10 { border-right: 1px solid #c9d3df; }
+  #heads { display: grid; grid-template-columns: repeat(10, 1fr); margin-bottom: 4px; }
+  #heads button { font-family: inherit; font-weight: 700; font-size: 12px; border: 2px solid var(--blue); color: var(--blue); background: #fff; border-radius: 8px; margin: 0 2px; padding: 2px 0; cursor: pointer; }
+  .info { display: flex; flex-direction: column; gap: 10px; font-weight: 700; }
+  .info .big { font-size: clamp(26px, 4vw, 46px); }
+  .info .row { font-size: clamp(16px, 2.2vw, 24px); }
+  .info .frac { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; line-height: 1.05; margin: 0 4px; }
+  .info .frac i { font-style: normal; border-top: 3px solid currentColor; }
+  .c1 { color: var(--blue); } .c2 { color: #E0922F; } .c3 { color: var(--red); }
+</style>
+</head>
+<body>
+  <header class="top">
+    <a class="logo" href="https://matematichenonsinasce.com/" target="_blank" rel="noopener">
+      <img src="https://raw.githubusercontent.com/rdiianni-alt/matematichenonsinasce/main/logo.png" alt="Matematiche non si nasce">
+      <span>Matematiche non si nasce</span>
+    </a>
+    <h1>Il quadrato del cento</h1>
+  </header>
+
+  <nav class="tabs" id="tabs"><button data-v="free" class="on">Colora</button><button data-v="ask">Sfida</button></nav>
+  <main class="stage"><div class="wrap"><div><div id="heads"></div><div id="grid"></div></div><div class="info" id="info"></div></div></main>
+  <div class="msg" id="msg"></div>
+  <div class="bar" id="bar">
+    <button id="clear">Cancella tutto</button>
+    <button id="check" class="main" style="display:none">Controlla</button>
+    <button id="newq" style="display:none">Altra sfida</button>
+    <div class="seg" id="psel"><span class="lbl">pennello</span><button data-v="cell" class="on">1 quadretto</button><button data-v="col">1 striscia</button></div>
+  </div>
+
+<script>
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const NS = "http://www.w3.org/2000/svg";
+function el(tag, attrs, parent) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+function txt(parent, x, y, s, attrs = {}) { const t = el("text", Object.assign({ x, y, "text-anchor": "middle", "dominant-baseline": "central" }, attrs), parent); t.textContent = s; return t; }
+function svgPt(svg, e) { const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; return p.matrixTransform(svg.getScreenCTM().inverse()); }
+const rnd = n => Math.floor(Math.random() * n);
+const pick = a => a[rnd(a.length)];
+const wait = ms => new Promise(r => setTimeout(r, ms));
+function shake(e) { e.classList.remove("err"); void e.offsetWidth; e.classList.add("err"); }
+function tween(dur, fn) { return new Promise(res => { const t0 = performance.now(); const f = now => { const t = Math.min(1, (now - t0) / dur); const k = t < .5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2; fn(k); if (t < 1) requestAnimationFrame(f); else res(); }; requestAnimationFrame(f); }); }
+// gruppi di pulsanti a scelta singola: <div class="seg" id="x"><button data-v="..">
+function segGroup(id, cb) { const g = $(id); g.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; g.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); cb(b.dataset.v, b); }); }
+function stepper(id, label, min, max, val, cb, step = 1) {
+  const box = $(id); let v = val;
+  const draw = () => { box.innerHTML = `<span>${label}</span><button aria-label="meno">−</button><b>${v}</b><button aria-label="più">+</button>`;
+    const [m, p] = box.querySelectorAll("button"); m.disabled = v - step < min; p.disabled = v + step > max;
+    m.onclick = () => { if (v - step >= min) { v -= step; draw(); cb(v); } }; p.onclick = () => { if (v + step <= max) { v += step; draw(); cb(v); } }; };
+  draw(); return { get: () => v, set: x => { v = x; draw(); } };
+}
+
+let on = Array(100).fill(false), mode = "free", target = null, brush = "cell";
+const grid = $("#grid"), heads = $("#heads");
+function size() {
+  const st = $(".stage").getBoundingClientRect();
+  const s = Math.max(240, Math.min(st.height - 50, st.width * .5));
+  grid.style.width = s + "px"; grid.style.height = s + "px"; heads.style.width = s + "px";
+}
+for (let c = 0; c < 10; c++) { const b = document.createElement("button"); b.textContent = "1/10"; b.onclick = () => toggleCol(c); heads.appendChild(b); }
+for (let i = 0; i < 100; i++) grid.appendChild(document.createElement("div"));
+const cells = [...grid.children];
+// i quadretti si colorano per colonne: la colonna c contiene gli indici r*10+c
+let painting = null;
+grid.addEventListener("pointerdown", e => { const i = cells.indexOf(e.target); if (i < 0) return; try { grid.setPointerCapture(e.pointerId); } catch (_) {}
+  if (brush === "col") { toggleCol(i % 10); return; } painting = !on[i]; on[i] = painting; render(); });
+grid.addEventListener("pointermove", e => { if (painting === null) return; const t = document.elementFromPoint(e.clientX, e.clientY); const i = cells.indexOf(t); if (i >= 0 && on[i] !== painting) { on[i] = painting; render(); } });
+grid.addEventListener("pointerup", () => painting = null);
+function toggleCol(c) { const all = [...Array(10).keys()].every(r => on[r * 10 + c]); for (let r = 0; r < 10; r++) on[r * 10 + c] = !all; render(); }
+const fr = (n, d) => `<span class="frac"><span>${n}</span><i>${d}</i></span>`;
+function render() {
+  cells.forEach((c, i) => c.classList.toggle("on", on[i]));
+  const n = on.filter(Boolean).length;
+  const cols = [...Array(10).keys()].filter(c => [...Array(10).keys()].every(r => on[r * 10 + c])).length;
+  const dec = (n / 100).toFixed(2).replace(".", ",");
+  $("#info").innerHTML = `<div class="big">${n} <span style="font-size:.5em;color:#5f5e5a">quadretti su 100</span></div>
+    <div class="row c2">${fr(n, 100)} = <span class="c3">${dec}</span></div>
+    <div class="row c1">${Math.floor(n / 10)} decimi e ${n % 10} centesimi</div>
+    <div class="row c1">${fr(Math.floor(n / 10), 10)} + ${fr(n % 10, 100)}</div>
+    ${n % 10 === 0 ? `<div class="row c2">${fr(n / 10, 10)} = ${(n / 100).toFixed(1).replace(".", ",")}</div>` : ""}
+    ${cols ? `<div class="row" style="color:#5f5e5a">strisce intere colorate: ${cols}</div>` : ""}`;
+}
+const TARGETS = () => {
+  const n = 1 + rnd(99);
+  return pick([
+    { n, say: `${(n / 100).toFixed(2).replace(".", ",")}` },
+    { n: Math.round(n / 10) * 10 || 10, say: `${((Math.round(n / 10) || 1) / 10).toFixed(1).replace(".", ",")}` },
+    { n, say: `${n}/100` },
+    { n: (Math.round(n / 10) || 1) * 10, say: `${Math.round(n / 10) || 1}/10` },
+    { n: 50, say: "1/2" }, { n: 25, say: "1/4" }, { n: 75, say: "3/4" }, { n: 20, say: "1/5" },
+  ]);
+};
+function newQ() { target = TARGETS(); on.fill(false); render(); $("#msg").innerHTML = `Colora <b>${target.say}</b> del quadrato.`; }
+$("#check").onclick = () => { const n = on.filter(Boolean).length; $("#msg").innerHTML = n === target.n ? `Giusto! <b>${target.say}</b> sono ${n} quadretti su 100.` : `Hai colorato ${n} quadretti. Per fare <b>${target.say}</b> ne servono ${n < target.n ? "di più" : "di meno"}.`; };
+$("#newq").onclick = newQ;
+$("#clear").onclick = () => { on.fill(false); render(); };
+segGroup("#psel", v => brush = v);
+segGroup("#tabs", v => { mode = v; $("#check").style.display = $("#newq").style.display = v === "ask" ? "" : "none";
+  if (v === "ask") newQ(); else { $("#msg").innerHTML = "Colora i quadretti trascinando il dito, oppure una striscia intera (un decimo)."; } });
+window.addEventListener("resize", size);
+size(); render(); $("#msg").innerHTML = "Colora i quadretti trascinando il dito, oppure una striscia intera (un decimo).";
+</script>
+</body>
+</html>

@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Passi d'ape</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --ink: #1F2A44; --red: #B8352C; --green: #3E8E41; --blue: #2E5B88; --orange: #E0922F; --purple: #7A4E8C; --soft: #5f5e5a; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #fff; font-family: 'Poppins', sans-serif; color: var(--ink); }
+  body { display: flex; flex-direction: column; align-items: center; overflow: hidden; }
+  .top { display: flex; align-items: center; justify-content: center; gap: 14px; padding: 6px 10px 0; flex: none; }
+  .logo { display: flex; align-items: center; gap: 8px; text-decoration: none; }
+  .logo img { width: 42px; height: 42px; object-fit: contain; border-radius: 50%; }
+  .logo span { font-size: 12px; color: var(--soft); }
+  h1 { font-size: clamp(18px, 3vw, 26px); margin: 0; font-weight: 700; }
+  .tabs { display: flex; border: 2px solid var(--ink); border-radius: 999px; overflow: hidden; margin: 8px 0 0; flex: none; flex-wrap: wrap; justify-content: center; }
+  .tabs button { font-family: inherit; font-size: clamp(13px, 1.8vw, 17px); font-weight: 600; border: 0; background: #fff; color: var(--ink); padding: 7px 16px; cursor: pointer; }
+  .tabs button + button { border-left: 2px solid var(--ink); }
+  .tabs button.on { background: var(--ink); color: #fff; }
+  .stage { flex: 1; width: 100%; min-height: 0; position: relative; display: flex; align-items: center; justify-content: center; padding: 6px 12px; }
+  .stage > svg.full { width: 100%; height: 100%; user-select: none; -webkit-user-select: none; touch-action: none; }
+  svg text { font-family: 'Poppins', sans-serif; font-weight: 700; }
+  .msg { flex: none; text-align: center; font-size: clamp(16px, 2.3vw, 23px); font-weight: 600; min-height: 1.6em; margin: 0 16px; max-width: 1150px; }
+  .msg b { color: var(--red); }
+  .bar { flex: none; display: flex; gap: 10px; padding: 6px 12px 14px; flex-wrap: wrap; justify-content: center; align-items: center; }
+  .bar button, .btn { font-family: inherit; font-size: clamp(14px, 1.9vw, 18px); font-weight: 600; border-radius: 999px; padding: 8px 18px; cursor: pointer;
+                border: 2px solid var(--ink); background: #fff; color: var(--ink); }
+  .bar button.main, .btn.main { background: var(--ink); color: #fff; }
+  .bar button:disabled { opacity: .35; cursor: default; }
+  .seg { display: flex; align-items: center; border: 2px solid var(--ink); border-radius: 999px; overflow: hidden; }
+  .seg .lbl { padding: 0 10px 0 14px; font-size: 14px; color: var(--soft); }
+  .bar .seg button { border: 0; border-radius: 0; padding: 8px 12px; }
+  .bar .seg button + button, .bar .seg .lbl + button { border-left: 2px solid var(--ink); }
+  .bar .seg button.on { background: var(--ink); color: #fff; }
+  .stepper { display: flex; align-items: center; border: 2px solid var(--ink); border-radius: 999px; overflow: hidden; font-weight: 600; }
+  .stepper span { padding: 0 8px 0 14px; font-size: 14px; color: var(--soft); }
+  .stepper b { min-width: 1.8em; text-align: center; font-size: 18px; }
+  .bar .stepper button { font-size: 20px; font-weight: 700; border: 0; border-radius: 0; width: 38px; height: 40px; padding: 0; }
+  .numform { display: flex; border: 2px solid var(--ink); border-radius: 999px; overflow: hidden; }
+  .numform input { font-family: inherit; font-size: clamp(14px, 1.9vw, 18px); font-weight: 600; color: var(--ink); border: 0; outline: 0; width: 5.5em; padding: 8px 6px 8px 16px; background: #fff; }
+  .bar .numform button { border: 0; border-left: 2px solid var(--ink); border-radius: 0; padding: 8px 16px; }
+  .keys { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+  .keys button { min-width: 48px; padding: 8px 10px; }
+  .keys button.ok { background: #3E8E41; border-color: #3E8E41; color: #fff; }
+  .keys button.no { background: var(--red); border-color: var(--red); color: #fff; }
+  .err { animation: shake .3s; border-color: var(--red) !important; }
+  @keyframes shake { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+
+</style>
+</head>
+<body>
+  <header class="top">
+    <a class="logo" href="https://matematichenonsinasce.com/" target="_blank" rel="noopener">
+      <img src="https://raw.githubusercontent.com/rdiianni-alt/matematichenonsinasce/main/logo.png" alt="Matematiche non si nasce">
+      <span>Matematiche non si nasce</span>
+    </a>
+    <h1>Passi d'ape</h1>
+  </header>
+
+  <main class="stage"><svg class="full" id="sv"></svg></main>
+  <div class="msg" id="msg">Due api devono andare dal fiore all'alveare. Quanti passi farà ciascuna? Prova a prevederlo, poi premi <b>Via!</b></div>
+  <div class="bar">
+    <button id="go" class="main">Via!</button>
+    <button id="reset">Ricomincia</button>
+    <div class="stepper" id="sL"></div>
+    <div class="stepper" id="sA"></div>
+    <div class="stepper" id="sB"></div>
+    <button id="hideU">Nascondi i quadretti</button>
+  </div>
+
+<script>
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const NS = "http://www.w3.org/2000/svg";
+function el(tag, attrs, parent) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+function txt(parent, x, y, s, attrs = {}) { const t = el("text", Object.assign({ x, y, "text-anchor": "middle", "dominant-baseline": "central" }, attrs), parent); t.textContent = s; return t; }
+const rnd = n => Math.floor(Math.random() * n);
+const pick = a => a[rnd(a.length)];
+const wait = ms => new Promise(r => setTimeout(r, ms));
+function shake(e) { e.classList.remove("err"); void e.offsetWidth; e.classList.add("err"); }
+function tween(dur, fn) { return new Promise(res => { const t0 = performance.now(); const f = now => { const t = Math.min(1, (now - t0) / dur); const k = t < .5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2; fn(k); if (t < 1) requestAnimationFrame(f); else res(); }; requestAnimationFrame(f); }); }
+// gruppi di pulsanti a scelta singola: <div class="seg" id="x"><button data-v="..">
+function segGroup(id, cb) { const g = $(id); g.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; g.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); cb(b.dataset.v, b); }); }
+function stepper(id, label, min, max, val, cb, step = 1) {
+  const box = $(id); let v = val;
+  const draw = () => { box.innerHTML = `<span>${label}</span><button aria-label="meno">−</button><b>${v}</b><button aria-label="più">+</button>`;
+    const [m, p] = box.querySelectorAll("button"); m.disabled = v - step < min; p.disabled = v + step > max;
+    m.onclick = () => { if (v - step >= min) { v -= step; draw(); cb(v); } }; p.onclick = () => { if (v + step <= max) { v += step; draw(); cb(v); } }; };
+  draw(); return { get: () => v, set: x => { v = x; draw(); } };
+}
+
+const sv = $("#sv");
+let LEN = 12, PA = 4, PB = 2, busy = false, showUnits = true;
+const COL = { A: "#E0922F", B: "#7A4E8C" };
+const U = 60;  // px per quadretto nel disegno
+function draw(stepsA = 0, stepsB = 0) {
+  sv.innerHTML = "";
+  const W = LEN * U + 220;
+  sv.setAttribute("viewBox", `-110 -20 ${W} 360`);
+  // strada
+  [[70, "A", PA], [230, "B", PB]].forEach(([y, k, p]) => {
+    el("rect", { x: 0, y: y - 14, width: LEN * U, height: 28, rx: 14, fill: "#F3EBDD" }, sv);
+    if (showUnits) for (let i = 0; i <= LEN; i++) el("line", { x1: i * U, y1: y - 14, x2: i * U, y2: y + 14, stroke: "#cdbf9f", "stroke-width": 2 }, sv);
+    txt(sv, -55, y, "🌼", { "font-size": 52 });
+    txt(sv, LEN * U + 55, y, "🏠", { "font-size": 52 });
+    txt(sv, LEN * U / 2, y + 48, `ape ${k === "A" ? "arancione" : "viola"}: passo lungo ${p} ${p === 1 ? "quadretto" : "quadretti"}`, { "font-size": 22, fill: COL[k] });
+    const n = k === "A" ? stepsA : stepsB;
+    for (let s = 0; s < n; s++) {
+      const x0 = s * p * U, x1 = Math.min((s + 1) * p * U, LEN * U + p * U);
+      el("path", { d: `M ${x0} ${y - 16} Q ${(x0 + x1) / 2} ${y - 16 - p * 16} ${x1} ${y - 16}`, fill: "none", stroke: COL[k], "stroke-width": 4, "stroke-dasharray": "8 6" }, sv);
+      txt(sv, (x0 + x1) / 2, y - 22 - p * 9, s + 1, { "font-size": 20, fill: COL[k] });
+    }
+    const bee = txt(sv, Math.min(n * p, LEN + p) * U, y - 6, "🐝", { "font-size": 44, id: "bee" + k });
+  });
+}
+async function hop(k, p, s) {
+  const bee = $("#bee" + k); const y = k === "A" ? 64 : 224;
+  const x0 = s * p * U, x1 = (s + 1) * p * U;
+  await tween(520, t => { bee.setAttribute("x", x0 + (x1 - x0) * t); bee.setAttribute("y", y - Math.sin(Math.PI * t) * p * 18); });
+}
+$("#go").onclick = async () => {
+  if (busy) return; busy = true;
+  const nA = Math.ceil(LEN / PA), nB = Math.ceil(LEN / PB);
+  let a = 0, b = 0; draw(0, 0);
+  while (a < nA || b < nB) {
+    const jobs = [];
+    if (a < nA) jobs.push(hop("A", PA, a).then(() => a++));
+    if (b < nB) jobs.push(hop("B", PB, b).then(() => b++));
+    await Promise.all(jobs); draw(a, b); await wait(150);
+  }
+  const say = (k, p, n) => LEN % p === 0 ? `<b>${n}</b> passi` : `<b>${n - 1}</b> passi e un pezzetto`;
+  $("#msg").innerHTML = `L'ape arancione fa ${say("A", PA, nA)}, l'ape viola fa ${say("B", PB, nB)}. ${PA > PB ? "Il passo più lungo fa fare meno passi." : PA < PB ? "Il passo più corto fa fare più passi." : "Stesso passo, stessi passi."}`;
+  busy = false;
+};
+$("#reset").onclick = () => { if (busy) return; draw(); $("#msg").innerHTML = "Quanti passi farà ciascuna ape? Prova a prevederlo, poi premi <b>Via!</b>"; };
+$("#hideU").onclick = () => { showUnits = !showUnits; $("#hideU").textContent = showUnits ? "Nascondi i quadretti" : "Mostra i quadretti"; draw(); };
+stepper("#sL", "strada", 4, 24, LEN, v => { LEN = v; draw(); });
+stepper("#sA", "passo arancione", 1, 8, PA, v => { PA = v; draw(); });
+stepper("#sB", "passo viola", 1, 8, PB, v => { PB = v; draw(); });
+draw();
+</script>
+</body>
+</html>

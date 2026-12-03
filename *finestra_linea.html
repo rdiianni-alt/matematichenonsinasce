@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>La finestra sulla linea</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --ink: #1F2A44; --red: #B8352C; --green: #3E8E41; --blue: #2E5B88; --orange: #E0922F; --purple: #7A4E8C; --soft: #5f5e5a; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #fff; font-family: 'Poppins', sans-serif; color: var(--ink); }
+  body { display: flex; flex-direction: column; align-items: center; overflow: hidden; }
+  .top { display: flex; align-items: center; justify-content: center; gap: 14px; padding: 6px 10px 0; flex: none; }
+  .logo { display: flex; align-items: center; gap: 8px; text-decoration: none; }
+  .logo img { width: 42px; height: 42px; object-fit: contain; border-radius: 50%; }
+  .logo span { font-size: 12px; color: var(--soft); }
+  h1 { font-size: clamp(18px, 3vw, 26px); margin: 0; font-weight: 700; }
+  .tabs { display: flex; border: 2px solid var(--ink); border-radius: 999px; overflow: hidden; margin: 8px 0 0; flex: none; flex-wrap: wrap; justify-content: center; }
+  .tabs button { font-family: inherit; font-size: clamp(13px, 1.8vw, 17px); font-weight: 600; border: 0; background: #fff; color: var(--ink); padding: 7px 16px; cursor: pointer; }
+  .tabs button + button { border-left: 2px solid var(--ink); }
+  .tabs button.on { background: var(--ink); color: #fff; }
+  .stage { flex: 1; width: 100%; min-height: 0; position: relative; display: flex; align-items: center; justify-content: center; padding: 6px 12px; }
+  .stage > svg.full { width: 100%; height: 100%; user-select: none; -webkit-user-select: none; touch-action: none; }
+  svg text { font-family: 'Poppins', sans-serif; font-weight: 700; }
+  .msg { flex: none; text-align: center; font-size: clamp(16px, 2.3vw, 23px); font-weight: 600; min-height: 1.6em; margin: 0 16px; max-width: 1150px; }
+  .msg b { color: var(--red); }
+  .bar { flex: none; display: flex; gap: 10px; padding: 6px 12px 14px; flex-wrap: wrap; justify-content: center; align-items: center; }
+  .bar button, .btn { font-family: inherit; font-size: clamp(14px, 1.9vw, 18px); font-weight: 600; border-radius: 999px; padding: 8px 18px; cursor: pointer;
+                border: 2px solid var(--ink); background: #fff; color: var(--ink); }
+  .bar button.main, .btn.main { background: var(--ink); color: #fff; }
+  .bar button:disabled { opacity: .35; cursor: default; }
+  .seg { display: flex; align-items: center; border: 2px solid var(--ink); border-radius: 999px; overflow: hidden; }
+  .seg .lbl { padding: 0 10px 0 14px; font-size: 14px; color: var(--soft); }
+  .bar .seg button { border: 0; border-radius: 0; padding: 8px 12px; }
+  .bar .seg button + button, .bar .seg .lbl + button { border-left: 2px solid var(--ink); }
+  .bar .seg button.on { background: var(--ink); color: #fff; }
+  .stepper { display: flex; align-items: center; border: 2px solid var(--ink); border-radius: 999px; overflow: hidden; font-weight: 600; }
+  .stepper span { padding: 0 8px 0 14px; font-size: 14px; color: var(--soft); }
+  .stepper b { min-width: 1.8em; text-align: center; font-size: 18px; }
+  .bar .stepper button { font-size: 20px; font-weight: 700; border: 0; border-radius: 0; width: 38px; height: 40px; padding: 0; }
+  .numform { display: flex; border: 2px solid var(--ink); border-radius: 999px; overflow: hidden; }
+  .numform input { font-family: inherit; font-size: clamp(14px, 1.9vw, 18px); font-weight: 600; color: var(--ink); border: 0; outline: 0; width: 5.5em; padding: 8px 6px 8px 16px; background: #fff; }
+  .bar .numform button { border: 0; border-left: 2px solid var(--ink); border-radius: 0; padding: 8px 16px; }
+  .keys { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+  .keys button { min-width: 48px; padding: 8px 10px; }
+  .keys button.ok { background: #3E8E41; border-color: #3E8E41; color: #fff; }
+  .keys button.no { background: var(--red); border-color: var(--red); color: #fff; }
+  .err { animation: shake .3s; border-color: var(--red) !important; }
+  @keyframes shake { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+
+  #view { position: relative; width: 100%; height: 100%; overflow: hidden; }
+  #line { position: absolute; top: 50%; left: 0; display: flex; transition: transform .7s cubic-bezier(.6,0,.3,1); }
+  .cell { flex: none; display: flex; align-items: center; justify-content: center; font-weight: 700; border: 2px solid #c9d3df; border-left-width: 1px; border-right-width: 1px;
+          background: #fff; color: var(--ink); transition: opacity .5s, background .3s; cursor: pointer; position: relative; }
+  .cell.ten { border-left: 3px solid var(--red); }
+  .cell.out { opacity: .12; }
+  .cell.hid { color: transparent; background: #F9D9A8; }
+  .cell.hid::after { content: "?"; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #B5701B; }
+  .cell.show { background: #E8F3DA; }
+  #frame { position: absolute; top: 50%; left: 50%; border: 6px solid var(--blue); border-radius: 14px; pointer-events: none; transition: width .4s;
+           box-shadow: 0 0 0 9999px rgba(255,255,255,.45); }
+  #frame::before { content: "la finestra"; position: absolute; top: -34px; left: 50%; transform: translateX(-50%); font-weight: 700; color: var(--blue); font-size: 18px; }
+</style>
+</head>
+<body>
+  <header class="top">
+    <a class="logo" href="https://matematichenonsinasce.com/" target="_blank" rel="noopener">
+      <img src="https://raw.githubusercontent.com/rdiianni-alt/matematichenonsinasce/main/logo.png" alt="Matematiche non si nasce">
+      <span>Matematiche non si nasce</span>
+    </a>
+    <h1>La finestra sulla linea</h1>
+  </header>
+
+  <main class="stage"><div id="view"><div id="line"></div><div id="frame"></div></div></main>
+  <div class="msg" id="msg">Sposta la finestra con le frecce. Che numero viene prima? E dopo? Con <b>Nascondi</b> acceso, ogni salto arriva con un numero già coperto (e potete toccare un numero per coprire quello).</div>
+  <div class="bar">
+    <button id="left" class="main" aria-label="indietro">◀ indietro</button>
+    <button id="right" class="main" aria-label="avanti">avanti ▶</button>
+    <button id="jump">Salta a caso</button>
+    <button id="hide">Nascondi un numero</button>
+    <button id="all">Mostra tutta la linea</button>
+    <div class="seg" id="wsel"><span class="lbl">finestra</span><button data-v="3">3</button><button data-v="5" class="on">5</button><button data-v="10">10</button></div>
+    <div class="seg" id="rsel"><span class="lbl">fino a</span><button data-v="10">10</button><button data-v="20" class="on">20</button><button data-v="100">100</button></div>
+  </div>
+
+<script>
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const NS = "http://www.w3.org/2000/svg";
+function el(tag, attrs, parent) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+function txt(parent, x, y, s, attrs = {}) { const t = el("text", Object.assign({ x, y, "text-anchor": "middle", "dominant-baseline": "central" }, attrs), parent); t.textContent = s; return t; }
+function svgPt(svg, e) { const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; return p.matrixTransform(svg.getScreenCTM().inverse()); }
+const rnd = n => Math.floor(Math.random() * n);
+const pick = a => a[rnd(a.length)];
+const wait = ms => new Promise(r => setTimeout(r, ms));
+function shake(e) { e.classList.remove("err"); void e.offsetWidth; e.classList.add("err"); }
+function tween(dur, fn) { return new Promise(res => { const t0 = performance.now(); const f = now => { const t = Math.min(1, (now - t0) / dur); const k = t < .5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2; fn(k); if (t < 1) requestAnimationFrame(f); else res(); }; requestAnimationFrame(f); }); }
+// gruppi di pulsanti a scelta singola: <div class="seg" id="x"><button data-v="..">
+function segGroup(id, cb) { const g = $(id); g.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; g.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); cb(b.dataset.v, b); }); }
+function stepper(id, label, min, max, val, cb, step = 1, fmt = v => v) {
+  const box = $(id); let v = val;
+  const draw = () => { box.innerHTML = `<span>${label}</span><button aria-label="meno">−</button><b>${fmt(v)}</b><button aria-label="più">+</button>`;
+    const [m, p] = box.querySelectorAll("button"); m.disabled = v - step < min; p.disabled = v + step > max;
+    m.onclick = () => { if (v - step >= min) { v -= step; draw(); cb(v); } }; p.onclick = () => { if (v + step <= max) { v += step; draw(); cb(v); } }; };
+  draw(); return { get: () => v, set: x => { v = x; draw(); } };
+}
+
+let MAX = 20, WIN = 5, start = 3, hidden = null, showAll = false, hideMode = false;
+const line = $("#line"), frame = $("#frame"), view = $("#view");
+let C = 70;
+function build() {
+  line.innerHTML = "";
+  for (let n = 0; n <= MAX; n++) {
+    const c = document.createElement("div"); c.className = "cell" + (n % 10 === 0 && n ? " ten" : ""); c.textContent = n; c.dataset.n = n;
+    c.onclick = () => { const n = +c.dataset.n; if (n === hidden) return reveal();
+      // con "nascondi" acceso, l'insegnante sceglie quale numero coprire toccandolo
+      if (hideMode && n >= start && n < start + WIN) { hidden = n; place(); ask(); } };
+    line.appendChild(c);
+  }
+  layout();
+}
+function layout() {
+  const w = view.clientWidth, h = view.clientHeight;
+  C = Math.max(40, Math.min(110, (w - 60) / (WIN + 4), h / 1.7));
+  line.querySelectorAll(".cell").forEach(c => { c.style.width = C + "px"; c.style.height = C + "px"; c.style.fontSize = C * .48 + "px"; });
+  frame.style.width = WIN * C + 12 + "px"; frame.style.height = C + 12 + "px";
+  frame.style.transform = `translate(-50%, -50%)`;
+  line.style.marginTop = -C / 2 + "px";
+  place();
+}
+function place() {
+  const w = view.clientWidth;
+  line.style.transform = `translateX(${w / 2 - (start + WIN / 2) * C}px)`;
+  line.querySelectorAll(".cell").forEach(c => {
+    const n = +c.dataset.n; c.classList.toggle("out", !showAll && (n < start || n >= start + WIN));
+    c.classList.toggle("hid", n === hidden);
+  });
+}
+// il numero da nascondere viene coperto PRIMA che la linea si muova: così non si legge mai
+function goTo(ns) {
+  start = Math.max(0, Math.min(MAX - WIN + 1, ns));
+  hidden = hideMode ? start + rnd(WIN) : null;
+  place();
+  if (hideMode) ask(); else $("#msg").innerHTML = `Nella finestra vedo i numeri da <b>${start}</b> a <b>${start + WIN - 1}</b>.`;
+}
+function move(d) { goTo(start + d); }
+function ask() {
+  const prev = hidden - 1 >= start ? hidden - 1 : null, next = hidden + 1 < start + WIN ? hidden + 1 : null;
+  $("#msg").innerHTML = `Quale numero è nascosto? ${prev !== null ? `Viene dopo il ${prev}` : ""}${prev !== null && next !== null ? " e " : ""}${next !== null ? `${prev !== null ? "prima" : "Viene prima"} del ${next}` : ""}. Tocca il <b>?</b> per scoprirlo.`;
+}
+function reveal() {
+  const c = line.querySelector(`[data-n="${hidden}"]`); hidden = null; c.classList.remove("hid"); c.classList.add("show");
+  $("#msg").innerHTML = `Era il <b>${c.dataset.n}</b>!`; setTimeout(() => c.classList.remove("show"), 1500);
+}
+$("#left").onclick = () => move(-1);
+$("#right").onclick = () => move(1);
+$("#jump").onclick = () => { let ns; do { ns = rnd(MAX - WIN + 2); } while (ns === start && MAX > WIN); goTo(ns); if (!hideMode) $("#msg").innerHTML = "Che numeri ci sono nella finestra? Leggili."; };
+$("#hide").onclick = () => {
+  hideMode = !hideMode; $("#hide").classList.toggle("main", hideMode);
+  $("#hide").textContent = hideMode ? "Nascondi: acceso" : "Nascondi un numero";
+  if (hideMode) { hidden = start + rnd(WIN); place(); ask(); } else { hidden = null; place(); $("#msg").innerHTML = "Sposta la finestra con le frecce. Che numero viene prima? E dopo?"; }
+};
+$("#all").onclick = () => { showAll = !showAll; $("#all").classList.toggle("main", showAll); $("#all").textContent = showAll ? "Solo la finestra" : "Mostra tutta la linea"; place(); };
+segGroup("#wsel", v => { WIN = +v; layout(); goTo(start); });
+segGroup("#rsel", v => { MAX = +v; build(); goTo(start); });
+window.addEventListener("resize", layout);
+build();
+</script>
+</body>
+</html>

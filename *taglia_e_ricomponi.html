@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Taglia e ricomponi</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --ink: #1F2A44; --red: #B8352C; --blue: #2E5B88; --blue-l: #D6E4F2; --orange: #E0922F; --orange-l: #F9D9A8; --purple: #7A4E8C; --purple-l: #E4D6EC; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #fff; font-family: 'Poppins', sans-serif; color: var(--ink); }
+  body { display: flex; flex-direction: column; align-items: center; overflow: hidden; }
+  .top { display: flex; flex-direction: column; align-items: center; padding-top: 8px; flex: none; }
+  .logo { display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; }
+  .logo img { width: 54px; height: 54px; object-fit: contain; border-radius: 50%; }
+  .logo span { font-size: 13px; color: #5f5e5a; }
+  h1 { font-size: clamp(18px, 3vw, 26px); margin: 4px 0 0; font-weight: 700; }
+  .tabs { display: flex; border: 2px solid var(--ink); border-radius: 999px; overflow: hidden; margin: 10px 0 0; flex: none; }
+  .tabs button { font-family: inherit; font-size: clamp(14px, 1.9vw, 17px); font-weight: 600; border: 0; background: #fff; color: var(--ink); padding: 8px 18px; cursor: pointer; }
+  .tabs button + button { border-left: 2px solid var(--ink); }
+  .tabs button.on { background: var(--ink); color: #fff; }
+  #stage { flex: 1; width: 100%; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 6px 16px; }
+  svg#sv { width: 100%; height: 100%; touch-action: none; }
+  .msg { flex: none; text-align: center; font-size: clamp(16px, 2.3vw, 23px); font-weight: 600; min-height: 2.9em; margin: 0 16px; max-width: 1100px; }
+  .msg b { color: var(--red); }
+  .bar { flex: none; display: flex; gap: 10px; padding: 6px 12px 14px; flex-wrap: wrap; justify-content: center; align-items: center; }
+  .bar > button { font-family: inherit; font-size: clamp(14px, 2vw, 18px); font-weight: 600; border-radius: 999px; padding: 9px 22px; cursor: pointer;
+                  border: 2px solid var(--ink); background: #fff; color: var(--ink); }
+  .bar > button.main { background: var(--ink); color: #fff; min-width: 9em; }
+  .bar > button:disabled { opacity: .4; cursor: default; }
+  .stepper { display: flex; align-items: center; border: 2px solid var(--ink); border-radius: 999px; overflow: hidden; font-weight: 600; }
+  .stepper span { padding: 0 8px 0 14px; font-size: 14px; color: #5f5e5a; }
+  .stepper b { min-width: 1.6em; text-align: center; font-size: 18px; }
+  .stepper button { font-family: inherit; font-size: 20px; font-weight: 700; border: 0; background: #fff; color: var(--ink); width: 38px; height: 40px; cursor: pointer; }
+  .stepper button:disabled { opacity: .3; }
+  .stepper.off { opacity: .35; pointer-events: none; }
+  text { font-family: 'Poppins', sans-serif; font-weight: 700; }
+</style>
+</head>
+<body>
+  <header class="top">
+    <a class="logo" href="https://matematichenonsinasce.com/" target="_blank" rel="noopener">
+      <img src="https://raw.githubusercontent.com/rdiianni-alt/matematichenonsinasce/main/logo.png" alt="Matematiche non si nasce">
+      <span>Matematiche non si nasce</span>
+    </a>
+    <h1>Taglia e ricomponi</h1>
+  </header>
+  <nav class="tabs" id="tabs">
+    <button data-f="par" class="on">Parallelogramma</button><button data-f="tri">Triangolo</button><button data-f="rom">Rombo</button><button data-f="tra">Trapezio</button>
+  </nav>
+  <main id="stage"><svg id="sv"></svg></main>
+  <div class="msg" id="msg"></div>
+  <div class="bar" id="bar">
+    <button id="go" class="main">Taglia</button>
+    <button id="back">Ricomincia</button>
+    <button id="cnt">Conta i quadretti</button>
+    <div class="stepper" id="p1"></div>
+    <div class="stepper" id="p2"></div>
+    <div class="stepper" id="p3"></div>
+    <div class="stepper" id="p4"></div>
+  </div>
+
+<script>
+const $ = s => document.querySelector(s);
+const sv = $("#sv");
+const NS = "http://www.w3.org/2000/svg";
+// parametri per figura: [nome, min, max, valore]
+const FIG = {
+  par: { name: "parallelogramma", params: { b: ["base", 2, 12, 6], h: ["altezza", 1, 8, 4], s: ["spostamento", 1, 6, 2] } },
+  tri: { name: "triangolo", params: { b: ["base", 2, 12, 6], h: ["altezza", 1, 8, 4], s: ["vertice", 0, 12, 2] } },
+  rom: { name: "rombo", params: { D: ["diagonale maggiore", 2, 14, 8], d: ["diagonale minore", 2, 10, 6] } },
+  tra: { name: "trapezio", params: { B: ["base maggiore", 2, 10, 7], b: ["base minore", 1, 9, 3], h: ["altezza", 1, 7, 4], s: ["spostam.", 0, 6, 2] } },
+};
+let fig = "par", P = {}, phase = 0, busy = false, counting = false;
+Object.keys(FIG).forEach(k => { FIG[k].v = {}; Object.entries(FIG[k].params).forEach(([n, a]) => FIG[k].v[n] = a[3]); });
+
+function el(tag, attrs, parent) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+const pts = arr => arr.map(([x, y]) => `${x},${-y}`).join(" ");  // y verso l'alto
+
+// --------- geometria di ogni figura (coordinate in quadretti, y verso l'alto) ---------
+function model() {
+  const v = FIG[fig].v;
+  if (fig === "par") {
+    const { b, h, s } = v;
+    return {
+      pieces: [{ p: [[s, 0], [b, 0], [b + s, h], [s, h]], c: "blue" }, { p: [[0, 0], [s, 0], [s, h]], c: "orange", move: { dx: b, dy: 0 } }],
+      cut: [[s, 0], [s, h]], base: [[0, 0], [b, 0]], hgt: [[b + s, 0], [b + s, h]],
+      extent: [[0, 0], [b + s, h]],
+      verbs: ["Taglia", "Ricomponi"],
+      start: `Il ${FIG[fig].name} ha base <b>${b}</b> e altezza <b>${h}</b>. Riesci a trasformarlo in un rettangolo senza perdere nulla?`,
+      cutMsg: `Tagliamo lungo l'altezza: il triangolo arancione si stacca.`,
+      end: `È diventato un rettangolo di base ${b} e altezza ${h}: stessa estensione! <b>Area = base × altezza = ${b} × ${h} = ${b * h}</b> quadretti.`,
+      area: b * h,
+    };
+  }
+  if (fig === "tri") {
+    const { b, h, s } = v; const M = [(b + s) / 2, h / 2];
+    return {
+      pieces: [{ p: [[0, 0], [b, 0], [s, h]], c: "blue" }, { p: [[0, 0], [b, 0], [s, h]], c: "purple", copy: true, rot: M }],
+      cut: null, base: [[0, 0], [b, 0]], hgt: [[s, 0], [s, h]],
+      extent: [[Math.min(0, s), 0], [Math.max(b, b + s), h]],
+      verbs: ["Raddoppia", "Ruota la copia"],
+      start: `Il triangolo ha base <b>${b}</b> e altezza <b>${h}</b>. Proviamo a costruire una figura che già conosciamo.`,
+      cutMsg: `Facciamo una copia identica del triangolo (viola).`,
+      end: `Due triangoli uguali formano un parallelogramma di base ${b} e altezza ${h}. Il triangolo ne è la metà: <b>Area = base × altezza : 2 = ${b} × ${h} : 2 = ${b * h / 2}</b> quadretti.`,
+      area: b * h / 2,
+    };
+  }
+  if (fig === "rom") {
+    const { D, d } = v; const a = D / 2, c = d / 2;
+    return {
+      pieces: [{ p: [[-a, 0], [a, 0], [0, c]], c: "blue" }, { p: [[0, 0], [a, 0], [0, -c]], c: "orange", move: { dx: -a, dy: c } },
+               { p: [[-a, 0], [0, 0], [0, -c]], c: "purple", move: { dx: a, dy: c } }],
+      cut: [[-a, 0], [a, 0]], cut2: [[0, 0], [0, -c]], base: null, diag: true,
+      extent: [[-a, -c], [a, c]],
+      verbs: ["Taglia", "Ricomponi"],
+      start: `Il rombo ha diagonale maggiore <b>${D}</b> e diagonale minore <b>${d}</b>. Come facciamo a trovare la sua estensione?`,
+      cutMsg: `Tagliamo lungo la diagonale maggiore, poi la metà di sotto lungo la diagonale minore.`,
+      end: `È diventato un rettangolo lungo ${D} e alto ${d} : 2 = ${c}. <b>Area = diagonale maggiore × diagonale minore : 2 = ${D} × ${d} : 2 = ${D * d / 2}</b> quadretti.`,
+      area: D * d / 2,
+    };
+  }
+  const { B, b, h, s } = v; const M = [(B + s + b) / 2, h / 2];
+  return {
+    pieces: [{ p: [[0, 0], [B, 0], [s + b, h], [s, h]], c: "blue" }, { p: [[0, 0], [B, 0], [s + b, h], [s, h]], c: "purple", copy: true, rot: M }],
+    cut: null, base: [[0, 0], [B, 0]], base2: [[s, h], [s + b, h]], hgt: [[s, 0], [s, h]],
+    extent: [[0, 0], [B + b + s, h]],
+    verbs: ["Raddoppia", "Ruota la copia"],
+    start: `Il trapezio ha base maggiore <b>${B}</b>, base minore <b>${b}</b> e altezza <b>${h}</b>.`,
+    cutMsg: `Facciamo una copia identica del trapezio (viola).`,
+    end: `Due trapezi uguali formano un parallelogramma di base ${B} + ${b} = ${B + b} e altezza ${h}. <b>Area = (B + b) × h : 2 = (${B} + ${b}) × ${h} : 2 = ${(B + b) * h / 2}</b> quadretti.`,
+    area: (B + b) * h / 2,
+  };
+}
+
+// --------- disegno ---------
+const COL = { blue: ["#D6E4F2", "#2E5B88"], orange: ["#F9D9A8", "#E0922F"], purple: ["#E4D6EC", "#7A4E8C"] };
+let gMov = [];
+function draw() {
+  P = model();
+  sv.innerHTML = "";
+  // area visibile: figura iniziale + finale, con margine
+  let [[x0, y0], [x1, y1]] = P.extent;
+  if (fig === "rom") { y1 = P.extent[1][1]; }
+  if (fig === "tri" || fig === "tra") { const all = P.pieces[0].p.map(([x, y]) => [2 * P.pieces[1].rot[0] - x, 2 * P.pieces[1].rot[1] - y]); all.forEach(([x, y]) => { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }); }
+  if (fig === "par") x1 = Math.max(x1, P.pieces[1].move.dx + P.extent[1][0] - FIG.par.v.b);
+  const m = 1.6;
+  const vx = Math.floor(x0 - m), vy = Math.floor(-y1 - m), vw = Math.ceil(x1 - x0 + 2 * m), vh = Math.ceil(y1 - y0 + 2 * m + .6);
+  const W = Math.max(vw, 14), H = Math.max(vh, 7);
+  const ox = vx - Math.floor((W - vw) / 2), oy = vy - Math.floor((H - vh) / 2);
+  sv.setAttribute("viewBox", `${ox} ${oy} ${W} ${H}`);
+  // quadretti
+  const gg = el("g", { stroke: "#cfe0ea", "stroke-width": 0.03 }, sv);
+  for (let x = Math.floor(ox); x <= ox + W; x++) el("line", { x1: x, y1: oy, x2: x, y2: oy + H }, gg);
+  for (let y = Math.floor(oy); y <= oy + H; y++) el("line", { x1: ox, y1: y, x2: ox + W, y2: y }, gg);
+  // pezzi
+  gMov = [];
+  P.pieces.forEach((pc, i) => {
+    const g = el("g", {}, sv);
+    const [fill, stroke] = COL[pc.c];
+    const colorNow = (phase === 0 && !pc.copy) ? COL.blue : COL[pc.c];
+    el("polygon", { points: pts(pc.p), fill: colorNow[0], stroke: colorNow[1], "stroke-width": 0.08, "stroke-linejoin": "round", class: "pc" }, g);
+    if (pc.copy && phase === 0) g.style.display = "none";
+    pc.g = g; pc.fill = fill; pc.stroke = stroke;
+    if (phase === 2) setT(pc, 1);
+  });
+  // conteggio quadretti (clip sulla figura)
+  if (counting) drawCount();
+  // linee di taglio
+  if (P.cut && phase >= 1 && phase < 2) {
+    [P.cut, P.cut2].filter(Boolean).forEach(c => el("line", { x1: c[0][0], y1: -c[0][1], x2: c[1][0], y2: -c[1][1], stroke: "#B8352C", "stroke-width": 0.09, "stroke-dasharray": "0.25 0.18" }, sv));
+  }
+  // misure
+  const lab = el("g", {}, sv);
+  const fs = 0.62;
+  const label = (x, y, t, color = "#1F2A44") => { const tx = el("text", { x, y: -y, "font-size": fs, "text-anchor": "middle", "dominant-baseline": "middle", fill: color, "paint-order": "stroke", stroke: "#fff", "stroke-width": 0.18 }, lab); tx.textContent = t; };
+  const v = FIG[fig].v;
+  if (phase < 2 && fig !== "rom") {
+    if (P.base) label((P.base[0][0] + P.base[1][0]) / 2, -0.55, fig === "tra" ? `B = ${v.B}` : `b = ${v.b}`);
+    if (P.base2 && phase < 2) label((P.base2[0][0] + P.base2[1][0]) / 2, v.h + 0.5, `b = ${v.b}`);
+    if (P.hgt && phase < 2) {
+      el("line", { x1: P.hgt[0][0], y1: -P.hgt[0][1], x2: P.hgt[1][0], y2: -P.hgt[1][1], stroke: "#1F2A44", "stroke-width": 0.05, "stroke-dasharray": "0.15 0.12" }, lab);
+      el("rect", { x: P.hgt[0][0], y: -0.35, width: 0.35, height: 0.35, fill: "none", stroke: "#1F2A44", "stroke-width": 0.04 }, lab);
+      label(P.hgt[0][0] + 0.85, v.h / 2, `h = ${v.h}`);
+    }
+  }
+  if (fig === "rom" && phase < 2) {
+    el("line", { x1: -v.D / 2, y1: 0, x2: v.D / 2, y2: 0, stroke: "#1F2A44", "stroke-width": 0.04, "stroke-dasharray": "0.15 0.12" }, lab);
+    el("line", { x1: 0, y1: -v.d / 2, x2: 0, y2: v.d / 2, stroke: "#1F2A44", "stroke-width": 0.04, "stroke-dasharray": "0.15 0.12" }, lab);
+    label(v.D / 4, 0.45, `D = ${v.D}`); label(0.9, -v.d / 4, `d = ${v.d}`);
+  }
+  if (phase === 2) {
+    if (fig === "par") { label(FIG.par.v.s + v.b / 2, -0.55, `b = ${v.b}`); label(v.b + v.s + 0.85, v.h / 2, `h = ${v.h}`); }
+    if (fig === "rom") { label(0, -0.55, `D = ${v.D}`); label(v.D / 2 + 1.1, v.d / 4, `d : 2 = ${v.d / 2}`); }
+    if (fig === "tri") { label(v.b / 2, -0.55, `b = ${v.b}`); }
+    if (fig === "tra") { label((v.B + v.b) / 2, -0.55, `B + b = ${v.B + v.b}`); }
+  }
+  updUI();
+}
+function drawCount() {
+  // numeri nei quadretti interi coperti dalla figura iniziale (a fase 0) o finale (fase 2), mezzi quadretti segnati
+  const polys = P.pieces.filter(pc => !pc.copy || phase === 2).map(pc => transformPts(pc, phase === 2 ? 1 : 0));
+  const inside = (x, y) => polys.some(p => pip(x, y, p));
+  const g = el("g", { "pointer-events": "none" }, sv);
+  let n = 0;
+  const [[ex0, ey0], [ex1, ey1]] = bbox(polys.flat());
+  for (let y = Math.ceil(ey1) - 1; y >= Math.floor(ey0); y--) for (let x = Math.floor(ex0); x < Math.ceil(ex1); x++) {
+    // campiona 4 punti interni: quadretto intero se tutti dentro
+    const s = [[.15, .15], [.85, .15], [.15, .85], [.85, .85]].filter(([a, b]) => inside(x + a, y + b)).length;
+    if (s === 4) { n++; const t = el("text", { x: x + .5, y: -(y + .5), "font-size": .42, "text-anchor": "middle", "dominant-baseline": "middle", fill: "#2E5B88" }, g); t.textContent = n; }
+    else if (s > 0) el("circle", { cx: x + .5, cy: -(y + .5), r: .08, fill: "#E0922F" }, g);
+  }
+}
+function bbox(arr) { const xs = arr.map(p => p[0]), ys = arr.map(p => p[1]); return [[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]]; }
+function pip(x, y, p) { let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const [xi, yi] = p[i], [xj, yj] = p[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; }
+function transformPts(pc, t) {
+  if (pc.move) return pc.p.map(([x, y]) => [x + pc.move.dx * t, y + pc.move.dy * t]);
+  if (pc.rot) { const a = Math.PI * t, [cx, cy] = pc.rot; return pc.p.map(([x, y]) => [cx + (x - cx) * Math.cos(a) - (y - cy) * Math.sin(a), cy + (x - cx) * Math.sin(a) + (y - cy) * Math.cos(a)]); }
+  return pc.p;
+}
+function setT(pc, t) {
+  if (pc.move) pc.g.setAttribute("transform", `translate(${pc.move.dx * t} ${-pc.move.dy * t})`);
+  if (pc.rot) pc.g.setAttribute("transform", `rotate(${-180 * t} ${pc.rot[0]} ${-pc.rot[1]})`);
+}
+function animate(dur, fn, done) {
+  const t0 = performance.now();
+  const ease = t => t < .5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
+  const f = now => { const t = Math.min(1, (now - t0) / dur); fn(ease(t)); if (t < 1) requestAnimationFrame(f); else done && done(); };
+  requestAnimationFrame(f);
+}
+
+// --------- passi ---------
+function updUI() {
+  const go = $("#go");
+  go.textContent = phase === 0 ? P.verbs[0] : phase === 1 ? P.verbs[1] : "Torna indietro";
+  $("#msg").innerHTML = phase === 0 ? P.start : phase === 1 ? P.cutMsg : P.end;
+  document.querySelectorAll(".stepper").forEach(s => s.classList.toggle("off", phase !== 0));
+  $("#cnt").classList.toggle("main", counting);
+}
+$("#go").onclick = () => {
+  if (busy) return;
+  if (phase === 0) { phase = 1; draw(); return; }
+  if (phase === 1) {
+    busy = true; if (counting) { counting = false; }
+    draw();
+    const movers = P.pieces.filter(pc => pc.move || pc.rot);
+    // in un rombo i due pezzi si muovono uno dopo l'altro
+    const run = (i) => {
+      if (i >= movers.length) { phase = 2; busy = false; draw(); return; }
+      animate(1400, t => setT(movers[i], t), () => run(i + 1));
+    };
+    run(0); return;
+  }
+  // torna indietro: animazione inversa
+  busy = true; counting = false;
+  phase = 1; draw();
+  P.pieces.forEach(pc => { if (pc.move || pc.rot) setT(pc, 1); });
+  const movers = P.pieces.filter(pc => pc.move || pc.rot).reverse();
+  const run = (i) => {
+    if (i >= movers.length) { phase = 0; busy = false; draw(); return; }
+    animate(1100, t => setT(movers[i], 1 - t), () => run(i + 1));
+  };
+  run(0);
+};
+$("#back").onclick = () => { if (busy) return; phase = 0; counting = false; draw(); };
+$("#cnt").onclick = () => { if (busy || phase === 1) return; counting = !counting; draw(); };
+
+// --------- parametri ---------
+function steppers() {
+  const ids = ["#p1", "#p2", "#p3", "#p4"];
+  const entries = Object.entries(FIG[fig].params);
+  ids.forEach((id, i) => {
+    const box = $(id);
+    if (!entries[i]) { box.style.display = "none"; return; }
+    box.style.display = "";
+    const [k, [lbl, mn, mx]] = entries[i];
+    box.innerHTML = `<span>${lbl}</span><button aria-label="meno">−</button><b>${FIG[fig].v[k]}</b><button aria-label="più">+</button>`;
+    const [minus, plus] = box.querySelectorAll("button");
+    const step = fig === "rom" ? 2 : 1;
+    const ok = nv => {
+      const v = { ...FIG[fig].v, [k]: nv };
+      if (nv < mn || nv > mx) return false;
+      if (fig === "par" && v.s > v.b) return false;       // il taglio deve stare sulla base
+      if (fig === "tri" && v.s > v.b + 4) return false;
+      if (fig === "tra" && v.b >= v.B) return false;
+      return true;
+    };
+    minus.disabled = !ok(FIG[fig].v[k] - step); plus.disabled = !ok(FIG[fig].v[k] + step);
+    minus.onclick = () => { if (ok(FIG[fig].v[k] - step)) { FIG[fig].v[k] -= step; steppers(); draw(); } };
+    plus.onclick = () => { if (ok(FIG[fig].v[k] + step)) { FIG[fig].v[k] += step; steppers(); draw(); } };
+  });
+}
+$("#tabs").onclick = e => {
+  const b = e.target.closest("button"); if (!b || busy) return;
+  fig = b.dataset.f; phase = 0; counting = false;
+  document.querySelectorAll("#tabs button").forEach(x => x.classList.toggle("on", x === b));
+  steppers(); draw();
+};
+steppers(); draw();
+</script>
+</body>
+</html>

@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lo sviluppo del cubo</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --ink: #1F2A44; --red: #B8352C; --green: #3E8E41; --blue: #2E5B88; --orange: #E0922F; --purple: #7A4E8C; --soft: #5f5e5a; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #fff; font-family: 'Poppins', sans-serif; color: var(--ink); }
+  body { display: flex; flex-direction: column; align-items: center; overflow: hidden; }
+  .top { display: flex; align-items: center; justify-content: center; gap: 14px; padding: 6px 10px 0; flex: none; }
+  .logo { display: flex; align-items: center; gap: 8px; text-decoration: none; }
+  .logo img { width: 42px; height: 42px; object-fit: contain; border-radius: 50%; }
+  .logo span { font-size: 12px; color: var(--soft); }
+  h1 { font-size: clamp(18px, 3vw, 26px); margin: 0; font-weight: 700; }
+  .tabs { display: flex; border: 2px solid var(--ink); border-radius: 999px; overflow: hidden; margin: 8px 0 0; flex: none; flex-wrap: wrap; justify-content: center; }
+  .tabs button { font-family: inherit; font-size: clamp(13px, 1.8vw, 17px); font-weight: 600; border: 0; background: #fff; color: var(--ink); padding: 7px 16px; cursor: pointer; }
+  .tabs button + button { border-left: 2px solid var(--ink); }
+  .tabs button.on { background: var(--ink); color: #fff; }
+  .stage { flex: 1; width: 100%; min-height: 0; position: relative; display: flex; align-items: center; justify-content: center; padding: 6px 12px; }
+  .stage > svg.full { width: 100%; height: 100%; user-select: none; -webkit-user-select: none; touch-action: none; }
+  svg text { font-family: 'Poppins', sans-serif; font-weight: 700; }
+  .msg { flex: none; text-align: center; font-size: clamp(16px, 2.3vw, 23px); font-weight: 600; min-height: 1.6em; margin: 0 16px; max-width: 1150px; }
+  .msg b { color: var(--red); }
+  .bar { flex: none; display: flex; gap: 10px; padding: 6px 12px 14px; flex-wrap: wrap; justify-content: center; align-items: center; }
+  .bar button, .btn { font-family: inherit; font-size: clamp(14px, 1.9vw, 18px); font-weight: 600; border-radius: 999px; padding: 8px 18px; cursor: pointer;
+                border: 2px solid var(--ink); background: #fff; color: var(--ink); }
+  .bar button.main, .btn.main { background: var(--ink); color: #fff; }
+  .bar button:disabled { opacity: .35; cursor: default; }
+  .seg { display: flex; align-items: center; border: 2px solid var(--ink); border-radius: 999px; overflow: hidden; }
+  .seg .lbl { padding: 0 10px 0 14px; font-size: 14px; color: var(--soft); }
+  .bar .seg button { border: 0; border-radius: 0; padding: 8px 12px; }
+  .bar .seg button + button, .bar .seg .lbl + button { border-left: 2px solid var(--ink); }
+  .bar .seg button.on { background: var(--ink); color: #fff; }
+  .stepper { display: flex; align-items: center; border: 2px solid var(--ink); border-radius: 999px; overflow: hidden; font-weight: 600; }
+  .stepper span { padding: 0 8px 0 14px; font-size: 14px; color: var(--soft); }
+  .stepper b { min-width: 1.8em; text-align: center; font-size: 18px; }
+  .bar .stepper button { font-size: 20px; font-weight: 700; border: 0; border-radius: 0; width: 38px; height: 40px; padding: 0; }
+  .numform { display: flex; border: 2px solid var(--ink); border-radius: 999px; overflow: hidden; }
+  .numform input { font-family: inherit; font-size: clamp(14px, 1.9vw, 18px); font-weight: 600; color: var(--ink); border: 0; outline: 0; width: 5.5em; padding: 8px 6px 8px 16px; background: #fff; }
+  .bar .numform button { border: 0; border-left: 2px solid var(--ink); border-radius: 0; padding: 8px 16px; }
+  .keys { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+  .keys button { min-width: 48px; padding: 8px 10px; }
+  .keys button.ok { background: #3E8E41; border-color: #3E8E41; color: #fff; }
+  .keys button.no { background: var(--red); border-color: var(--red); color: #fff; }
+  .err { animation: shake .3s; border-color: var(--red) !important; }
+  @keyframes shake { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+
+  .wrap { display: flex; gap: 14px; width: 100%; height: 100%; align-items: stretch; }
+  .wrap svg { min-width: 0; touch-action: none; user-select: none; }
+  #net { flex: .8; } #sv { flex: 1.4; }
+  .fold { display: flex; align-items: center; gap: 8px; font-weight: 700; color: var(--soft); }
+  .fold input { width: 260px; accent-color: var(--red); height: 28px; }
+</style>
+</head>
+<body>
+  <header class="top">
+    <a class="logo" href="https://matematichenonsinasce.com/" target="_blank" rel="noopener">
+      <img src="https://raw.githubusercontent.com/rdiianni-alt/matematichenonsinasce/main/logo.png" alt="Matematiche non si nasce">
+      <span>Matematiche non si nasce</span>
+    </a>
+    <h1>Lo sviluppo del cubo</h1>
+  </header>
+
+  <nav class="tabs" id="tabs"><button data-v="list" class="on">Gli sviluppi</button><button data-v="quiz">Si chiude?</button><button data-v="make">Disegnalo tu</button></nav>
+  <main class="stage"><div class="wrap"><svg id="net" viewBox="-0.3 -0.3 5.6 5.6"></svg><svg id="sv" viewBox="-260 -230 520 460"></svg></div></main>
+  <div class="msg" id="msg"></div>
+  <div class="bar">
+    <div class="seg" id="kindSel"><span class="lbl">sviluppi</span><button data-v="good" class="on">che si chiudono</button><button data-v="bad">che non si chiudono</button></div>
+    <button id="prev">◀</button><button id="nxt">▶</button>
+    <span class="fold">piatto <input type="range" id="fr" min="0" max="100" value="0"> chiuso</span>
+    <button id="play" class="main">Piega ▶</button>
+    <button id="yes" style="display:none">Sì, si chiude</button><button id="no" style="display:none">No, non si chiude</button>
+    <button id="clear" style="display:none">Pulisci</button>
+  </div>
+
+<script>
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const NS = "http://www.w3.org/2000/svg";
+function el(tag, attrs, parent) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+function txt(parent, x, y, s, attrs = {}) { const t = el("text", Object.assign({ x, y, "text-anchor": "middle", "dominant-baseline": "central" }, attrs), parent); t.textContent = s; return t; }
+function svgPt(svg, e) { const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; return p.matrixTransform(svg.getScreenCTM().inverse()); }
+const rnd = n => Math.floor(Math.random() * n);
+const pick = a => a[rnd(a.length)];
+const wait = ms => new Promise(r => setTimeout(r, ms));
+function shake(e) { e.classList.remove("err"); void e.offsetWidth; e.classList.add("err"); }
+function tween(dur, fn) { return new Promise(res => { const t0 = performance.now(); const f = now => { const t = Math.min(1, (now - t0) / dur); const k = t < .5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2; fn(k); if (t < 1) requestAnimationFrame(f); else res(); }; requestAnimationFrame(f); }); }
+// gruppi di pulsanti a scelta singola: <div class="seg" id="x"><button data-v="..">
+function segGroup(id, cb) { const g = $(id); g.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; g.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); cb(b.dataset.v, b); }); }
+function stepper(id, label, min, max, val, cb, step = 1, fmt = v => v) {
+  const box = $(id); let v = val;
+  const draw = () => { box.innerHTML = `<span>${label}</span><button aria-label="meno">−</button><b>${fmt(v)}</b><button aria-label="più">+</button>`;
+    const [m, p] = box.querySelectorAll("button"); m.disabled = v - step < min; p.disabled = v + step > max;
+    m.onclick = () => { if (v - step >= min) { v -= step; draw(); cb(v); } }; p.onclick = () => { if (v + step <= max) { v += step; draw(); cb(v); } }; };
+  draw(); return { get: () => v, set: x => { v = x; draw(); } };
+}
+
+const netSv = $("#net"), sv = $("#sv");
+// gli 11 sviluppi del cubo (righe dall'alto, # = faccia) e alcuni che non si chiudono
+const GOOD = [
+  [".#..", "####", ".#.."], ["#...", "####", "#..."], ["#...", "####", ".#.."], ["#...", "####", "..#."], ["#...", "####", "...#"],
+  [".#..", "####", "..#."], ["##..", ".###", ".#.."], ["##..", ".###", "..#."], ["##..", ".###", "...#"], ["###..", "..###"], ["##...", ".##..", "..##."],
+].map(r => ({ rows: r, ok: true }));
+const BAD_ALL = [["######"], ["###", "###"], ["##..", "####"], ["####", "#..#"], ["#####", "#...."], ["#..", "###", "#..", "#.."],
+  ["#.#.", "####"], [".#.#", "####"], ["#....", "#####"], [".#...", "#####"], ["###", "#..", "#..", "#.."], ["#..", "###", "..#", "..#"],
+  ["##..", ".##.", "..##"], ["#...", "###.", "..##"], ["..#.", "####", "..#.", "...."], [".##", "##.", "#..", "#.."], ["###.", "#.##"], ["#..", "##.", ".##", "..#"]];
+  ;
+const toCells = rows => { const c = []; rows.forEach((r, y) => [...r].forEach((ch, x) => { if (ch === "#") c.push([x, y]); })); return c; };
+const COLS = ["#B8352C", "#2E5B88", "#3E8E41", "#E0922F", "#7A4E8C", "#1F8A8A"];
+let listKind = "good", deck = [];
+let mode = "list", idx = 0, cells = toCells(GOOD[0].rows), fold = 0, yaw = -35, pitch = 28, quizNet = null, answered = false, playing = false;
+// ---------- matematica 3D ----------
+const add = (a, b) => a.map((v, i) => v + b[i]), sub = (a, b) => a.map((v, i) => v - b[i]), mul = (a, k) => a.map(v => v * k);
+const dot = (a, b) => a.reduce((s, v, i) => s + v * b[i], 0), cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+function rotAround(p, o, k, ang) { // Rodrigues: ruota p attorno alla retta per o con direzione k (unitaria)
+  const v = sub(p, o), c = Math.cos(ang), s = Math.sin(ang);
+  return add(o, add(add(mul(v, c), mul(cross(k, v), s)), mul(k, dot(k, v) * (1 - c))));
+}
+let tree = null;
+function buildTree() {
+  if (!cells.length) { tree = { root: -1, par: [], hinge: [], connected: false }; return; }
+  // radice: la faccia con più vicine; ogni altra faccia si attacca alla prima vicina trovata (visita in ampiezza)
+  const key = c => c.join(","), set = new Map(cells.map((c, i) => [key(c), i]));
+  const nb = c => [[1, 0], [-1, 0], [0, 1], [0, -1]].map(d => [c[0] + d[0], c[1] + d[1]]).filter(n => set.has(key(n)));
+  let root = 0; cells.forEach((c, i) => { if (nb(c).length > nb(cells[root]).length) root = i; });
+  const par = new Array(cells.length).fill(-1), seen = new Set([root]), q = [root];
+  while (q.length) { const i = q.shift(); nb(cells[i]).forEach(n => { const j = set.get(key(n)); if (!seen.has(j)) { seen.add(j); par[j] = i; q.push(j); } }); }
+  const connected = seen.size === cells.length;
+  const hinge = par.map((p, j) => { if (p < 0) return null; const [cx, cy] = cells[j], [px, py] = cells[p];
+    // lato in comune (nel piano z = 0) e verso di rotazione che porta la faccia "in su"
+    let a, b; if (cx !== px) { const x = Math.max(cx, px); a = [x, cy, 0]; b = [x, cy + 1, 0]; } else { const y = Math.max(cy, py); a = [cx, y, 0]; b = [cx + 1, y, 0]; }
+    const k = mul(sub(b, a), 1), ctr = [cx + .5, cy + .5, 0]; const test = rotAround(ctr, a, k, Math.PI / 2);
+    return { a, k, sgn: test[2] > 0 ? 1 : -1 }; });
+  tree = { root, par, hinge, connected };
+}
+function worldPts(j, t) { // i 4 vertici della faccia j piegata della frazione t
+  const [x, y] = cells[j]; let pts = [[x, y, 0], [x + 1, y, 0], [x + 1, y + 1, 0], [x, y + 1, 0]];
+  for (let f = j; tree.par[f] >= 0; f = tree.par[f]) { const h = tree.hinge[f]; pts = pts.map(p => rotAround(p, h.a, h.k, h.sgn * t * Math.PI / 2)); }
+  return pts;
+}
+function closes() { // si chiude se, piegato del tutto, le 6 facce hanno 6 centri diversi
+  if (cells.length !== 6 || !tree.connected) return false;
+  const cs = cells.map((_, j) => { const p = worldPts(j, 1); return mul(p.reduce(add), .25).map(v => Math.round(v * 100) / 100).join(","); });
+  return new Set(cs).size === 6;
+}
+// ---------- disegno ----------
+function drawNet() {
+  netSv.innerHTML = "";
+  const N = 5; for (let x = 0; x < N; x++) for (let y = 0; y < N; y++) {
+    const i = cells.findIndex(c => c[0] === x && c[1] === y);
+    const ov = i >= 0 && fold > .97 && (problems() || { over: new Set() }).over.has(i);
+    const r = el("rect", { x: x + .04, y: y + .04, width: .92, height: .92, rx: .06, fill: i >= 0 ? COLS[i % 6] : mode === "make" ? "#F6F9FC" : "#fff", stroke: ov ? "#B8352C" : i >= 0 ? "#1F2A44" : mode === "make" ? "#cfe0ea" : "none", "stroke-width": ov ? .12 : .04 }, netSv);
+    if (mode === "make") r.addEventListener("pointerdown", () => toggle(x, y));
+  }
+  if (tree && tree.root >= 0 && cells.length) { const [x, y] = cells[tree.root]; el("circle", { cx: x + .5, cy: y + .5, r: .12, fill: "#fff" }, netSv); }
+}
+function draw3d() {
+  sv.innerHTML = "";
+  if (!cells.length) return;
+  const ctr0 = mul(cells.reduce((s, c) => add(s, [c[0] + .5, c[1] + .5, 0]), [0, 0, 0]), 1 / cells.length);
+  // centro della vista: a metà piegatura si sposta verso il centro del cubo
+  const rp = worldPts(tree.root, 0), cubeC = add(mul(rp.reduce(add), .25), [0, 0, .5]);
+  const C = add(mul(ctr0, 1 - fold), mul(cubeC, fold));
+  const cy = Math.cos(yaw * Math.PI / 180), sy = Math.sin(yaw * Math.PI / 180), cp = Math.cos(pitch * Math.PI / 180), sp = Math.sin(pitch * Math.PI / 180);
+  const S = 125 - 40 * (1 - fold);
+  const proj = p => { let [x, y, z] = sub(p, C); 
+    const x1 = x * cy - y * sy, y1 = x * sy + y * cy;                         // giro attorno all'asse verticale
+    const y2 = y1 * cp - z * sp, z2 = y1 * sp + z * cp;                       // inclinazione
+    return [x1 * S, y2 * S, z2]; };
+  const bad = fold > .97 ? problems() : null;
+  const faces = cells.map((_, j) => { let W = worldPts(j, fold);
+    if (bad && bad.lift[j]) { const c = mul(W.reduce(add), .25), n = sub(c, cubeC), ln = Math.hypot(...n); W = W.map(p => add(p, mul(n, bad.lift[j] * .22 / ln))); }
+    const P = W.map(proj); return { j, P, z: P.reduce((s, p) => s + p[2], 0) / 4 }; });
+  faces.sort((a, b) => a.z - b.z);
+  faces.forEach(({ j, P }) => { const over = bad && bad.over.has(j);
+    el("polygon", { points: P.map(p => `${p[0]},${p[1]}`).join(" "), fill: COLS[j % 6], "fill-opacity": over ? .55 : .88, stroke: over ? "#B8352C" : "#1F2A44", "stroke-width": over ? 7 : 3, "stroke-linejoin": "round" }, sv); });
+  if (bad) bad.holes.forEach(h => { const P = h.map(proj);
+    el("polygon", { points: P.map(p => `${p[0]},${p[1]}`).join(" "), fill: "#B8352C", "fill-opacity": .08, stroke: "#B8352C", "stroke-width": 5, "stroke-dasharray": "12 8", "stroke-linejoin": "round" }, sv); });
+}
+// facce sovrapposte e posti vuoti del cubo, a sviluppo chiuso
+function problems() {
+  if (cells.length !== 6 || !tree.connected) return null;
+  const rp = worldPts(tree.root, 0), cc = add(mul(rp.reduce(add), .25), [0, 0, .5]);
+  const key = v => v.map(x => Math.round(x * 100) / 100).join(",");
+  const cen = cells.map((_, j) => mul(worldPts(j, 1).reduce(add), .25)), count = {};
+  cen.forEach(c => count[key(c)] = (count[key(c)] || 0) + 1);
+  const over = new Set(cells.map((_, j) => j).filter(j => count[key(cen[j])] > 1));
+  const lift = {}, seen = {}; [...over].forEach(j => { const k = key(cen[j]); lift[j] = seen[k] || 0; seen[k] = (seen[k] || 0) + 1; });
+  const holes = [];
+  [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]].forEach(n => {
+    const c = add(cc, mul(n, .5)); if (count[key(c)]) return;
+    const u = n[0] ? [0, 1, 0] : [1, 0, 0], w = cross(n, u);
+    holes.push([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => add(c, add(mul(u, a * .5), mul(w, b * .5))))); });
+  const holeN = holes.length ? holes.map(h => sub(mul(h.reduce(add), .25), cc)) : [];
+  return over.size || holes.length ? { over, holes, lift, holeN } : null;
+}
+function draw() { drawNet(); draw3d(); $("#fr").value = Math.round(fold * 100); }
+// ruotare la vista trascinando
+sv.addEventListener("pointerdown", e => { try { sv.setPointerCapture(e.pointerId); } catch (_) {} let lx = e.clientX, ly = e.clientY;
+  const mv = ev => { yaw += (ev.clientX - lx) * .5; pitch = Math.max(-80, Math.min(80, pitch + (ev.clientY - ly) * .5)); lx = ev.clientX; ly = ev.clientY; draw3d(); };
+  const up = () => { sv.removeEventListener("pointermove", mv); sv.removeEventListener("pointerup", up); };
+  sv.addEventListener("pointermove", mv); sv.addEventListener("pointerup", up); });
+$("#fr").addEventListener("input", e => { stopPlay(); fold = e.target.value / 100; draw3d(); afterFold(); });
+let anim = 0;
+function stopPlay() { anim++; playing = false; $("#play").textContent = fold >= 1 ? "Riapri ◀" : "Piega ▶"; }
+$("#play").onclick = async () => {
+  if (playing) { stopPlay(); return; }
+  if (mode === "make" && cells.length !== 6) { say("Servono esattamente <b>6</b> quadrati attaccati per i lati."); return; }
+  if (mode === "quiz" && !answered) { say("Prima rispondete: secondo voi si chiude?"); return; }
+  const my = ++anim, from = fold, to = fold >= 1 ? 0 : 1; playing = true; $("#play").textContent = "Ferma ❚❚";
+  const t0 = performance.now(), dur = 4000 * Math.abs(to - from);
+  await new Promise(res => { const f = now => { if (my !== anim) return res(); const k = Math.min(1, (now - t0) / dur); fold = from + (to - from) * k; draw3d(); $("#fr").value = Math.round(fold * 100); if (k < 1) requestAnimationFrame(f); else res(); }; requestAnimationFrame(f); });
+  if (my === anim) { stopPlay(); afterFold(); }
+};
+function afterFold() { if (fold < .999) return; say(result()); drawNet(); showHole(); }
+async function showHole() {
+  const b = problems(); if (!b || !b.holeN.length) return;
+  const n = b.holeN[0]; let best = null;
+  for (const ya of [-145, -35, 35, 145]) for (const pi of [-32, 32]) {   // viste "di sbieco": si vedono tre facce, una è il buco
+    const cy = Math.cos(ya * Math.PI / 180), sy = Math.sin(ya * Math.PI / 180), cp = Math.cos(pi * Math.PI / 180), sp = Math.sin(pi * Math.PI / 180);
+    const y1 = n[0] * sy + n[1] * cy, depth = y1 * sp + n[2] * cp, score = depth + (pi > 0 ? .01 : 0);
+    if (!best || score > best.s) best = { s: score, ya, pi }; }
+  const y0 = yaw, p0 = pitch; let dy = best.ya - y0; dy = ((dy + 540) % 360) - 180;
+  const my = anim; await tween(1200, k => { if (my !== anim) return; yaw = y0 + dy * k; pitch = p0 + (best.pi - p0) * k; draw3d(); });
+}
+function result() {
+  if (cells.length !== 6) return "Servono esattamente 6 quadrati.";
+  if (!tree.connected) return "Le facce devono toccarsi lungo un lato: questo sviluppo è staccato in più pezzi.";
+  return closes() ? "Si chiude: è uno <b>sviluppo del cubo</b>! Ogni faccia ha trovato il suo posto. 🎉" : "<b>Non si chiude</b>: le facce bordate di rosso finiscono una sopra l'altra e resta un buco (il quadrato tratteggiato).";
+}
+function say(t) { $("#msg").innerHTML = t; }
+function setNet(rows) { cells = toCells(rows); fold = 0; buildTree(); stopPlay(); draw(); }
+const LIST = () => listKind === "good" ? GOOD.map(g => g.rows) : BAD;
+function sayList() { const n = LIST().length; say(listKind === "good" ? `Sviluppo <b>${idx + 1}</b> di ${n}: questo si chiude. Muovi la barra per piegarlo piano piano, o premi Piega. Trascina il disegno per girarlo.`
+  : `Esempio <b>${idx + 1}</b> di ${n}: sono 6 quadrati, ma <b>non</b> formano un cubo. Piegatelo: dove si sovrappongono le facce? Dove resta il buco?`); }
+function showList(d) { const L = LIST(); idx = ((idx + d) % L.length + L.length) % L.length; setNet(L[idx]); sayList(); }
+$("#prev").onclick = () => showList(-1);
+$("#nxt").onclick = () => showList(1);
+segGroup("#kindSel", v => { listKind = v; idx = 0; showList(0); });
+function newQuiz() {
+  if (!deck.length) { const g = GOOD.map(x => x.rows).sort(() => Math.random() - .5), b = BAD.slice().sort(() => Math.random() - .5);
+    const n = Math.min(g.length, b.length); for (let i = 0; i < n; i++) deck.push(...(Math.random() < .5 ? [g[i], b[i]] : [b[i], g[i]])); }
+  quizNet = { rows: deck.shift() }; setNet(quizNet.rows); answered = false; say("Guardate lo sviluppo a sinistra: piegandolo, si chiude a formare un cubo?"); }
+function answer(v) { if (answered) return; answered = true; const real = closes(); say((v === real ? "Giusto! " : "Non proprio. ") + "Ora premete <b>Piega</b> e controllate."); }
+$("#yes").onclick = () => answer(true); $("#no").onclick = () => answer(false);
+function toggle(x, y) {
+  const i = cells.findIndex(c => c[0] === x && c[1] === y);
+  if (i >= 0) cells.splice(i, 1); else if (cells.length < 6) cells.push([x, y]); else { say("Ci sono già 6 facce: toccane una per toglierla."); return; }
+  fold = 0; buildTree(); draw();
+  say(cells.length < 6 ? `Tocca i quadretti per scegliere le facce: ne hai <b>${cells.length}</b> su 6.` : "Hai 6 facce. Premi <b>Piega</b>: si chiuderà?");
+}
+$("#clear").onclick = () => { cells = []; fold = 0; buildTree(); draw(); say("Tocca 6 quadretti attaccati per i lati."); };
+segGroup("#tabs", v => {
+  mode = v; const show = (id, on) => $(id).style.display = on ? "" : "none";
+  show("#prev", v === "list"); show("#nxt", v === "list"); show("#yes", v === "quiz"); show("#no", v === "quiz"); show("#clear", v === "make");
+  show("#kindSel", v === "list");
+  if (v === "quiz") { show("#nxt", true); $("#nxt").onclick = newQuiz; } else $("#nxt").onclick = () => showList(1);
+  if (v === "list") showList(0); else if (v === "quiz") newQuiz(); else { cells = []; fold = 0; buildTree(); draw(); say("Tocca 6 quadretti attaccati per i lati, poi premi Piega."); }
+});
+// tengo solo quelli che davvero non si chiudono (6 quadrati attaccati per i lati)
+const BAD = BAD_ALL.filter(r => { cells = toCells(r); buildTree(); return cells.length === 6 && tree.connected && !closes(); });
+cells = toCells(GOOD[0].rows); buildTree(); draw(); sayList();
+</script>
+</body>
+</html>

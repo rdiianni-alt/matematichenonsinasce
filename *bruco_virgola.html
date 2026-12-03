@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Il bruco con la virgola</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --c: 46px;
+    --green: #9CCB5B; --green-d: #4F8A2B; --green-l: #C9E6A0;
+    --orange: #F2B45C; --orange-d: #B5701B; --orange-l: #F9D9A8;
+    --ink: #1F2A44; --red: #B8352C; --gray: #D2D2D2; --gray-t: #5E5E5E;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #fff; font-family: 'Poppins', sans-serif; color: var(--ink); }
+  body { display: flex; flex-direction: column; align-items: center; overflow: hidden; }
+  .top { display: flex; flex-direction: column; align-items: center; padding-top: 8px; flex: none; }
+  .logo { display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; }
+  .logo img { width: 54px; height: 54px; object-fit: contain; border-radius: 50%; }
+  .logo span { font-size: 13px; color: #5f5e5a; }
+  h1 { font-size: clamp(18px, 3vw, 26px); margin: 4px 0 0; font-weight: 700; }
+
+  .tabs { display: flex; border: 2px solid var(--ink); border-radius: 999px; overflow: hidden; margin: 10px 0 0; flex: none; }
+  .tabs button { font-family: inherit; font-size: clamp(14px, 1.9vw, 17px); font-weight: 600; border: 0; background: #fff; color: var(--ink);
+                 padding: 8px 18px; cursor: pointer; }
+  .tabs button + button { border-left: 2px solid var(--ink); }
+  .tabs button.on { background: var(--ink); color: #fff; }
+
+  .mode { display: none; flex: 1; width: 100%; flex-direction: column; align-items: center; min-height: 0; }
+  .mode.on { display: flex; }
+  .stage { position: relative; flex: 1; width: 100%; overflow: hidden; min-height: 0; }
+
+  .bar { flex: none; display: flex; gap: 10px; padding: 8px 12px 14px; flex-wrap: wrap; justify-content: center; align-items: center; }
+  .bar button, .pill { font-family: inherit; font-size: clamp(14px, 2vw, 18px); font-weight: 600; border-radius: 999px;
+                padding: 9px 22px; cursor: pointer; border: 2px solid var(--ink); background: #fff; color: var(--ink); }
+  .bar button.main { background: var(--ink); color: #fff; min-width: 8em; }
+  .bar button:disabled { opacity: .4; cursor: default; }
+  .seg-choice { display: flex; align-items: center; border: 2px solid var(--ink); border-radius: 999px; overflow: hidden; }
+  .seg-choice .lbl { padding: 0 10px 0 14px; font-size: 14px; color: #5f5e5a; }
+  .bar .seg-choice button { border: 0; border-radius: 0; padding: 9px 13px; min-width: 0; }
+  .bar .seg-choice button + button, .bar .seg-choice .lbl + button { border-left: 2px solid var(--ink); }
+  .bar .seg-choice button.on { background: var(--ink); color: #fff; }
+  .numform { display: flex; border: 2px solid var(--ink); border-radius: 999px; overflow: hidden; }
+  .numform input { font-family: inherit; font-size: clamp(14px, 2vw, 18px); font-weight: 600; color: var(--ink); border: 0; outline: 0;
+                   width: 6.5em; padding: 9px 6px 9px 16px; background: #fff; }
+  .bar .numform button { border: 0; border-left: 2px solid var(--ink); border-radius: 0; padding: 9px 16px; }
+  .err { animation: shake .3s; border-color: var(--red) !important; }
+  @keyframes shake { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+
+  /* ---------- bruco: come il bruco posizionale, con le zone grigie che si piegano a fisarmonica ---------- */
+  #m1 { --u: calc(var(--c) / 24); --H: calc(var(--u) * 42); --band: calc(var(--u) * 6); }
+  #stage { perspective: 1800px; perspective-origin: 50% 40%; }
+  #wrap { position: absolute; left: 0; top: 50%; transition: transform 1.3s cubic-bezier(.6,0,.3,1); transform-style: preserve-3d; }
+  #bruco { position: absolute; left: 0; top: 0; transform-style: preserve-3d; }
+  #bruco .head { position: absolute; left: 0; top: calc(var(--u) * -12); width: calc(var(--u) * 54); height: calc(var(--u) * 58); }
+  .bseg { position: absolute; top: 0; height: var(--H); transform-origin: 0 50%; transform-style: preserve-3d;
+          transform: translateZ(0) rotateY(0deg); transition: transform 1.3s cubic-bezier(.6,0,.3,1); }
+  .bseg .bseg { left: 100%; }
+  #A { left: calc(var(--u) * 52); }
+  .bwin { background: var(--green); }
+  .bwin .bt, .bwin .bb { position: absolute; left: 0; right: 0; height: var(--band); }
+  .bwin .bt { top: 0;
+    background: radial-gradient(circle at 50% 50%, var(--green-l) 0 calc(var(--u) * 1.5), transparent calc(var(--u) * 1.6)) 0 0 / var(--c) 100% repeat-x; }
+  .bwin .bb { bottom: 0;
+    background:
+      radial-gradient(ellipse calc(var(--u) * 2.3) calc(var(--u) * 1.65) at 34% 55%, var(--green-d) 98%, transparent 100%) 0 0 / var(--c) 100% repeat-x,
+      radial-gradient(ellipse calc(var(--u) * 2.3) calc(var(--u) * 1.65) at 66% 55%, var(--green-d) 98%, transparent 100%) 0 0 / var(--c) 100% repeat-x; }
+  .bwin .mid { position: absolute; left: 0; right: 0; top: var(--band); bottom: var(--band); background: #fff; }
+  .bcard { position: absolute; top: calc(var(--band) + var(--u) * 0.5); left: calc(var(--u) * 0.5);
+           height: calc(var(--u) * 29); background: #fff; border: 1px solid #9a9a9a; display: flex; cursor: pointer;
+           user-select: none; -webkit-user-select: none; }
+  .bcard span { width: var(--c); flex: none; display: flex; align-items: center; justify-content: center;
+                font-weight: 700; font-size: calc(var(--c) * 0.74); line-height: 1; color: #000; }
+  .bcard span + span { border-left: 1px solid #ececec; }
+  .bcard span:first-child { margin-left: calc(var(--u) * -0.5); }
+  .bcard span.cm { width: calc(var(--c) * .45); color: var(--red); border-left: 0; }
+  .bcard span.cm + span { border-left: 0; }
+  .bgray { background: var(--gray); }
+  .bplus { position: absolute; top: 50%; width: var(--c); transform: translateY(-50%); text-align: center;
+           font-weight: 700; font-size: calc(var(--c) * 0.9); line-height: 1; color: var(--gray-t); }
+  #bruco .tail { position: absolute; left: calc(100% - var(--u) * 4); top: 0; width: calc(var(--u) * 60); height: var(--H); }
+  /* piegato: per gli interi le zone grigie vanno davanti e coprono gli zeri a destra;
+     per i decimali vanno dietro, così il cartellino prima copre gli zeri a sinistra ("0," e gli zeri dopo la virgola) */
+  .folded .bgray { transform: translateZ(1px) rotateY(-180deg); }
+  .folded .bwin.inner { transform: translateZ(-1px) rotateY(180deg); }
+  .folded .bgray.dec { transform: translateZ(-1px) rotateY(180deg); }
+  .folded .bwin.dec { transform: translateZ(1px) rotateY(-180deg); }
+  #ctrl { position: absolute; left: 0; top: 0; }
+  .notrans .bseg, .notrans .arrow, .notrans .frac { transition: none !important; }
+  .arrow { position: absolute; transform: translateX(-50%); width: calc(var(--c) * 0.95); height: calc(var(--c) * 0.62);
+           border: 0; border-radius: 10px; background: #f1f1f1; color: var(--ink); cursor: pointer;
+           display: flex; align-items: center; justify-content: center; padding: 0;
+           transition: left 1.3s cubic-bezier(.6,0,.3,1); }
+  .arrow:hover { background: #e4e4e4; }
+  .arrow svg { width: 50%; height: 70%; }
+  .frac { position: absolute; transform: translateX(-50%); font-weight: 700; color: var(--green-d);
+          font-size: calc(var(--c) * .42); opacity: 0; transition: opacity .4s, left 1.3s cubic-bezier(.6,0,.3,1); white-space: nowrap;
+          display: flex; flex-direction: column; align-items: center; line-height: 1.05; }
+  .frac i { font-style: normal; border-top: 2px solid currentColor; padding-top: 1px; }
+  .showfrac .frac { opacity: 1; }
+  #reading { position: absolute; left: 0; right: 0; bottom: 10px; text-align: center; font-size: clamp(16px, 2.4vw, 24px); font-weight: 600; }
+  #reading b { color: var(--red); }
+
+  /* ---------- confronta ---------- */
+  .grid { display: grid; gap: 4px; align-items: center; justify-content: center; margin: auto; }
+  .grid .h { text-align: center; font-weight: 700; color: #5f5e5a; font-size: clamp(14px, 2vw, 20px); }
+  .grid .h.cm { color: var(--red); }
+  .tile { height: calc(var(--c) * 1.35); border-radius: 6px; background: #fff; border: 3px solid var(--green); display: flex; align-items: center;
+          justify-content: center; font-weight: 700; font-size: calc(var(--c) * .82); transition: background .3s, border-color .3s, color .3s; }
+  .tile.b { border-color: var(--orange); }
+  .tile.empty { border: 2px dashed #ddd; background: transparent; }
+  .tile.zero { color: #9a9a9a; border-style: dashed; }
+  .tile.eq { background: #E8F3DA; }
+  .tile.diff { background: #FBE3E1; border-color: var(--red); color: var(--red); }
+  .comma { font-weight: 700; color: var(--red); font-size: calc(var(--c) * .9); text-align: center; }
+  .rowlbl { font-weight: 700; font-size: clamp(14px, 2vw, 20px); padding-right: 8px; }
+  .grid .h .ord { display: inline-flex; align-items: center; justify-content: center; width: 1.4em; height: 1.4em; margin-left: .3em; border-radius: 50%;
+                  background: #2E5B88; color: #fff; font-size: .75em; vertical-align: middle; }
+  .sentence { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; gap: calc(var(--c) * .3); margin-top: calc(var(--c) * .35);
+              font-weight: 700; font-size: calc(var(--c) * .95); }
+  .sentence .na, .sentence .nb { padding: 2px calc(var(--c) * .3); border-radius: 10px; border: 3px solid var(--green); }
+  .sentence .nb { border-color: var(--orange); }
+  .sentence .lab { font-size: .5em; color: var(--green-d); } .sentence .lab.b { color: var(--orange-d); }
+  .sentence .slot { min-width: calc(var(--c) * 1.2); text-align: center; border: 3px dashed #9a9a9a; border-radius: 10px; color: #9a9a9a; }
+  .sentence .slot.on { border: 3px solid var(--ink); color: var(--ink); }
+  .sentence .slot.ok { border: 3px solid #4F8A2B; background: #4F8A2B; color: #fff; }
+  .sentence .slot.no { border: 3px solid var(--red); background: var(--red); color: #fff; }
+  .signs { display: flex; gap: 10px; justify-content: center; margin: 4px 0; grid-column: 1 / -1; }
+  .signs button { font-family: inherit; font-size: calc(var(--c) * .8); font-weight: 700; width: calc(var(--c) * 1.4); height: calc(var(--c) * 1.2);
+                  border-radius: 14px; border: 2px solid var(--ink); background: #fff; color: var(--ink); cursor: pointer; }
+  .signs button.on { background: var(--ink); color: #fff; }
+  .signs button.ok { background: #4F8A2B; border-color: #4F8A2B; color: #fff; }
+  .signs button.no { background: var(--red); border-color: var(--red); color: #fff; }
+  .msg { text-align: center; font-size: clamp(16px, 2.3vw, 22px); font-weight: 600; min-height: 1.6em; margin: 6px 12px; }
+  .msg b { color: var(--red); }
+
+  /* ---------- scivolo ---------- */
+  .table { position: relative; margin: auto; }
+  .col { position: absolute; top: 0; bottom: 0; border-left: 1px dotted #c9c9c9; }
+  .colh { position: absolute; top: 0; text-align: center; font-weight: 700; color: #5f5e5a; font-size: clamp(14px, 2vw, 20px); }
+  .bigcomma { position: absolute; font-weight: 700; color: var(--red); text-align: center; }
+  .dt { position: absolute; border-radius: 6px; background: #fff; border: 3px solid var(--green); display: flex; align-items: center; justify-content: center;
+        font-weight: 700; transition: transform .9s cubic-bezier(.6,0,.3,1), opacity .4s; }
+  .dt.ph { border: 2px dashed #bbb; color: #9a9a9a; }
+  .eqline { text-align: center; font-size: clamp(18px, 2.8vw, 30px); font-weight: 700; min-height: 1.5em; }
+  .eqline b { color: var(--red); }
+  .ops { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+  .ops button.mul { border-color: #2E5B88; color: #2E5B88; }
+  .ops button.div { border-color: #7A4E8C; color: #7A4E8C; }
+</style>
+</head>
+<body>
+  <header class="top">
+    <a class="logo" href="https://matematichenonsinasce.com/" target="_blank" rel="noopener">
+      <img src="https://raw.githubusercontent.com/rdiianni-alt/matematichenonsinasce/main/logo.png" alt="Matematiche non si nasce">
+      <span>Matematiche non si nasce</span>
+    </a>
+    <h1>Il bruco con la virgola</h1>
+  </header>
+  <nav class="tabs" id="tabs">
+    <button data-m="m1" class="on">Componi</button><button data-m="m2">Confronta</button><button data-m="m3">× e : 10, 100, 1000</button>
+  </nav>
+
+  <!-- MODALITÀ 1: il bruco -->
+  <section class="mode on" id="m1">
+    <main class="stage" id="stage"><div id="wrap"></div><div id="reading"></div></main>
+    <div class="bar">
+      <button id="fold" class="main">Piega</button>
+      <button id="rnd">Numero a caso</button>
+      <form class="numform" id="numForm" autocomplete="off">
+        <input id="numIn" inputmode="decimal" placeholder="es. 3,47 o 12'345" aria-label="Scrivi un numero con la virgola">
+        <button type="submit">Componi</button>
+      </form>
+      <div class="seg-choice" id="isel"><span class="lbl">interi</span><button data-n="1" class="on">1</button><button data-n="2">2</button><button data-n="3">3</button><button data-n="4">4</button><button data-n="5">5</button><button data-n="6">6</button></div>
+      <div class="seg-choice" id="dsel"><span class="lbl">decimali</span><button data-n="0">0</button><button data-n="1">1</button><button data-n="2" class="on">2</button><button data-n="3">3</button></div>
+      <button id="fr">Frazioni</button>
+    </div>
+  </section>
+
+  <!-- MODALITÀ 2: confronto -->
+  <section class="mode" id="m2">
+    <main class="stage" style="display:flex;flex-direction:column;align-items:center;justify-content:center">
+      <div class="grid" id="cgrid"></div>
+      <div class="msg" id="cmsg"></div>
+    </main>
+    <div class="bar">
+      <button id="cnew" class="main">Nuova coppia</button>
+      <button id="czeri">Aggiungi gli zeri</button>
+      <button id="ccheck">Controlla</button>
+      <form class="numform" id="cForm" autocomplete="off">
+        <input id="cIn" placeholder="es. 0,5 e 0,45" aria-label="Scrivi due numeri" style="width:9em">
+        <button type="submit">Usa</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- MODALITÀ 3: scivolo -->
+  <section class="mode" id="m3">
+    <main class="stage" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px">
+      <div class="table" id="stab"></div>
+      <div class="eqline" id="seq"></div>
+    </main>
+    <div class="bar">
+      <div class="ops" id="sops">
+        <button class="mul" data-k="1">× 10</button><button class="mul" data-k="2">× 100</button><button class="mul" data-k="3">× 1000</button>
+        <button class="div" data-k="-1">: 10</button><button class="div" data-k="-2">: 100</button><button class="div" data-k="-3">: 1000</button>
+      </div>
+      <button id="srnd">Numero a caso</button>
+      <form class="numform" id="sForm" autocomplete="off">
+        <input id="sIn" inputmode="decimal" placeholder="es. 3,47" aria-label="Scrivi un numero">
+        <button type="submit">Usa</button>
+      </form>
+    </div>
+  </section>
+
+<script>
+/* =================== utilità =================== */
+const $ = s => document.querySelector(s);
+const PLACE_NAMES = { 3: "migliaia", 2: "centinaia", 1: "decine", 0: "unità", "-1": "decimi", "-2": "centesimi", "-3": "millesimi" };
+const PLACE_SHORT = { 3: "k", 2: "h", 1: "da", 0: "u", "-1": "d", "-2": "c", "-3": "m" };
+const ARR_UP = `<svg viewBox="0 0 20 12"><path d="M2 10 L10 2 L18 10" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const ARR_DN = `<svg viewBox="0 0 20 12"><path d="M2 2 L10 10 L18 2" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+function shake(el) { el.classList.remove("err"); void el.offsetWidth; el.classList.add("err"); }
+// numero in cifre { int:[...], dec:[...] } -> stringa con apostrofo e virgola
+function fmt(intD, decD) {
+  let s = intD.join("").replace(/^0+(?=\d)/, "");
+  if (s === "") s = "0";
+  s = s.replace(/\B(?=(\d{3})+(?!\d))/g, "'");
+  return decD.length ? s + "," + decD.join("") : s;
+}
+function parseNum(str) {
+  str = str.trim().replace(/'/g, "").replace(/\./g, ",");
+  if (!/^\d{1,6}(,\d{1,3})?$/.test(str)) return null;
+  const [a, b = ""] = str.split(",");
+  return { int: [...a].map(Number), dec: [...b].map(Number) };
+}
+
+/* =================== tabs =================== */
+$("#tabs").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  document.querySelectorAll("#tabs button").forEach(x => x.classList.toggle("on", x === b));
+  document.querySelectorAll(".mode").forEach(m => m.classList.toggle("on", m.id === b.dataset.m));
+  if (b.dataset.m === "m1") layout(false);
+  if (b.dataset.m === "m2") cLayout();
+  if (b.dataset.m === "m3") sBuild(false);
+});
+
+/* =================== MODALITÀ 1: il bruco =================== */
+let NI = 1, ND = 2;
+let iD = [3], dD = [4, 7];
+let folded = false, busy = false, showFrac = false;
+let PL = [];   // un cartellino per posizione: { place, cells, start, card, up, down, frac }
+const wrap = $("#wrap"), stage = $("#stage");
+const CW = 0.45;   // larghezza della casella della virgola (in caselle)
+
+function headSVG() {
+  const cx = -27, cy = 21;
+  const ant = [98, 132].map(a => { const r = a * Math.PI / 180; return { x2: cx + 29 * Math.cos(r), y2: cy - 29 * Math.sin(r), x1: cx + 20 * Math.cos(r), y1: cy - 20 * Math.sin(r) }; });
+  return `<svg class="head" viewBox="-52 -12 54 58">
+    <rect x="-13" y="9" width="14" height="24" fill="#9CCB5B"/>
+    ${ant.map(a => `<line x1="${a.x1}" y1="${a.y1}" x2="${a.x2}" y2="${a.y2}" stroke="#4F8A2B" stroke-width="1.6" stroke-linecap="round"/><circle cx="${a.x2}" cy="${a.y2}" r="2.6" fill="#4F8A2B"/>`).join("")}
+    <circle cx="${cx}" cy="${cy}" r="23" fill="#9CCB5B" stroke="#4F8A2B" stroke-width="0.8"/>
+    ${[-8, 6].map(dx => `<circle cx="${cx + dx}" cy="${cy - 5}" r="5" fill="#fff"/><circle cx="${cx + dx + 1}" cy="${cy - 4.5}" r="2.8" fill="#1F2A44"/><circle cx="${cx + dx + 2}" cy="${cy - 5.8}" r="0.9" fill="#fff"/>`).join("")}
+    <ellipse cx="${cx - 12.5}" cy="${cy + 4}" rx="3.5" ry="2" fill="#F4A3A8"/><ellipse cx="${cx + 12.5}" cy="${cy + 4}" rx="3.5" ry="2" fill="#F4A3A8"/>
+    <path d="M ${cx - 6.6} ${cy + 8.4} Q ${cx} ${cy + 14} ${cx + 6.6} ${cy + 8.4}" fill="none" stroke="#1F2A44" stroke-width="1.4" stroke-linecap="round"/></svg>`;
+}
+function tailSVG() {
+  return `<svg class="tail" viewBox="-4 0 60 42">
+    <circle cx="12" cy="21" r="15" fill="#9CCB5B" stroke="#4F8A2B" stroke-width="0.6"/><circle cx="12" cy="14" r="1.6" fill="#C9E6A0"/>
+    <circle cx="30" cy="21" r="10" fill="#9CCB5B" stroke="#4F8A2B" stroke-width="0.6"/><circle cx="30" cy="16.5" r="1.3" fill="#C9E6A0"/>
+    <circle cx="46" cy="21" r="7.6" fill="#9CCB5B" stroke="#4F8A2B" stroke-width="0.6"/><circle cx="46" cy="17.5" r="1.1" fill="#C9E6A0"/></svg>`;
+}
+function seg(cls, cells) { const d = document.createElement("div"); d.className = "bseg " + cls; d.style.width = `calc(var(--c) * ${cells})`; return d; }
+function gray(cells, dec) {
+  const d = seg("bgray" + (dec ? " dec" : ""), cells);
+  // il + sta sulla prima casella (o al centro se la zona è stretta)
+  const s = document.createElement("div"); s.className = "bplus"; s.textContent = "+";
+  s.style.left = `calc(var(--c) * ${dec ? (cells - 1) / 2 : Math.min(1, cells - 1)})`; d.appendChild(s); return d;
+}
+// cartellini: interi "d000" (cifra e zeri a destra), decimali "0,0d" (zeri a sinistra e cifra in fondo)
+function build() {
+  wrap.classList.add("notrans");
+  wrap.innerHTML = `<div id="bruco"></div><div id="ctrl"></div>`;
+  const bruco = $("#bruco"), ctrl = $("#ctrl");
+  PL = [];
+  let start = 0;
+  for (let p = NI - 1; p >= 0; p--) { const cells = p + 1; PL.push({ place: p, cells, start }); start += cells + p; }   // grigio dopo: p caselle
+  if (ND) start = PL[PL.length - 1].start + 1 + 1;   // dopo le unità, un grigio di 1 casella
+  for (let j = 1; j <= ND; j++) { const cells = j + 1 + CW; PL.push({ place: -j, cells, start }); start += cells + cells; }  // grigio dopo: largo quanto il cartellino
+  bruco.insertAdjacentHTML("beforeend", headSVG());
+  let first = null, last = null;
+  PL.forEach((P, i) => {
+    const dec = P.place < 0;
+    const w = seg("bwin" + (i > 0 && !dec ? " inner" : "") + (dec ? " dec" : ""), P.cells);
+    w.innerHTML = `<div class="bt"></div><div class="mid"></div><div class="bb"></div>`;
+    const card = document.createElement("div"); card.className = "bcard"; card.style.width = `calc(var(--c) * ${P.cells} - var(--u))`;
+    card.addEventListener("click", () => step(P.place, 1)); w.appendChild(card); P.card = card;
+    if (i === 0) { w.id = "A"; first = w; }
+    else { const g = dec ? gray(PL[i - 1].cells, true) : gray(P.cells, false); last.appendChild(g); g.appendChild(w); }
+    last = w;
+  });
+  last.insertAdjacentHTML("beforeend", tailSVG());
+  bruco.appendChild(first);
+  PL.forEach(P => {
+    ["up", "down"].forEach(dir => {
+      const b = document.createElement("button"); b.className = "arrow"; b.setAttribute("aria-label", dir === "up" ? "aumenta" : "diminuisci");
+      b.innerHTML = dir === "up" ? ARR_UP : ARR_DN; b.addEventListener("click", () => step(P.place, dir === "up" ? 1 : -1));
+      P[dir] = b; ctrl.appendChild(b);
+    });
+    if (P.place < 0) { const f = document.createElement("div"); f.className = "frac"; P.frac = f; ctrl.appendChild(f); }
+  });
+}
+
+function digitAt(p) { return p >= 0 ? iD[NI - 1 - p] : dD[-p - 1]; }
+function setDigit(p, v) { if (p >= 0) iD[NI - 1 - p] = v; else dD[-p - 1] = v; }
+function step(p, d) {
+  if (busy) return;
+  let v = digitAt(p) + d;
+  const min = (p === NI - 1 && p > 0) ? 1 : 0;
+  if (v > 9) v = min; if (v < min) v = 9;
+  setDigit(p, v); render();
+}
+function render() {
+  PL.forEach(P => {
+    const p = P.place, v = digitAt(p);
+    let chars;
+    if (p >= 0) chars = v === 0 ? Array(p + 1).fill("0") : [String(v), ...Array(p).fill("0")];
+    else chars = ["0", ",", ...Array(-p - 1).fill("0"), String(v)];
+    P.card.innerHTML = chars.map(ch => `<span${ch === "," ? ' class="cm"' : ""}>${ch}</span>`).join("");
+    if (P.frac) P.frac.innerHTML = `<span>${v}</span><i>${10 ** -p}</i>`;
+  });
+  $("#reading").innerHTML = `${fmt(iD, dD).replace(",", "<b>,</b>")}`;
+}
+// larghezze in caselle: testa 52u, coda 56u (u = c/24)
+function openCells() { const L = PL[PL.length - 1]; return L.start + L.cells; }
+function foldCells() { return NI + (ND ? ND + CW : 0); }
+function layout(animate) {
+  const sw = stage.clientWidth, sh = stage.clientHeight;
+  const c = Math.max(14, Math.min((sw - 24) / (openCells() + 108 / 24), sh / (showFrac ? 5.2 : 4.1), 72));
+  $("#m1").style.setProperty("--c", c + "px");
+  wrap.dataset.c = c;
+  if (!animate) wrap.classList.add("notrans");
+  position(animate);
+  if (!animate) { void wrap.offsetHeight; wrap.classList.remove("notrans"); }
+}
+function position(animate) {
+  const sw = stage.clientWidth, sh = stage.clientHeight, c = +wrap.dataset.c, u = c / 24, H = 42 * u;
+  // frecce sopra e sotto ogni cartellino; a bruco chiuso stanno sopra e sotto la sua cifra
+  PL.forEach(P => {
+    const col = P.place >= 0 ? NI - 1 - P.place : NI + CW + (-P.place - 1);
+    const x = 52 * u + (folded ? col + .5 : P.start + (P.place >= 0 ? P.cells / 2 : P.cells - .5)) * c;
+    P.up.style.left = x + "px"; P.up.style.top = (-0.8 * c) + "px";
+    P.down.style.left = x + "px"; P.down.style.top = (H + 0.18 * c) + "px";
+    if (P.frac) { P.frac.style.left = x + "px"; P.frac.style.top = (H + 0.95 * c) + "px"; }
+  });
+  const w = 52 * u + (folded ? foldCells() : openCells()) * c + 56 * u;
+  const x = (sw - w) / 2, y = -21 * u - (showFrac ? .45 * c : 0) - .3 * c;
+  if (!animate) wrap.style.transition = "none";
+  wrap.style.transform = `translate(${x}px, ${y}px)`;
+  $("#bruco").classList.toggle("folded", folded);
+  if (!animate) { void wrap.offsetHeight; wrap.style.transition = ""; }
+}
+function setSel(sel, n) { document.querySelectorAll(sel + " button").forEach(x => x.classList.toggle("on", +x.dataset.n === n)); }
+$("#fold").onclick = () => {
+  if (busy) return; busy = true;
+  folded = !folded; $("#fold").textContent = folded ? "Apri" : "Piega";
+  position(true); setTimeout(() => busy = false, 1350);
+};
+$("#rnd").onclick = () => {
+  if (busy) return;
+  iD = Array.from({ length: NI }, (_, i) => i === 0 && NI > 1 ? 1 + Math.floor(Math.random() * 9) : Math.floor(Math.random() * 10));
+  dD = Array.from({ length: ND }, () => Math.floor(Math.random() * 10));
+  render();
+};
+$("#fr").onclick = () => { showFrac = !showFrac; wrap.classList.toggle("showfrac", showFrac); $("#fr").classList.toggle("main", showFrac); layout(false); };
+function resize(ni, nd) {
+  iD = iD.slice(-ni); while (iD.length < ni) iD.unshift(1 + Math.floor(Math.random() * 9));
+  if (ni > 1 && iD[0] === 0) iD[0] = 1;
+  dD = dD.slice(0, nd); while (dD.length < nd) dD.push(Math.floor(Math.random() * 10));
+  NI = ni; ND = nd; setSel("#isel", NI); setSel("#dsel", ND);
+  build(); render(); layout(false); wrap.classList.toggle("showfrac", showFrac);
+}
+$("#isel").onclick = e => { const b = e.target.closest("button"); if (b && !busy) resize(+b.dataset.n, ND); };
+$("#dsel").onclick = e => { const b = e.target.closest("button"); if (b && !busy) resize(NI, +b.dataset.n); };
+// scrivo un numero: il bruco lo compone chiuso, poi si apre per vedere la scomposizione
+$("#numForm").onsubmit = e => {
+  e.preventDefault();
+  const n = parseNum($("#numIn").value);
+  if (!n) { shake($("#numForm")); return; }
+  while (n.int.length > 1 && n.int[0] === 0) n.int.shift();
+  iD = n.int; dD = n.dec; NI = iD.length; ND = dD.length; setSel("#isel", NI); setSel("#dsel", ND);
+  folded = true; $("#fold").textContent = "Apri";
+  build(); render(); layout(false); wrap.classList.toggle("showfrac", showFrac);
+  $("#numIn").value = ""; $("#numIn").blur();
+};
+
+/* =================== MODALITÀ 2: confronta =================== */
+const PAIRS = [["0,5", "0,45"], ["2,3", "2,30"], ["1,09", "1,1"], ["3,125", "3,2"], ["0,7", "0,69"], ["4,08", "4,8"], ["12,5", "9,75"],
+  ["0,250", "0,25"], ["5,01", "5,001"], ["6,4", "6,38"], ["1,999", "2"], ["0,06", "0,1"], ["7,15", "7,2"], ["3,40", "3,4"], ["10,01", "10,1"]];
+let cA, cB, cZeri = false, cSign = null, cChecked = false, lastPair = -1;
+function cNew(a, b) {
+  if (!a) { let k; do k = Math.floor(Math.random() * PAIRS.length); while (k === lastPair); lastPair = k; [a, b] = PAIRS[k]; if (Math.random() < .5) [a, b] = [b, a]; }
+  cA = parseNum(a); cB = parseNum(b); cZeri = false; cSign = null; cChecked = false;
+  $("#cmsg").innerHTML = "Confronta le cifre colonna per colonna, poi scegli il segno: si legge <b>A ? B</b>, da sinistra a destra.";
+  cLayout();
+}
+function cmpNum(A, B) {
+  const ni = Math.max(A.int.length, B.int.length), nd = Math.max(A.dec.length, B.dec.length);
+  const pad = X => [...Array(ni - X.int.length).fill(0), ...X.int, ...X.dec, ...Array(nd - X.dec.length).fill(0)];
+  const a = pad(A), b = pad(B);
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return { s: a[i] > b[i] ? ">" : "<", col: i };
+  return { s: "=", col: -1 };
+}
+function cLayout() {
+  const ni = Math.max(cA.int.length, cB.int.length), nd = Math.max(cA.dec.length, cB.dec.length, 1);
+  const st = $("#m2 .stage");
+  const c = Math.max(20, Math.min((st.clientWidth - 140) / (ni + nd + 1.5), st.clientHeight / 8.6, 72));
+  $("#m2").style.setProperty("--c", c + "px");
+  const g = $("#cgrid");
+  g.style.gridTemplateColumns = `auto repeat(${ni}, ${c * 1.15}px) ${c * .5}px repeat(${nd}, ${c * 1.15}px)`;
+  const places = [...Array(ni).keys()].map(i => ni - 1 - i).concat([...Array(nd).keys()].map(j => -(j + 1)));
+  const res = cmpNum(cA, cB);
+  const lastCol = res.col === -1 ? places.length - 1 : res.col;
+  let html = `<div></div>` + places.map((p, i) => (i === ni ? `<div class="h cm">,</div>` : "") + `<div class="h">${PLACE_SHORT[p]}${cChecked && i <= lastCol ? `<span class="ord">${i + 1}</span>` : ""}</div>`).join("");
+  const row = (X, cls, lbl) => {
+    let h = `<div class="rowlbl" style="color:${lbl === "A" ? "var(--green-d)" : "var(--orange-d)"}">${lbl}</div>`;
+    places.forEach((p, i) => {
+      if (i === ni) h += `<div class="comma">,</div>`;
+      let v, extra = "";
+      // le caselle vuote diventano 0 (con Controlla o con "Aggiungi gli zeri"), così si confronta posto per posto
+      const fill = cZeri || cChecked;
+      if (p >= 0) { const k = X.int.length - 1 - p; v = k >= 0 ? X.int[k] : (fill ? 0 : null); if (k < 0 && fill) extra = " zero"; }
+      else { const k = -p - 1; v = k < X.dec.length ? X.dec[k] : (fill ? 0 : null); if (k >= X.dec.length && fill) extra = " zero"; }
+      // dopo Controlla: le colonne confrontate si accendono di blu, da chiaro a scuro, nell'ordine in cui si guardano
+      let sty = "";
+      if (cChecked && v !== null) { const last = res.col === -1 ? places.length - 1 : res.col;
+        if (i <= last) { if (i === last && res.col !== -1) sty = "background:#2E5B88;color:#fff;border-style:solid";
+          else { const t = last ? i / last : 0, mix = (a, b) => Math.round(a + (b - a) * t); sty = `background:rgb(${mix(238, 169)},${mix(243, 195)},${mix(248, 220)})`; } } }
+      h += v === null ? `<div class="tile empty"></div>` : `<div class="tile ${cls}${extra}" style="${sty}">${v}</div>`;
+    });
+    return h;
+  };
+  html += row(cA, "", "A");
+  html += row(cB, "b", "B");
+  // la frase si legge da sinistra a destra: A  segno  B
+  const sa = fmt(cA.int, cA.dec), sb = fmt(cB.int, cB.dec), slotCls = cSign ? (cChecked ? (cSign === res.s ? "ok" : "no") : "on") : "";
+  html += `<div class="sentence"><span class="lab">A</span><span class="na">${sa}</span><span class="slot ${slotCls}">${cSign || "?"}</span><span class="nb">${sb}</span><span class="lab b">B</span></div>`;
+  html += `<div class="signs">${["<", "=", ">"].map(s => `<button data-s="${s}" class="${cSign === s ? "on" : ""}">${s}</button>`).join("")}</div>`;
+  g.innerHTML = html;
+  g.querySelectorAll(".signs button").forEach(b => b.onclick = () => { cSign = b.dataset.s; cChecked = false; $("#cmsg").innerHTML = "Ora premi <b>Controlla</b>."; cLayout(); });
+}
+$("#cnew").onclick = () => cNew();
+$("#czeri").onclick = () => { cZeri = !cZeri; cLayout(); };
+$("#ccheck").onclick = () => {
+  const res = cmpNum(cA, cB); cChecked = true;
+  const sa = fmt(cA.int, cA.dec), sb = fmt(cB.int, cB.dec);
+  let why;
+  if (res.col === -1) why = "Le cifre sono tutte uguali, posto per posto: gli zeri in fondo non cambiano il numero.";
+  else {
+    const ni = Math.max(cA.int.length, cB.int.length);
+    const p = res.col < ni ? ni - 1 - res.col : -(res.col - ni + 1);
+    why = `Si guarda dal posto più grande: la prima cifra diversa è nei <b>${PLACE_NAMES[p]}</b>.`;
+  }
+  const verdict = cSign === null ? "" : (cSign === res.s ? "Giusto! " : "Non ancora. ");
+  $("#cmsg").innerHTML = `${verdict}${sa} <b>${res.s}</b> ${sb}. ${why}`;
+  cLayout();
+};
+$("#cForm").onsubmit = e => {
+  e.preventDefault();
+  const parts = $("#cIn").value.split(/\s+e\s+|;|\s+/).filter(Boolean);
+  if (parts.length !== 2 || !parseNum(parts[0]) || !parseNum(parts[1])) { shake($("#cForm")); return; }
+  cNew(parts[0], parts[1]); $("#cIn").value = "";
+};
+
+/* =================== MODALITÀ 3: per 10, 100, 1000 =================== */
+// colonne da migliaia (3) a millesimi (-3)
+const SP = [3, 2, 1, 0, -1, -2, -3];
+let sDigits = { 0: 3, "-1": 4, "-2": 7 };  // posto -> cifra
+let sBusy = false, sTiles = [];
+function sVal(d) { return d; }
+function sStr(dg) {
+  const ps = Object.keys(dg).map(Number);
+  if (!ps.length) return "0";
+  const hi = Math.max(0, ...ps), lo = Math.min(0, ...ps);
+  const intD = [], decD = [];
+  for (let p = hi; p >= 0; p--) intD.push(dg[p] ?? 0);
+  for (let p = -1; p >= lo; p--) decD.push(dg[p] ?? 0);
+  return fmt(intD, decD);
+}
+function sGeom() {
+  const st = $("#m3 .stage");
+  const c = Math.max(22, Math.min((st.clientWidth - 40) / 8.6, st.clientHeight / 4.2, 80));
+  return { c, cw: c * .5 };
+}
+function sColX(p, g) { return p >= 0 ? (3 - p) * g.c : 4 * g.c + g.cw + (-p - 1) * g.c; }
+function sBuild(animate) {
+  const g = sGeom(); const tab = $("#stab");
+  const W = 7 * g.c + g.cw, H = g.c * 2.2;
+  tab.style.width = W + "px"; tab.style.height = H + "px";
+  if (!animate) {
+    tab.innerHTML = SP.map(p => `<div class="colh" style="left:${sColX(p, g)}px;width:${g.c}px">${PLACE_SHORT[p]}</div>`).join("") +
+      `<div class="bigcomma" style="left:${4 * g.c}px;width:${g.cw}px;top:${g.c * .55}px;font-size:${g.c * 1.1}px">,</div>`;
+    sTiles = [];
+    Object.entries(sDigits).forEach(([p, v]) => {
+      const el = document.createElement("div"); el.className = "dt"; el.textContent = v;
+      tab.appendChild(el); sTiles.push({ p: +p, el });
+    });
+  }
+  sTiles.forEach(t => {
+    Object.assign(t.el.style, { width: g.c * .9 + "px", height: g.c * 1.2 + "px", fontSize: g.c * .8 + "px", top: g.c * .8 + "px", left: 0 });
+    t.el.style.transform = `translateX(${sColX(t.p, g) + g.c * .05}px)`;
+  });
+  sPlaceholders(g);
+}
+function sPlaceholders(g) {
+  const tab = $("#stab");
+  tab.querySelectorAll(".dt.ph").forEach(x => x.remove());
+  const ps = Object.keys(sDigits).map(Number);
+  const hi = Math.max(0, ...ps), lo = Math.min(0, ...ps);
+  for (let p = hi; p >= lo; p--) if (!(p in sDigits)) {
+    const el = document.createElement("div"); el.className = "dt ph"; el.textContent = "0";
+    Object.assign(el.style, { width: g.c * .9 + "px", height: g.c * 1.2 + "px", fontSize: g.c * .8 + "px", top: g.c * .8 + "px", left: 0, opacity: 0 });
+    el.style.transform = `translateX(${sColX(p, g) + g.c * .05}px)`;
+    tab.appendChild(el); requestAnimationFrame(() => requestAnimationFrame(() => el.style.opacity = 1));
+  }
+  sButtons();
+}
+function sButtons() {
+  const ps = Object.keys(sDigits).map(Number);
+  document.querySelectorAll("#sops button").forEach(b => {
+    const k = +b.dataset.k;
+    b.disabled = sBusy || Math.max(...ps) + k > 3 || Math.min(...ps) + k < -3;
+  });
+}
+function sOp(k) {
+  if (sBusy) return; sBusy = true;
+  const before = sStr(sDigits);
+  const nd = {}; Object.entries(sDigits).forEach(([p, v]) => nd[+p + k] = v);
+  sDigits = nd;
+  $("#stab").querySelectorAll(".dt.ph").forEach(x => x.remove());
+  sTiles.forEach(t => t.p += k);
+  sButtons();
+  const g = sGeom();
+  sTiles.forEach(t => t.el.style.transform = `translateX(${sColX(t.p, g) + g.c * .05}px)`);
+  setTimeout(() => {
+    sPlaceholders(g);
+    const op = k > 0 ? "×" : ":", n = 10 ** Math.abs(k);
+    $("#seq").innerHTML = `${before} ${op} ${n.toLocaleString("it-IT").replace(".", "'")} = <b>${sStr(sDigits)}</b>`;
+    sBusy = false; sButtons();
+  }, 950);
+}
+document.querySelectorAll("#sops button").forEach(b => b.onclick = () => sOp(+b.dataset.k));
+function sSet(n) {
+  sDigits = {};
+  n.int.forEach((v, i) => { const p = n.int.length - 1 - i; sDigits[p] = v; });
+  n.dec.forEach((v, j) => sDigits[-(j + 1)] = v);
+  // toglie gli zeri non significativi agli estremi (tranne le unità)
+  const ps = () => Object.keys(sDigits).map(Number);
+  while (ps().length > 1 && Math.max(...ps()) > 0 && sDigits[Math.max(...ps())] === 0) delete sDigits[Math.max(...ps())];
+  while (ps().length > 1 && Math.min(...ps()) < 0 && sDigits[Math.min(...ps())] === 0) delete sDigits[Math.min(...ps())];
+  // le cifre 0 interne restano come tessere vere
+  $("#seq").innerHTML = sStr(sDigits);
+  sBuild(false);
+}
+$("#srnd").onclick = () => {
+  const ni = 1 + Math.floor(Math.random() * 2), nd = 1 + Math.floor(Math.random() * 2);
+  sSet({ int: Array.from({ length: ni }, (_, i) => i === 0 ? 1 + Math.floor(Math.random() * 9) : Math.floor(Math.random() * 10)),
+         dec: Array.from({ length: nd }, (_, i) => i === nd - 1 ? 1 + Math.floor(Math.random() * 9) : Math.floor(Math.random() * 10)) });
+};
+$("#sForm").onsubmit = e => {
+  e.preventDefault(); const n = parseNum($("#sIn").value);
+  if (!n || n.int.length > 4) { shake($("#sForm")); return; }
+  sSet(n); $("#sIn").value = ""; $("#sIn").blur();
+};
+
+/* =================== avvio =================== */
+build(); render(); layout(false);
+cNew();
+$("#seq").textContent = sStr(sDigits);
+window.addEventListener("resize", () => {
+  if ($("#m1").classList.contains("on")) layout(false);
+  if ($("#m2").classList.contains("on")) cLayout();
+  if ($("#m3").classList.contains("on")) sBuild(false);
+});
+</script>
+</body>
+</html>

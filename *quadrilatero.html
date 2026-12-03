@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Il quadrilatero che si deforma</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --ink: #1F2A44; --red: #B8352C; --green: #3E8E41; --blue: #2E5B88; --orange: #E0922F; --purple: #7A4E8C; --soft: #5f5e5a; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #fff; font-family: 'Poppins', sans-serif; color: var(--ink); }
+  body { display: flex; flex-direction: column; align-items: center; overflow: hidden; }
+  .top { display: flex; align-items: center; justify-content: center; gap: 14px; padding: 6px 10px 0; flex: none; }
+  .logo { display: flex; align-items: center; gap: 8px; text-decoration: none; }
+  .logo img { width: 42px; height: 42px; object-fit: contain; border-radius: 50%; }
+  .logo span { font-size: 12px; color: var(--soft); }
+  h1 { font-size: clamp(18px, 3vw, 26px); margin: 0; font-weight: 700; }
+  .tabs { display: flex; border: 2px solid var(--ink); border-radius: 999px; overflow: hidden; margin: 8px 0 0; flex: none; flex-wrap: wrap; justify-content: center; }
+  .tabs button { font-family: inherit; font-size: clamp(13px, 1.8vw, 17px); font-weight: 600; border: 0; background: #fff; color: var(--ink); padding: 7px 16px; cursor: pointer; }
+  .tabs button + button { border-left: 2px solid var(--ink); }
+  .tabs button.on { background: var(--ink); color: #fff; }
+  .stage { flex: 1; width: 100%; min-height: 0; position: relative; display: flex; align-items: center; justify-content: center; padding: 6px 12px; }
+  .stage > svg.full { width: 100%; height: 100%; user-select: none; -webkit-user-select: none; touch-action: none; }
+  svg text { font-family: 'Poppins', sans-serif; font-weight: 700; }
+  .msg { flex: none; text-align: center; font-size: clamp(16px, 2.3vw, 23px); font-weight: 600; min-height: 1.6em; margin: 0 16px; max-width: 1150px; }
+  .msg b { color: var(--red); }
+  .bar { flex: none; display: flex; gap: 10px; padding: 6px 12px 14px; flex-wrap: wrap; justify-content: center; align-items: center; }
+  .bar button, .btn { font-family: inherit; font-size: clamp(14px, 1.9vw, 18px); font-weight: 600; border-radius: 999px; padding: 8px 18px; cursor: pointer;
+                border: 2px solid var(--ink); background: #fff; color: var(--ink); }
+  .bar button.main, .btn.main { background: var(--ink); color: #fff; }
+  .bar button:disabled { opacity: .35; cursor: default; }
+  .seg { display: flex; align-items: center; border: 2px solid var(--ink); border-radius: 999px; overflow: hidden; }
+  .seg .lbl { padding: 0 10px 0 14px; font-size: 14px; color: var(--soft); }
+  .bar .seg button { border: 0; border-radius: 0; padding: 8px 12px; }
+  .bar .seg button + button, .bar .seg .lbl + button { border-left: 2px solid var(--ink); }
+  .bar .seg button.on { background: var(--ink); color: #fff; }
+  .stepper { display: flex; align-items: center; border: 2px solid var(--ink); border-radius: 999px; overflow: hidden; font-weight: 600; }
+  .stepper span { padding: 0 8px 0 14px; font-size: 14px; color: var(--soft); }
+  .stepper b { min-width: 1.8em; text-align: center; font-size: 18px; }
+  .bar .stepper button { font-size: 20px; font-weight: 700; border: 0; border-radius: 0; width: 38px; height: 40px; padding: 0; }
+  .numform { display: flex; border: 2px solid var(--ink); border-radius: 999px; overflow: hidden; }
+  .numform input { font-family: inherit; font-size: clamp(14px, 1.9vw, 18px); font-weight: 600; color: var(--ink); border: 0; outline: 0; width: 5.5em; padding: 8px 6px 8px 16px; background: #fff; }
+  .bar .numform button { border: 0; border-left: 2px solid var(--ink); border-radius: 0; padding: 8px 16px; }
+  .keys { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+  .keys button { min-width: 48px; padding: 8px 10px; }
+  .keys button.ok { background: #3E8E41; border-color: #3E8E41; color: #fff; }
+  .keys button.no { background: var(--red); border-color: var(--red); color: #fff; }
+  .err { animation: shake .3s; border-color: var(--red) !important; }
+  @keyframes shake { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+
+  .wrap { display: flex; gap: 12px; width: 100%; height: 100%; align-items: stretch; }
+  .wrap svg { min-width: 0; touch-action: none; user-select: none; }
+  #sv { flex: 1.6; } #tree { flex: 1; }
+  .opts { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+  .opts button.on { background: var(--ink); color: #fff; }
+</style>
+</head>
+<body>
+  <header class="top">
+    <a class="logo" href="https://matematichenonsinasce.com/" target="_blank" rel="noopener">
+      <img src="https://raw.githubusercontent.com/rdiianni-alt/matematichenonsinasce/main/logo.png" alt="Matematiche non si nasce">
+      <span>Matematiche non si nasce</span>
+    </a>
+    <h1>Il quadrilatero che si deforma</h1>
+  </header>
+
+  <main class="stage"><div class="wrap"><svg id="sv" viewBox="0 0 800 520"></svg><svg id="tree" viewBox="0 0 420 520"></svg></div></main>
+  <div class="msg" id="msg"></div>
+  <div class="bar">
+    <span style="font-weight:700;color:#5f5e5a">Vincoli:</span>
+    <div class="opts" id="opts">
+      <button data-c="p1">una coppia di lati paralleli</button>
+      <button data-c="p2">due coppie di lati paralleli</button>
+      <button data-c="eq">lati tutti uguali</button>
+      <button data-c="rt">angoli retti</button>
+    </div>
+    <button id="mix" class="main">Libera tutto</button>
+  </div>
+
+<script>
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const NS = "http://www.w3.org/2000/svg";
+function el(tag, attrs, parent) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+function txt(parent, x, y, s, attrs = {}) { const t = el("text", Object.assign({ x, y, "text-anchor": "middle", "dominant-baseline": "central" }, attrs), parent); t.textContent = s; return t; }
+function svgPt(svg, e) { const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; return p.matrixTransform(svg.getScreenCTM().inverse()); }
+const rnd = n => Math.floor(Math.random() * n);
+const pick = a => a[rnd(a.length)];
+const wait = ms => new Promise(r => setTimeout(r, ms));
+function shake(e) { e.classList.remove("err"); void e.offsetWidth; e.classList.add("err"); }
+function tween(dur, fn) { return new Promise(res => { const t0 = performance.now(); const f = now => { const t = Math.min(1, (now - t0) / dur); const k = t < .5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2; fn(k); if (t < 1) requestAnimationFrame(f); else res(); }; requestAnimationFrame(f); }); }
+// gruppi di pulsanti a scelta singola: <div class="seg" id="x"><button data-v="..">
+function segGroup(id, cb) { const g = $(id); g.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; g.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); cb(b.dataset.v, b); }); }
+function stepper(id, label, min, max, val, cb, step = 1, fmt = v => v) {
+  const box = $(id); let v = val;
+  const draw = () => { box.innerHTML = `<span>${label}</span><button aria-label="meno">−</button><b>${fmt(v)}</b><button aria-label="più">+</button>`;
+    const [m, p] = box.querySelectorAll("button"); m.disabled = v - step < min; p.disabled = v + step > max;
+    m.onclick = () => { if (v - step >= min) { v -= step; draw(); cb(v); } }; p.onclick = () => { if (v + step <= max) { v += step; draw(); cb(v); } }; };
+  draw(); return { get: () => v, set: x => { v = x; draw(); } };
+}
+
+const sv = $("#sv"), tree = $("#tree");
+let Pts = [[180, 380], [560, 400], [620, 150], [250, 120]];   // A B C D
+const con = { p1: false, p2: false, eq: false, rt: false };
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1]], add = (a, b) => [a[0] + b[0], a[1] + b[1]], mul = (a, k) => [a[0] * k, a[1] * k];
+const len = a => Math.hypot(a[0], a[1]), dot = (a, b) => a[0] * b[0] + a[1] * b[1], cross = (a, b) => a[0] * b[1] - a[1] * b[0];
+function enforce(moved) {
+  let [A, B, C, D] = Pts;
+  if (con.p2) {
+    if (con.rt) { const u = sub(A, B), v = sub(C, B); const s = Math.sign(cross(u, v)) || 1; const perp = mul([-u[1] * s, u[0] * s], 1 / len(u)); C = add(B, mul(perp, -len(v))); if (dot(sub(C, B), v) < 0) C = add(B, mul(perp, len(v))); }
+    if (con.eq) { const v = sub(C, B); C = add(B, mul(v, len(sub(A, B)) / len(v))); }
+    if (moved === 3) { // se si trascina D, si sposta C
+      C = add(B, sub(D, A));
+      if (con.rt || con.eq) { Pts = [A, B, C, D]; return enforce(2); }
+    }
+    D = add(A, sub(C, B));
+  } else if (con.p1) {
+    // AB parallelo a DC: D resta sulla retta per C parallela ad AB
+    const u = sub(B, A), t = dot(sub(D, C), u) / dot(u, u); D = add(C, mul(u, Math.min(-.15, t)));
+  }
+  Pts = [A, B, C, D];
+}
+function angleAt(i) { const P = Pts[i], a = sub(Pts[(i + 3) % 4], P), b = sub(Pts[(i + 1) % 4], P); return Math.acos(Math.max(-1, Math.min(1, dot(a, b) / len(a) / len(b)))) * 180 / Math.PI; }
+function props() {
+  const s = [0, 1, 2, 3].map(i => sub(Pts[(i + 1) % 4], Pts[i]));
+  const par = (u, v) => Math.abs(cross(u, v)) / len(u) / len(v) < .02;
+  const L = s.map(len), angs = [0, 1, 2, 3].map(angleAt);
+  const pAB = par(s[0], s[2]), pBC = par(s[1], s[3]);
+  const allEq = Math.max(...L) - Math.min(...L) < 6, right = angs.every(a => Math.abs(a - 90) < 2);
+  const convex = [0, 1, 2, 3].every(i => Math.sign(cross(s[i], s[(i + 1) % 4])) === Math.sign(cross(s[0], s[1])));
+  return { pAB, pBC, allEq, right, L, angs, convex, trap: pAB || pBC, para: pAB && pBC };
+}
+function draw() {
+  sv.innerHTML = "";
+  for (let x = 0; x <= 800; x += 40) el("line", { x1: x, y1: 0, x2: x, y2: 520, stroke: "#eef3f7", "stroke-width": 1 }, sv);
+  for (let y = 0; y <= 520; y += 40) el("line", { x1: 0, y1: y, x2: 800, y2: y, stroke: "#eef3f7", "stroke-width": 1 }, sv);
+  const p = props();
+  el("polygon", { points: Pts.map(q => q.join(",")).join(" "), fill: "#D6E4F2", "fill-opacity": .7, stroke: "#2E5B88", "stroke-width": 5, "stroke-linejoin": "round" }, sv);
+  // segni: frecce sui lati paralleli, trattini sui lati uguali, quadratini sugli angoli retti
+  const mid = i => mul(add(Pts[i], Pts[(i + 1) % 4]), .5);
+  const dir = i => { const v = sub(Pts[(i + 1) % 4], Pts[i]); return mul(v, 1 / len(v)); };
+  const arrow = (i, n, col) => { const m = mid(i), d = dir(i), nrm = [-d[1], d[0]]; for (let k = 0; k < n; k++) { const c = add(m, mul(d, k * 12 - (n - 1) * 6)); const a = add(c, mul(d, 9)), b1 = add(add(c, mul(d, -5)), mul(nrm, 8)), b2 = add(add(c, mul(d, -5)), mul(nrm, -8)); el("path", { d: `M ${b1} L ${a} L ${b2}`, fill: "none", stroke: col, "stroke-width": 4, "stroke-linecap": "round" }, sv); } };
+  if (p.pAB) { arrow(0, 1, "#E0922F"); arrow(2, 1, "#E0922F"); }
+  if (p.pBC) { arrow(1, 2, "#7A4E8C"); arrow(3, 2, "#7A4E8C"); }
+  // lati uguali: stesso numero di trattini per lati della stessa lunghezza, spostati dalle frecce
+  const tick = (i, n) => { const m = add(mid(i), mul(dir(i), 30)), d = dir(i), nrm = [-d[1], d[0]]; for (let k = 0; k < n; k++) { const c = add(m, mul(d, k * 9)); const a = add(c, mul(nrm, 11)), b = add(c, mul(nrm, -11)); el("line", { x1: a[0], y1: a[1], x2: b[0], y2: b[1], stroke: "#3E8E41", "stroke-width": 4 }, sv); } };
+  const grp = [0, 0, 0, 0]; let g = 0;
+  for (let i = 0; i < 4; i++) { if (grp[i]) continue; const mates = [0, 1, 2, 3].filter(j => j > i && !grp[j] && Math.abs(p.L[i] - p.L[j]) < 6); if (mates.length) { g++; grp[i] = g; mates.forEach(j => grp[j] = g); } }
+  grp.forEach((n, i) => { if (n) tick(i, n); });
+  p.angs.forEach((a, i) => { const P = Pts[i], u = mul(sub(Pts[(i + 3) % 4], P), 1 / len(sub(Pts[(i + 3) % 4], P))), v = mul(sub(Pts[(i + 1) % 4], P), 1 / len(sub(Pts[(i + 1) % 4], P)));
+    if (Math.abs(a - 90) < 2) { const q1 = add(P, mul(u, 24)), q2 = add(add(P, mul(u, 24)), mul(v, 24)), q3 = add(P, mul(v, 24)); el("path", { d: `M ${q1} L ${q2} L ${q3}`, fill: "none", stroke: "#B8352C", "stroke-width": 3 }, sv); }
+    else { const t = add(P, mul(add(u, v), 34 / Math.max(.3, len(add(u, v))))); txt(sv, t[0], t[1], `${Math.round(a)}°`, { "font-size": 18, fill: "#5f5e5a" }); } });
+  // vertici trascinabili
+  "ABCD".split("").forEach((nm, i) => {
+    const locked = con.p2 && i === 3 ? false : false;
+    const g = el("g", { style: "cursor:grab" }, sv);
+    el("circle", { cx: Pts[i][0], cy: Pts[i][1], r: 18, fill: "#B8352C" }, g);
+    txt(g, Pts[i][0], Pts[i][1], nm, { "font-size": 18, fill: "#fff" });
+    g.addEventListener("pointerdown", e => { sv.setPointerCapture(e.pointerId);
+      const mv = ev => { const q = svgPt(sv, ev); Pts[i] = [Math.max(20, Math.min(780, q.x)), Math.max(20, Math.min(500, q.y))]; enforce(i); draw(); };
+      const up = () => { sv.removeEventListener("pointermove", mv); sv.removeEventListener("pointerup", up); };
+      sv.addEventListener("pointermove", mv); sv.addEventListener("pointerup", up); });
+  });
+  drawTree(p);
+}
+function drawTree(p) {
+  tree.innerHTML = "";
+  const N = { q: [210, 50, "quadrilateri", true], t: [210, 150, "trapezi", p.trap && p.convex], pa: [210, 250, "parallelogrammi", p.para],
+    re: [100, 360, "rettangoli", p.para && p.right], ro: [320, 360, "rombi", p.para && p.allEq], sq: [210, 470, "quadrati", p.para && p.right && p.allEq] };
+  [["q", "t"], ["t", "pa"], ["pa", "re"], ["pa", "ro"], ["re", "sq"], ["ro", "sq"]].forEach(([a, b]) => el("line", { x1: N[a][0], y1: N[a][1], x2: N[b][0], y2: N[b][1], stroke: N[b][3] ? "#B8352C" : "#c9d3df", "stroke-width": 4 }, tree));
+  Object.values(N).forEach(([x, y, t, on]) => { el("rect", { x: x - 92, y: y - 26, width: 184, height: 52, rx: 26, fill: on ? "#B8352C" : "#fff", stroke: on ? "#B8352C" : "#c9d3df", "stroke-width": 3 }, tree); txt(tree, x, y, t, { "font-size": 18, fill: on ? "#fff" : "#9a9a9a" }); });
+  const name = p.para && p.right && p.allEq ? "un quadrato" : p.para && p.right ? "un rettangolo" : p.para && p.allEq ? "un rombo" : p.para ? "un parallelogramma" : p.trap && p.convex ? "un trapezio" : "un quadrilatero";
+  const fam = ["trapezio", "parallelogramma", "rettangolo", "rombo"].filter((w, k) => [p.trap && p.convex, p.para, p.para && p.right, p.para && p.allEq][k] && !name.includes(w));
+  $("#msg").innerHTML = name === "un quadrilatero" ? "Ora è <b>un quadrilatero</b> qualunque: non ha lati paralleli. Prova a trascinare un vertice o scegli un vincolo." : `Ora è <b>${name}</b>. Le famiglie accese a destra lo contengono tutte${fam.length ? `: è anche ${fam.join(", ")}` : ""}.`;
+}
+$("#opts").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; const c = b.dataset.c; con[c] = !con[c];
+  if ((c === "eq" || c === "rt") && con[c]) con.p2 = true; if (c === "p2" && !con.p2) { con.eq = con.rt = false; } if (c === "p2" && con.p2) con.p1 = false; if (c === "p1" && con.p1) { con.p2 = con.eq = con.rt = false; }
+  $$("#opts button").forEach(x => x.classList.toggle("on", con[x.dataset.c])); enforce(2); draw(); });
+$("#mix").onclick = () => { Object.keys(con).forEach(k => con[k] = false); $$("#opts button").forEach(x => x.classList.remove("on")); Pts = [[180, 380], [560, 400], [620, 150], [250, 120]]; draw(); };
+draw();
+</script>
+</body>
+</html>

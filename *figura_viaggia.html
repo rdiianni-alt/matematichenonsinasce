@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>La figura che viaggia</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --ink: #1F2A44; --red: #B8352C; --green: #3E8E41; --blue: #2E5B88; --orange: #E0922F; --purple: #7A4E8C; --soft: #5f5e5a; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #fff; font-family: 'Poppins', sans-serif; color: var(--ink); }
+  body { display: flex; flex-direction: column; align-items: center; overflow: hidden; }
+  .top { display: flex; align-items: center; justify-content: center; gap: 14px; padding: 6px 10px 0; flex: none; }
+  .logo { display: flex; align-items: center; gap: 8px; text-decoration: none; }
+  .logo img { width: 42px; height: 42px; object-fit: contain; border-radius: 50%; }
+  .logo span { font-size: 12px; color: var(--soft); }
+  h1 { font-size: clamp(18px, 3vw, 26px); margin: 0; font-weight: 700; }
+  .tabs { display: flex; border: 2px solid var(--ink); border-radius: 999px; overflow: hidden; margin: 8px 0 0; flex: none; flex-wrap: wrap; justify-content: center; }
+  .tabs button { font-family: inherit; font-size: clamp(13px, 1.8vw, 17px); font-weight: 600; border: 0; background: #fff; color: var(--ink); padding: 7px 16px; cursor: pointer; }
+  .tabs button + button { border-left: 2px solid var(--ink); }
+  .tabs button.on { background: var(--ink); color: #fff; }
+  .stage { flex: 1; width: 100%; min-height: 0; position: relative; display: flex; align-items: center; justify-content: center; padding: 6px 12px; }
+  .stage > svg.full { width: 100%; height: 100%; user-select: none; -webkit-user-select: none; touch-action: none; }
+  svg text { font-family: 'Poppins', sans-serif; font-weight: 700; }
+  .msg { flex: none; text-align: center; font-size: clamp(16px, 2.3vw, 23px); font-weight: 600; min-height: 1.6em; margin: 0 16px; max-width: 1150px; }
+  .msg b { color: var(--red); }
+  .bar { flex: none; display: flex; gap: 10px; padding: 6px 12px 14px; flex-wrap: wrap; justify-content: center; align-items: center; }
+  .bar button, .btn { font-family: inherit; font-size: clamp(14px, 1.9vw, 18px); font-weight: 600; border-radius: 999px; padding: 8px 18px; cursor: pointer;
+                border: 2px solid var(--ink); background: #fff; color: var(--ink); }
+  .bar button.main, .btn.main { background: var(--ink); color: #fff; }
+  .bar button:disabled { opacity: .35; cursor: default; }
+  .seg { display: flex; align-items: center; border: 2px solid var(--ink); border-radius: 999px; overflow: hidden; }
+  .seg .lbl { padding: 0 10px 0 14px; font-size: 14px; color: var(--soft); }
+  .bar .seg button { border: 0; border-radius: 0; padding: 8px 12px; }
+  .bar .seg button + button, .bar .seg .lbl + button { border-left: 2px solid var(--ink); }
+  .bar .seg button.on { background: var(--ink); color: #fff; }
+  .stepper { display: flex; align-items: center; border: 2px solid var(--ink); border-radius: 999px; overflow: hidden; font-weight: 600; }
+  .stepper span { padding: 0 8px 0 14px; font-size: 14px; color: var(--soft); }
+  .stepper b { min-width: 1.8em; text-align: center; font-size: 18px; }
+  .bar .stepper button { font-size: 20px; font-weight: 700; border: 0; border-radius: 0; width: 38px; height: 40px; padding: 0; }
+  .numform { display: flex; border: 2px solid var(--ink); border-radius: 999px; overflow: hidden; }
+  .numform input { font-family: inherit; font-size: clamp(14px, 1.9vw, 18px); font-weight: 600; color: var(--ink); border: 0; outline: 0; width: 5.5em; padding: 8px 6px 8px 16px; background: #fff; }
+  .bar .numform button { border: 0; border-left: 2px solid var(--ink); border-radius: 0; padding: 8px 16px; }
+  .keys { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+  .keys button { min-width: 48px; padding: 8px 10px; }
+  .keys button.ok { background: #3E8E41; border-color: #3E8E41; color: #fff; }
+  .keys button.no { background: var(--red); border-color: var(--red); color: #fff; }
+  .err { animation: shake .3s; border-color: var(--red) !important; }
+  @keyframes shake { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+
+  .prog { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; min-height: 44px; align-items: center; max-width: 1100px; margin: 0 auto; }
+  .chip { font-weight: 700; font-size: 20px; border-radius: 10px; padding: 4px 10px; background: #F3F7EC; border: 2px solid #3E8E41; color: #3E8E41; }
+  .chip.r { background: #F7EEF9; border-color: #7A4E8C; color: #7A4E8C; }
+  .chip.l { background: #FDF3E6; border-color: #E0922F; color: #B5701B; }
+  .chip.now { outline: 4px solid var(--red); }
+  .empty { color: #9a9a9a; font-weight: 600; }
+  #print { display: none; }
+  .pdfbox { display: flex; align-items: center; gap: 8px; padding: 4px 6px 4px 14px; border-radius: 999px; background: #F3ECF6; border: 2px dashed var(--purple); }
+  .pdfbox .ptitle { font-weight: 700; color: var(--purple); font-size: 15px; }
+  .bar .pdfbox .seg { border-color: var(--purple); }
+  .bar .pdfbox .seg button { color: var(--purple); }
+  .bar .pdfbox .seg button + button { border-left-color: var(--purple); }
+  .bar .pdfbox .seg button.on { background: var(--purple); color: #fff; }
+  .bar .pdfbox #printBtn { background: var(--purple); border-color: var(--purple); color: #fff; }
+  @page { size: A4 portrait; margin: 10mm; }
+  @media print {
+    html, body { height: auto; overflow: visible; display: block; background: #fff; }
+    body > *:not(#print) { display: none !important; }
+    #print { display: block; }
+    .sheet { height: 136mm; box-sizing: border-box; padding: 4mm 2mm; page-break-inside: avoid; display: flex; flex-direction: column; gap: 2mm; }
+    .sheet + .sheet { border-top: 1px dashed #999; }
+    .sheet:nth-child(2n) { page-break-after: always; }
+    .sheet h2 { margin: 0; font-size: 15pt; display: flex; justify-content: space-between; }
+    .sheet h2 span { font-weight: 400; font-size: 12pt; }
+    .sheet p { margin: 0; font-size: 11.5pt; }
+    .sheet svg { width: 100%; flex: 1; min-height: 0; }
+    .boxes { display: flex; gap: 2mm; flex-wrap: wrap; }
+    .boxes div { width: 11mm; height: 11mm; border: 1.5px solid #1F2A44; border-radius: 2mm; font-size: 18pt; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+    .legend { font-size: 11pt; color: #333; }
+  }
+</style>
+</head>
+<body>
+  <header class="top">
+    <a class="logo" href="https://matematichenonsinasce.com/" target="_blank" rel="noopener">
+      <img src="https://raw.githubusercontent.com/rdiianni-alt/matematichenonsinasce/main/logo.png" alt="Matematiche non si nasce">
+      <span>Matematiche non si nasce</span>
+    </a>
+    <h1>La figura che viaggia</h1>
+  </header>
+
+  <main class="stage" style="flex-direction:column"><svg class="full" id="sv" viewBox="-60 -50 910 620"></svg></main>
+  <div class="prog" id="prog"></div>
+  <div class="msg" id="msg"></div>
+  <div id="print"></div>
+  <div class="bar">
+    <div class="keys">
+      <button data-c="F" title="avanti di un quadretto">↑ avanti</button>
+      <button data-c="L">↺ gira a sinistra</button>
+      <button data-c="R">↻ gira a destra</button>
+      <button id="undo">⌫</button>
+      <button id="clr">Svuota</button>
+    </div>
+    <button id="go" class="main">Via! ▶</button>
+    <div class="seg" id="pmode"><span class="lbl">tocca per mettere</span><button data-v="flag" class="on">🚩 la bandierina</button><button data-v="start">👧 la partenza</button></div>
+    <button id="turnKid">Girala ↻</button>
+    <button id="rand">Bandierina a caso</button>
+    <button id="home">Torna al via</button>
+    <div class="pdfbox"><span class="ptitle">🖨 Schede da stampare</span>
+      <div class="seg" id="ptype"><button data-v="write" class="on">Scrivi i comandi</button><button data-v="draw">Traccia il percorso</button></div>
+      <button id="printBtn">Stampa</button></div>
+  </div>
+
+<script>
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const NS = "http://www.w3.org/2000/svg";
+function el(tag, attrs, parent) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+function txt(parent, x, y, s, attrs = {}) { const t = el("text", Object.assign({ x, y, "text-anchor": "middle", "dominant-baseline": "central" }, attrs), parent); t.textContent = s; return t; }
+function svgPt(svg, e) { const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; return p.matrixTransform(svg.getScreenCTM().inverse()); }
+const rnd = n => Math.floor(Math.random() * n);
+const pick = a => a[rnd(a.length)];
+const wait = ms => new Promise(r => setTimeout(r, ms));
+function shake(e) { e.classList.remove("err"); void e.offsetWidth; e.classList.add("err"); }
+function tween(dur, fn) { return new Promise(res => { const t0 = performance.now(); const f = now => { const t = Math.min(1, (now - t0) / dur); const k = t < .5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2; fn(k); if (t < 1) requestAnimationFrame(f); else res(); }; requestAnimationFrame(f); }); }
+// gruppi di pulsanti a scelta singola: <div class="seg" id="x"><button data-v="..">
+function segGroup(id, cb) { const g = $(id); g.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; g.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); cb(b.dataset.v, b); }); }
+function stepper(id, label, min, max, val, cb, step = 1, fmt = v => v) {
+  const box = $(id); let v = val;
+  const draw = () => { box.innerHTML = `<span>${label}</span><button aria-label="meno">−</button><b>${fmt(v)}</b><button aria-label="più">+</button>`;
+    const [m, p] = box.querySelectorAll("button"); m.disabled = v - step < min; p.disabled = v + step > max;
+    m.onclick = () => { if (v - step >= min) { v -= step; draw(); cb(v); } }; p.onclick = () => { if (v + step <= max) { v += step; draw(); cb(v); } }; };
+  draw(); return { get: () => v, set: x => { v = x; draw(); } };
+}
+
+const sv = $("#sv");
+const COLS = 12, ROWS = 8, S = 70, LET = "ABCDEFGHIJKL";
+// direzioni: 0 = su, 1 = destra, 2 = giù, 3 = sinistra
+const DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0], DN = ["verso l'alto", "verso destra", "verso il basso", "verso sinistra"];
+let placeMode = "flag", start = { x: 2, y: 5, d: 1 }, bot = { ...start }, prog = [], guess = { x: 8, y: 2 }, running = false, trail = [], cur = -1;
+const cellName = (x, y) => `${LET[x]}${ROWS - y}`;
+function draw() {
+  sv.innerHTML = "";
+  for (let x = 0; x < COLS; x++) for (let y = 0; y < ROWS; y++) {
+    const r = el("rect", { x: x * S, y: y * S, width: S, height: S, fill: (x + y) % 2 ? "#F6F9FC" : "#fff", stroke: "#cfe0ea", "stroke-width": 2 }, sv);
+    r.addEventListener("pointerdown", () => { if (running) return;
+      if (placeMode === "start") { // tocco la casella: la bambina parte da lì; se tocco di nuovo la stessa casella, si gira
+        if (start.x === x && start.y === y) start.d = (start.d + 1) % 4; else start = { x, y, d: start.d };
+        if (guess && guess.x === x && guess.y === y) guess = null;
+        bot = { ...start }; trail = []; draw(); say(`La bambina parte da <b>${cellName(x, y)}</b> e guarda ${DN[start.d]}. Tocca ancora la sua casella (o premi Girala) per cambiare la direzione.`); return; }
+      guess = guess && guess.x === x && guess.y === y ? null : { x, y }; draw(); say(); });
+  }
+  for (let x = 0; x < COLS; x++) txt(sv, x * S + S / 2, -22, LET[x], { "font-size": 24, fill: "#5f5e5a" });
+  for (let y = 0; y < ROWS; y++) txt(sv, -26, y * S + S / 2, ROWS - y, { "font-size": 24, fill: "#5f5e5a" });
+  // partenza
+  el("rect", { x: start.x * S + 4, y: start.y * S + 4, width: S - 8, height: S - 8, fill: "none", stroke: "#3E8E41", "stroke-width": 4, "stroke-dasharray": "8 6", rx: 8 }, sv);
+  // scia
+  if (trail.length > 1) el("polyline", { points: trail.map(p => `${p.x * S + S / 2},${p.y * S + S / 2}`).join(" "), fill: "none", stroke: "#E0922F", "stroke-width": 8, "stroke-linecap": "round", "stroke-linejoin": "round", opacity: .6 }, sv);
+  // previsione
+  if (guess) { const g = el("g", { transform: `translate(${guess.x * S + S / 2},${guess.y * S + S / 2})`, style: "pointer-events:none" }, sv);
+    el("line", { x1: -14, y1: 26, x2: -14, y2: -26, stroke: "#1F2A44", "stroke-width": 4 }, g); el("path", { d: "M -14 -26 L 22 -16 L -14 -6 Z", fill: "#B8352C" }, g); }
+  // la figura: una freccia che guarda nella sua direzione
+  const g = el("g", { transform: `translate(${bot.x * S + S / 2},${bot.y * S + S / 2}) rotate(${bot.d * 90})`, style: "pointer-events:none" }, sv);
+  // una bambina vista dall'alto: i piedi e il viso guardano avanti, le codine e i capelli stanno dietro
+  drawKid(g, bot.out ? .35 : 1, 1.2);
+  drawProg();
+}
+// una bambina vista dall'alto: i piedi e il viso guardano avanti (verso l'alto), le codine e i capelli stanno dietro
+function drawKid(g, op, sc) {
+  const kid = el("g", { opacity: op, transform: `scale(${sc})` }, g);
+  [[-8], [8]].forEach(([x]) => el("ellipse", { cx: x, cy: -21, rx: 5, ry: 8, fill: "#B8352C", stroke: "#1F2A44", "stroke-width": 1.5 }, kid));
+  el("ellipse", { cx: 0, cy: 3, rx: 26, ry: 14, fill: "#E0922F", stroke: "#1F2A44", "stroke-width": 2 }, kid);
+  [[-26], [26]].forEach(([x]) => el("circle", { cx: x, cy: -4, r: 5.5, fill: "#F4C9A0", stroke: "#1F2A44", "stroke-width": 1.5 }, kid));
+  [[-15], [15]].forEach(([x]) => { el("circle", { cx: x, cy: 12, r: 6.5, fill: "#6B3E26", stroke: "#1F2A44", "stroke-width": 1.5 }, kid); el("circle", { cx: x * .8, cy: 7, r: 2.5, fill: "#B8352C" }, kid); });
+  el("circle", { cx: 0, cy: 1, r: 14, fill: "#F4C9A0", stroke: "#1F2A44", "stroke-width": 2 }, kid);
+  el("path", { d: "M -14 1 A 14 14 0 0 0 14 1 Q 7 -5 0 -4 Q -7 -5 -14 1 Z", fill: "#6B3E26", stroke: "#1F2A44", "stroke-width": 1.5, "stroke-linejoin": "round" }, kid);
+  [[-5], [5]].forEach(([x]) => el("circle", { cx: x, cy: -6, r: 2.2, fill: "#1F2A44" }, kid));
+  el("path", { d: "M -3 -11 Q 0 -14 3 -11", fill: "none", stroke: "#B8352C", "stroke-width": 1.8, "stroke-linecap": "round" }, kid);
+}
+function drawProg() {
+  const lab = { F: "↑", L: "↺", R: "↻" }, cls = { F: "", L: " l", R: " r" };
+  $("#prog").innerHTML = prog.length ? prog.map((c, i) => `<span class="chip${cls[c]}${i === cur ? " now" : ""}">${lab[c]}</span>`).join("") : `<span class="empty">Il programma è vuoto: scegli i comandi qui sotto.</span>`;
+}
+function say(t) {
+  $("#msg").innerHTML = t || (guess ? `Portate la bambina alla bandierina in <b>${cellName(guess.x, guess.y)}</b>: scegliete i comandi uno alla volta, poi premete <b>Via!</b>` : `La bambina parte da <b>${cellName(start.x, start.y)}</b> e guarda ${DN[start.d]}. Tocca un quadretto per mettere la bandierina d'arrivo.`);
+}
+function apply(b, c) { const n = { ...b }; if (c === "L") n.d = (n.d + 3) % 4; else if (c === "R") n.d = (n.d + 1) % 4; else { n.x += DX[n.d]; n.y += DY[n.d]; } return n; }
+async function run() {
+  if (running || !prog.length) return; running = true; bot = { ...start }; trail = [{ ...bot }]; draw();
+  for (cur = 0; cur < prog.length; cur++) {
+    const c = prog[cur], from = { ...bot }, to = apply(bot, c);
+    if (to.x < 0 || to.y < 0 || to.x >= COLS || to.y >= ROWS) { bot.out = true; draw(); say(`Attenzione: al comando ${cur + 1} la bambina uscirebbe dalla griglia!`); running = false; cur = -1; return; }
+    await tween(c === "F" ? 450 : 380, k => { bot = { x: from.x + (to.x - from.x) * k, y: from.y + (to.y - from.y) * k, d: from.d + (c === "L" ? -k : c === "R" ? k : 0) }; draw(); });
+    bot = to; if (c === "F") trail.push({ ...bot }); draw(); await wait(150);
+  }
+  cur = -1; draw(); running = false;
+  const where = `La bambina è arrivata in <b>${cellName(bot.x, bot.y)}</b> e guarda ${DN[bot.d]}.`;
+  if (guess) say(guess.x === bot.x && guess.y === bot.y ? `Arrivata alla bandierina in <b>${cellName(bot.x, bot.y)}</b>! 🎉` : `La bambina è arrivata in <b>${cellName(bot.x, bot.y)}</b>, ma la bandierina è in ${cellName(guess.x, guess.y)}: correggete il percorso e riprovate.`);
+  else say(where);
+}
+$(".keys").addEventListener("click", e => { const b = e.target.closest("button[data-c]"); if (!b || running) return; if (prog.length >= 24) return; prog.push(b.dataset.c); reset(false); });
+$("#undo").onclick = () => { if (running) return; prog.pop(); reset(false); };
+$("#clr").onclick = () => { if (running) return; prog = []; reset(false); };
+function reset(clearGuess = true) { bot = { ...start }; trail = []; if (clearGuess) guess = null; draw(); say(); }
+$("#home").onclick = () => { if (!running) reset(false); };
+$("#go").onclick = run;
+$("#rand").onclick = () => {
+  if (running) return;
+  let g; do { g = { x: rnd(COLS), y: rnd(ROWS) }; } while (Math.abs(g.x - start.x) + Math.abs(g.y - start.y) < 4);
+  prog = []; bot = { ...start }; trail = []; guess = g; draw(); say();
+};
+// ---------- schede da stampare: ogni volta percorsi nuovi ----------
+const inside = b => b.x >= 0 && b.y >= 0 && b.x < COLS && b.y < ROWS;
+function randomRoute() {
+  for (let t = 0; t < 500; t++) {
+    const s0 = { x: 1 + rnd(COLS - 2), y: 1 + rnd(ROWS - 2), d: rnd(4) }, seen = new Set([s0.x + "," + s0.y]), cmds = [], path = [{ ...s0 }];
+    let b = { ...s0 }, ok = true; const target = 8 + rnd(6);
+    while (cmds.length < target && ok) {
+      if (cmds.length && cmds[cmds.length - 1] === "F" && rnd(3) === 0) { const c = pick(["L", "R"]); const nb = apply(b, c), f = apply(nb, "F"); if (inside(f) && !seen.has(f.x + "," + f.y)) { cmds.push(c); b = nb; continue; } }
+      const f = apply(b, "F"); if (!inside(f) || seen.has(f.x + "," + f.y)) { ok = false; break; }
+      cmds.push("F"); b = f; seen.add(f.x + "," + f.y); path.push({ ...f });
+    }
+    if (ok && cmds.length >= 7 && (cmds.includes("L") || cmds.includes("R")) && Math.abs(b.x - s0.x) + Math.abs(b.y - s0.y) >= 3) return { s0, cmds, path, end: b };
+  }
+}
+function sheetSVG(r, kind) {
+  const P = 60, W = COLS * P, H = ROWS * P, svg = document.createElementNS(NS, "svg");
+  svg.setAttribute("viewBox", `-40 -36 ${W + 50} ${H + 42}`);
+  for (let x = 0; x < COLS; x++) for (let y = 0; y < ROWS; y++) el("rect", { x: x * P, y: y * P, width: P, height: P, fill: "#fff", stroke: "#9db7c8", "stroke-width": 1.5 }, svg);
+  for (let x = 0; x < COLS; x++) txt(svg, x * P + P / 2, -18, LET[x], { "font-size": 20, fill: "#333" });
+  for (let y = 0; y < ROWS; y++) txt(svg, -22, y * P + P / 2, ROWS - y, { "font-size": 20, fill: "#333" });
+  if (kind === "write") {
+    el("polyline", { points: r.path.map(p => `${p.x * P + P / 2},${p.y * P + P / 2}`).join(" "), fill: "none", stroke: "#E0922F", "stroke-width": 7, "stroke-linecap": "round", "stroke-linejoin": "round", "stroke-dasharray": "2 12" }, svg);
+    const f = el("g", { transform: `translate(${r.end.x * P + P / 2},${r.end.y * P + P / 2}) scale(.85)` }, svg);
+    el("line", { x1: -14, y1: 26, x2: -14, y2: -26, stroke: "#1F2A44", "stroke-width": 4 }, f); el("path", { d: "M -14 -26 L 22 -16 L -14 -6 Z", fill: "#B8352C" }, f);
+  }
+  drawKid(el("g", { transform: `translate(${r.s0.x * P + P / 2},${r.s0.y * P + P / 2}) rotate(${r.s0.d * 90})` }, svg), 1, .95);
+  return svg;
+}
+function makeSheets() {
+  const kind = $("#ptype .on").dataset.v, box = $("#print"); box.innerHTML = "";
+  const lab = { F: "↑", L: "↺", R: "↻" };
+  for (let i = 0; i < 2; i++) {
+    const r = randomRoute(), sh = document.createElement("div"); sh.className = "sheet";
+    sh.innerHTML = `<h2>La figura che viaggia <span>Nome ______________________</span></h2>` + (kind === "write"
+      ? `<p>La bambina parte da <b>${cellName(r.s0.x, r.s0.y)}</b> e guarda ${DN[r.s0.d]}. Segui il percorso fino alla bandierina e scrivi i comandi, uno per casella.</p>`
+      : `<p>La bambina parte da <b>${cellName(r.s0.x, r.s0.y)}</b> e guarda ${DN[r.s0.d]}. Segui i comandi, disegna il percorso e metti la bandierina dove arriva. In che casella è? ______</p>`);
+    sh.appendChild(sheetSVG(r, kind));
+    const bx = document.createElement("div"); bx.className = "boxes";
+    bx.innerHTML = (kind === "write" ? Array(Math.max(14, r.cmds.length)).fill("") : r.cmds.map(c => lab[c])).map(c => `<div>${c}</div>`).join("");
+    sh.appendChild(bx);
+    sh.insertAdjacentHTML("beforeend", `<div class="legend">↑ avanti di un quadretto &nbsp;&nbsp; ↺ gira a sinistra &nbsp;&nbsp; ↻ gira a destra</div>`);
+    box.appendChild(sh);
+  }
+}
+$("#printBtn").onclick = () => { makeSheets(); setTimeout(() => window.print(), 50); };
+segGroup("#ptype", () => {});
+segGroup("#pmode", v => { placeMode = v; say(v === "start" ? "Tocca la casella da cui parte la bambina. Toccala ancora per farla girare." : undefined); });
+$("#turnKid").onclick = () => { if (running) return; start.d = (start.d + 1) % 4; bot = { ...start }; trail = []; draw(); say(`La bambina parte da <b>${cellName(start.x, start.y)}</b> e guarda ${DN[start.d]}.`); };
+draw(); say();
+</script>
+</body>
+</html>

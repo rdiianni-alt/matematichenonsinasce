@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>L'orologio degli angoli</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --ink: #1F2A44; --red: #B8352C; --green: #3E8E41; --blue: #2E5B88; --orange: #E0922F; --purple: #7A4E8C; --soft: #5f5e5a; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #fff; font-family: 'Poppins', sans-serif; color: var(--ink); }
+  body { display: flex; flex-direction: column; align-items: center; overflow: hidden; }
+  .top { display: flex; align-items: center; justify-content: center; gap: 14px; padding: 6px 10px 0; flex: none; }
+  .logo { display: flex; align-items: center; gap: 8px; text-decoration: none; }
+  .logo img { width: 42px; height: 42px; object-fit: contain; border-radius: 50%; }
+  .logo span { font-size: 12px; color: var(--soft); }
+  h1 { font-size: clamp(18px, 3vw, 26px); margin: 0; font-weight: 700; }
+  .tabs { display: flex; border: 2px solid var(--ink); border-radius: 999px; overflow: hidden; margin: 8px 0 0; flex: none; flex-wrap: wrap; justify-content: center; }
+  .tabs button { font-family: inherit; font-size: clamp(13px, 1.8vw, 17px); font-weight: 600; border: 0; background: #fff; color: var(--ink); padding: 7px 16px; cursor: pointer; }
+  .tabs button + button { border-left: 2px solid var(--ink); }
+  .tabs button.on { background: var(--ink); color: #fff; }
+  .stage { flex: 1; width: 100%; min-height: 0; position: relative; display: flex; align-items: center; justify-content: center; padding: 6px 12px; }
+  .stage > svg.full { width: 100%; height: 100%; user-select: none; -webkit-user-select: none; touch-action: none; }
+  svg text { font-family: 'Poppins', sans-serif; font-weight: 700; }
+  .msg { flex: none; text-align: center; font-size: clamp(16px, 2.3vw, 23px); font-weight: 600; min-height: 1.6em; margin: 0 16px; max-width: 1150px; }
+  .msg b { color: var(--red); }
+  .bar { flex: none; display: flex; gap: 10px; padding: 6px 12px 14px; flex-wrap: wrap; justify-content: center; align-items: center; }
+  .bar button, .btn { font-family: inherit; font-size: clamp(14px, 1.9vw, 18px); font-weight: 600; border-radius: 999px; padding: 8px 18px; cursor: pointer;
+                border: 2px solid var(--ink); background: #fff; color: var(--ink); }
+  .bar button.main, .btn.main { background: var(--ink); color: #fff; }
+  .bar button:disabled { opacity: .35; cursor: default; }
+  .seg { display: flex; align-items: center; border: 2px solid var(--ink); border-radius: 999px; overflow: hidden; }
+  .seg .lbl { padding: 0 10px 0 14px; font-size: 14px; color: var(--soft); }
+  .bar .seg button { border: 0; border-radius: 0; padding: 8px 12px; }
+  .bar .seg button + button, .bar .seg .lbl + button { border-left: 2px solid var(--ink); }
+  .bar .seg button.on { background: var(--ink); color: #fff; }
+  .stepper { display: flex; align-items: center; border: 2px solid var(--ink); border-radius: 999px; overflow: hidden; font-weight: 600; }
+  .stepper span { padding: 0 8px 0 14px; font-size: 14px; color: var(--soft); }
+  .stepper b { min-width: 1.8em; text-align: center; font-size: 18px; }
+  .bar .stepper button { font-size: 20px; font-weight: 700; border: 0; border-radius: 0; width: 38px; height: 40px; padding: 0; }
+  .numform { display: flex; border: 2px solid var(--ink); border-radius: 999px; overflow: hidden; }
+  .numform input { font-family: inherit; font-size: clamp(14px, 1.9vw, 18px); font-weight: 600; color: var(--ink); border: 0; outline: 0; width: 5.5em; padding: 8px 6px 8px 16px; background: #fff; }
+  .bar .numform button { border: 0; border-left: 2px solid var(--ink); border-radius: 0; padding: 8px 16px; }
+  .keys { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+  .keys button { min-width: 48px; padding: 8px 10px; }
+  .keys button.ok { background: #3E8E41; border-color: #3E8E41; color: #fff; }
+  .keys button.no { background: var(--red); border-color: var(--red); color: #fff; }
+  .err { animation: shake .3s; border-color: var(--red) !important; }
+  @keyframes shake { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+
+  .wrap { display: flex; align-items: center; gap: 24px; width: 100%; height: 100%; justify-content: center; }
+  .wrap svg { height: 100%; max-width: 62%; touch-action: none; user-select: none; }
+  .side { display: flex; flex-direction: column; gap: 10px; font-weight: 700; min-width: 240px; }
+  .big { font-size: clamp(34px, 6vw, 64px); color: var(--ink); line-height: 1; }
+  .deg { font-size: clamp(26px, 4vw, 44px); color: var(--red); }
+  .kind { font-size: clamp(18px, 2.4vw, 26px); color: var(--purple); }
+  .other { font-size: clamp(14px, 1.8vw, 18px); color: var(--soft); font-weight: 600; }
+</style>
+</head>
+<body>
+  <header class="top">
+    <a class="logo" href="https://matematichenonsinasce.com/" target="_blank" rel="noopener">
+      <img src="https://raw.githubusercontent.com/rdiianni-alt/matematichenonsinasce/main/logo.png" alt="Matematiche non si nasce">
+      <span>Matematiche non si nasce</span>
+    </a>
+    <h1>L'orologio degli angoli</h1>
+  </header>
+
+  <nav class="tabs" id="tabs"><button data-v="real" class="on">Ore intere</button><button data-v="free">Lancette libere</button></nav>
+  <main class="stage"><div class="wrap"><svg id="sv" viewBox="-260 -260 520 520"></svg><div class="side"><div class="big" id="time"></div><div class="deg" id="deg"></div><div class="kind" id="kind"></div><div class="other" id="other"></div></div></div></main>
+  <div class="msg" id="msg"></div>
+  <div class="bar">
+    <button id="spin" class="main">Gira l'orologio ▶</button>
+    <div class="keys" id="akeys"><button data-k="angolo acuto">acuto</button><button data-k="angolo retto">retto</button><button data-k="angolo ottuso">ottuso</button><button data-k="angolo piatto">piatto</button><button data-k="angolo concavo">concavo</button></div>
+    <button id="reveal">Scopri</button>
+    <button id="q" class="main" style="display:none">Sfida</button>
+  </div>
+
+<script>
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const NS = "http://www.w3.org/2000/svg";
+function el(tag, attrs, parent) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+function txt(parent, x, y, s, attrs = {}) { const t = el("text", Object.assign({ x, y, "text-anchor": "middle", "dominant-baseline": "central" }, attrs), parent); t.textContent = s; return t; }
+function svgPt(svg, e) { const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; return p.matrixTransform(svg.getScreenCTM().inverse()); }
+const rnd = n => Math.floor(Math.random() * n);
+const pick = a => a[rnd(a.length)];
+const wait = ms => new Promise(r => setTimeout(r, ms));
+function shake(e) { e.classList.remove("err"); void e.offsetWidth; e.classList.add("err"); }
+function tween(dur, fn) { return new Promise(res => { const t0 = performance.now(); const f = now => { const t = Math.min(1, (now - t0) / dur); const k = t < .5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2; fn(k); if (t < 1) requestAnimationFrame(f); else res(); }; requestAnimationFrame(f); }); }
+// gruppi di pulsanti a scelta singola: <div class="seg" id="x"><button data-v="..">
+function segGroup(id, cb) { const g = $(id); g.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; g.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); cb(b.dataset.v, b); }); }
+function stepper(id, label, min, max, val, cb, step = 1, fmt = v => v) {
+  const box = $(id); let v = val;
+  const draw = () => { box.innerHTML = `<span>${label}</span><button aria-label="meno">−</button><b>${fmt(v)}</b><button aria-label="più">+</button>`;
+    const [m, p] = box.querySelectorAll("button"); m.disabled = v - step < min; p.disabled = v + step > max;
+    m.onclick = () => { if (v - step >= min) { v -= step; draw(); cb(v); } }; p.onclick = () => { if (v + step <= max) { v += step; draw(); cb(v); } }; };
+  draw(); return { get: () => v, set: x => { v = x; draw(); } };
+}
+
+const sv = $("#sv");
+let revealed = false, spinning = false, mode = "real", min = 3 * 60, step = 5, fh = 90, fm = 0, goal = null;   // min = minuti dalle 12; fh, fm = angoli liberi (gradi, 0 = ore 12)
+const R = 230;
+const pol = (a, r) => [r * Math.sin(a * Math.PI / 180), -r * Math.cos(a * Math.PI / 180)];
+function hands() { if (mode === "free") return [fh, fm]; const m = min % 60, h = Math.floor(min / 60) % 12; return [(h * 30 + m * .5) % 360, m * 6]; }
+// l'angolo si misura sempre in senso orario, dalla lancetta lunga a quella corta: così arriva fino a 360°
+function between() { const [a, b] = hands(); const d = ((a - b) % 360 + 360) % 360; return Math.round(d * 10) / 10; }
+const kindOf = d => d < .05 ? "angolo nullo" : d < 90 ? "angolo acuto" : d === 90 ? "angolo retto" : d < 180 ? "angolo ottuso" : d === 180 ? "angolo piatto" : "angolo concavo";
+const timeStr = () => { const h = Math.floor(min / 60) % 12 || 12, m = min % 60; return `${h}:${String(m).padStart(2, "0")}`; };
+const degStr = d => String(d).replace(".", ",") + "°";
+function draw() {
+  sv.innerHTML = "";
+  el("circle", { cx: 0, cy: 0, r: R, fill: "#fff", stroke: "#1F2A44", "stroke-width": 8 }, sv);
+  for (let i = 0; i < 60; i++) { const [x1, y1] = pol(i * 6, R - (i % 5 ? 12 : 24)), [x2, y2] = pol(i * 6, R - 4); el("line", { x1, y1, x2, y2, stroke: "#1F2A44", "stroke-width": i % 5 ? 2 : 5 }, sv); }
+  for (let h = 1; h <= 12; h++) { const [x, y] = pol(h * 30, R - 52); txt(sv, x, y, h, { "font-size": 34, fill: "#1F2A44" }); }
+  const [ah, am] = hands(), d = between();
+  // l'angolo tra le lancette (quello minore)
+  const s = am, diff = d;
+  if (diff > .05) {
+    const r = 92, [x0, y0] = pol(s, r), [x1, y1] = pol(s + diff, r);
+    el("path", { d: `M 0 0 L ${x0} ${y0} A ${r} ${r} 0 ${diff > 180 ? 1 : 0} 1 ${x1} ${y1} Z`, fill: "#F9D9A8", stroke: "#E0922F", "stroke-width": 3, opacity: .9 }, sv);
+    if (Math.abs(d - 90) < .05) { const [p, q] = [pol(s, 30), pol(s + 90, 30)]; el("path", { d: `M ${p[0]} ${p[1]} L ${p[0] + q[0]} ${p[1] + q[1]} L ${q[0]} ${q[1]}`, fill: "none", stroke: "#B8352C", "stroke-width": 4 }, sv); }
+  }
+  const hand = (a, len, w, col, which) => { const [x, y] = pol(a, len);
+    el("line", { x1: 0, y1: 0, x2: x, y2: y, stroke: col, "stroke-width": w, "stroke-linecap": "round" }, sv);
+    const h = el("circle", { cx: x, cy: y, r: 22, fill: col, opacity: .9, style: "cursor:grab" }, sv);
+    h.addEventListener("pointerdown", ev => { try { sv.setPointerCapture(ev.pointerId); } catch (_) {} goalHint = false;
+      let last = null;
+      const mv = e2 => { const p = svgPt(sv, e2); let a = Math.atan2(p.x, -p.y) * 180 / Math.PI; if (a < 0) a += 360;
+        if (mode === "free") { const sn = Math.round(a / 6) * 6 % 360; if (which === "h") fh = sn; else fm = sn; }
+        else if (which === "m") return;
+        else { const hh = Math.round(a / 30) % 12; if (hh * 60 !== min) { min = hh * 60; revealed = false; $("#akeys").querySelectorAll("button").forEach(x => x.className = ""); askHour(); } }
+        draw(); };
+      const up = () => { sv.removeEventListener("pointermove", mv); sv.removeEventListener("pointerup", up); checkGoal(); };
+      sv.addEventListener("pointermove", mv); sv.addEventListener("pointerup", up); });
+  };
+  hand(ah, R * .55, 14, "#1F2A44", "h");
+  hand(am, R * .82, 9, "#B8352C", "m");
+  el("circle", { cx: 0, cy: 0, r: 10, fill: "#1F2A44" }, sv);
+  $("#time").textContent = mode === "real" ? timeStr() : "";
+  const hide = mode === "real" && !revealed;
+  $("#deg").textContent = hide ? "?" : degStr(d);
+  $("#kind").textContent = hide ? "" : kindOf(d);
+  $("#other").textContent = hide ? "" : d > 0 && d !== 180 ? `l'altro angolo: ${degStr(Math.round((360 - d) * 10) / 10)}` : "";
+}
+let goalHint = false;
+const GOALS = [["un angolo retto", d => d === 90], ["un angolo piatto", d => d === 180], ["un angolo acuto", d => d > 0 && d < 90], ["un angolo ottuso", d => d > 90 && d < 180], ["un angolo di 60°", d => d === 60], ["un angolo di 150°", d => d === 150], ["un angolo concavo", d => d > 180], ["un angolo di 270°", d => d === 270]];
+function say(t) { $("#msg").innerHTML = t || (mode === "real" ? "Premi <b>Gira l'orologio</b>: si ferma su un'ora intera. Che angolo formano le lancette? (Puoi anche trascinare la lancetta corta.)" : "Le lancette sono libere: trascinale per formare angoli. Un minuto sul quadrante vale <b>6°</b>."); }
+function checkGoal() {
+  if (!goal) return say(); const d = between();
+  if (goal[1](d)) { say(`Sì! ${mode === "real" ? `Alle <b>${timeStr()}</b> le` : "Le"} lancette formano ${goal[0]}: <b>${degStr(d)}</b>. 🎉`); goal = null; }
+  else say(`Sfida: trovate ${mode === "real" ? "un'ora in cui le lancette formano" : ""} <b>${goal[0]}</b>. Ora sono ${degStr(d)}.`);
+}
+$("#q").onclick = () => { goal = pick(GOALS.filter(g => !g[1](between()))); checkGoal(); };
+// esempi notevoli: le ore con angoli "puliti", e alcune che sembrano rette ma non lo sono
+const SHOW = [[3, 0, "Alle 3:00 la lancetta corta è sul 3, quella lunga sul 12: tre ore, cioè 3 × 30° = <b>90°</b>, un angolo retto."],
+  [9, 0, "Alle 9:00 c'è di nuovo un angolo retto: <b>90°</b>."], [6, 0, "Alle 6:00 le lancette sono opposte: <b>180°</b>, un angolo piatto."],
+  [2, 0, "Alle 2:00 ci sono due ore di distanza: 2 × 30° = <b>60°</b>."], [5, 0, "Alle 5:00: 5 × 30° = <b>150°</b>, un angolo ottuso."],
+  [9, 30, "Attenzione: alle 9:30 la lancetta corta è a metà tra il 9 e il 10. L'angolo non è retto: è <b>105°</b>!"],
+  [3, 30, "Alle 3:30 la lancetta corta si è spostata di mezz'ora: l'angolo è <b>75°</b>, non 90°."], [12, 0, "Alle 12:00 le lancette sono sovrapposte: angolo <b>nullo</b> (0°)."]];
+let si = 0;
+// ore intere: l'orologio gira e si ferma su un'ora; la classe dice che angolo è, poi si scopre
+function askHour() { say(`Sono le <b>${timeStr()}</b>. Che angolo formano le lancette, partendo dalla lunga e girando come l'orologio? Acuto, retto, ottuso, piatto o concavo?`); }
+$("#spin").onclick = async () => {
+  if (spinning || mode !== "real") return; spinning = true; revealed = false; $("#akeys").querySelectorAll("button").forEach(x => x.className = "");
+  let h; do { h = 1 + rnd(11); } while (h * 60 === min);
+  const from = min, target = from + ((h * 60 - from % 720 + 720) % 720) + 720;
+  await tween(2600, k => { min = Math.round(from + (target - from) * k) % 720; draw(); });
+  min = h * 60; draw(); spinning = false; askHour();
+};
+$("#akeys").addEventListener("click", e => { const b = e.target.closest("button"); if (!b || spinning || mode !== "real") return;
+  const d = between(), right = kindOf(d), ore = Math.round(d / 30); revealed = true;
+  $("#akeys").querySelectorAll("button").forEach(x => x.className = x.dataset.k === right ? "ok" : x === b ? "no" : "");
+  const why = `dal 12 alla lancetta corta ci sono ${ore} ${ore === 1 ? "ora" : "ore"}: ${ore} × 30° = <b>${degStr(d)}</b>`;
+  say(b.dataset.k === right ? `Giusto! Alle ${timeStr()} è un <b>${right}</b>: ${why}. 🎉` : `Non è un angolo ${b.dataset.k.replace("angolo ", "")}: è un <b>${right}</b>, perché ${why}.`);
+  draw(); });
+$("#reveal").onclick = () => { if (spinning) return; revealed = true; draw(); const d = between(); say(`Alle ${timeStr()} le lancette formano un <b>${kindOf(d)}</b> di ${degStr(d)}.`); };
+segGroup("#tabs", v => { mode = v; goal = null; if (v === "free") { const [a, b] = hands(); fh = Math.round(a / 6) * 6 % 360; fm = b; } ["#spin", "#akeys", "#reveal"].forEach(id => $(id).style.display = v === "real" ? "" : "none"); $("#q").style.display = v === "free" ? "" : "none";
+  if (v === "real") { min = Math.round(min / 60) % 12 * 60; revealed = false; } draw(); say(); });
+draw(); say();
+</script>
+</body>
+</html>

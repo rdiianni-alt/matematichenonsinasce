@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>La gelosia</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --ink: #1F2A44; --red: #B8352C; --green: #3E8E41; --blue: #2E5B88; --orange: #E0922F; --purple: #7A4E8C; --soft: #5f5e5a; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #fff; font-family: 'Poppins', sans-serif; color: var(--ink); }
+  body { display: flex; flex-direction: column; align-items: center; overflow: hidden; }
+  .top { display: flex; align-items: center; justify-content: center; gap: 14px; padding: 6px 10px 0; flex: none; }
+  .logo { display: flex; align-items: center; gap: 8px; text-decoration: none; }
+  .logo img { width: 42px; height: 42px; object-fit: contain; border-radius: 50%; }
+  .logo span { font-size: 12px; color: var(--soft); }
+  h1 { font-size: clamp(18px, 3vw, 26px); margin: 0; font-weight: 700; }
+  .tabs { display: flex; border: 2px solid var(--ink); border-radius: 999px; overflow: hidden; margin: 8px 0 0; flex: none; flex-wrap: wrap; justify-content: center; }
+  .tabs button { font-family: inherit; font-size: clamp(13px, 1.8vw, 17px); font-weight: 600; border: 0; background: #fff; color: var(--ink); padding: 7px 16px; cursor: pointer; }
+  .tabs button + button { border-left: 2px solid var(--ink); }
+  .tabs button.on { background: var(--ink); color: #fff; }
+  .stage { flex: 1; width: 100%; min-height: 0; position: relative; display: flex; align-items: center; justify-content: center; padding: 6px 12px; }
+  .stage > svg.full { width: 100%; height: 100%; user-select: none; -webkit-user-select: none; touch-action: none; }
+  svg text { font-family: 'Poppins', sans-serif; font-weight: 700; }
+  .msg { flex: none; text-align: center; font-size: clamp(16px, 2.3vw, 23px); font-weight: 600; min-height: 1.6em; margin: 0 16px; max-width: 1150px; }
+  .msg b { color: var(--red); }
+  .bar { flex: none; display: flex; gap: 10px; padding: 6px 12px 14px; flex-wrap: wrap; justify-content: center; align-items: center; }
+  .bar button, .btn { font-family: inherit; font-size: clamp(14px, 1.9vw, 18px); font-weight: 600; border-radius: 999px; padding: 8px 18px; cursor: pointer;
+                border: 2px solid var(--ink); background: #fff; color: var(--ink); }
+  .bar button.main, .btn.main { background: var(--ink); color: #fff; }
+  .bar button:disabled { opacity: .35; cursor: default; }
+  .seg { display: flex; align-items: center; border: 2px solid var(--ink); border-radius: 999px; overflow: hidden; }
+  .seg .lbl { padding: 0 10px 0 14px; font-size: 14px; color: var(--soft); }
+  .bar .seg button { border: 0; border-radius: 0; padding: 8px 12px; }
+  .bar .seg button + button, .bar .seg .lbl + button { border-left: 2px solid var(--ink); }
+  .bar .seg button.on { background: var(--ink); color: #fff; }
+  .stepper { display: flex; align-items: center; border: 2px solid var(--ink); border-radius: 999px; overflow: hidden; font-weight: 600; }
+  .stepper span { padding: 0 8px 0 14px; font-size: 14px; color: var(--soft); }
+  .stepper b { min-width: 1.8em; text-align: center; font-size: 18px; }
+  .bar .stepper button { font-size: 20px; font-weight: 700; border: 0; border-radius: 0; width: 38px; height: 40px; padding: 0; }
+  .numform { display: flex; border: 2px solid var(--ink); border-radius: 999px; overflow: hidden; }
+  .numform input { font-family: inherit; font-size: clamp(14px, 1.9vw, 18px); font-weight: 600; color: var(--ink); border: 0; outline: 0; width: 5.5em; padding: 8px 6px 8px 16px; background: #fff; }
+  .bar .numform button { border: 0; border-left: 2px solid var(--ink); border-radius: 0; padding: 8px 16px; }
+  .keys { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+  .keys button { min-width: 48px; padding: 8px 10px; }
+  .keys button.ok { background: #3E8E41; border-color: #3E8E41; color: #fff; }
+  .keys button.no { background: var(--red); border-color: var(--red); color: #fff; }
+  .err { animation: shake .3s; border-color: var(--red) !important; }
+  @keyframes shake { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+
+  .numform input { width: 4.5em; }
+  .x { font-weight: 700; font-size: 22px; padding: 0 4px; }
+  .slot { cursor: pointer; }
+  .tryonly { display: none !important; } .trying .tryonly { display: flex !important; } .trying .watchonly { display: none !important; }
+  .keys button { min-width: 46px; }
+</style>
+</head>
+<body>
+  <header class="top">
+    <a class="logo" href="https://matematichenonsinasce.com/" target="_blank" rel="noopener">
+      <img src="https://raw.githubusercontent.com/rdiianni-alt/matematichenonsinasce/main/logo.png" alt="Matematiche non si nasce">
+      <span>Matematiche non si nasce</span>
+    </a>
+    <h1>La gelosia</h1>
+  </header>
+
+  <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center">
+    <nav class="tabs" id="kind"><button data-v="int">Senza virgola</button><button data-v="dec" class="on">Con la virgola</button></nav>
+    <nav class="tabs" id="tabs"><button data-v="watch" class="on">Guidata: guarda l'animazione</button><button data-v="try">Libera: prova tu</button></nav>
+  </div>
+  <main class="stage"><svg class="full" id="sv"></svg></main>
+  <div class="msg" id="msg"></div>
+  <div class="bar">
+    <form class="numform" id="form" autocomplete="off"><input id="a" value="3,47" aria-label="primo fattore"><span class="x">×</span><input id="b" value="2,5" aria-label="secondo fattore"><button type="submit">Prepara</button></form>
+    <button id="next" class="main watchonly">Avanti ▶</button>
+    <button id="all" class="watchonly">Tutto</button>
+    <div class="keys tryonly" id="keys"></div>
+    <button id="tcheck" class="main tryonly">Controlla</button>
+    <button id="tclear" class="tryonly">Cancella tutto</button>
+    <button id="tsol" class="tryonly">Guarda la soluzione</button>
+    <button id="rnd">A caso</button>
+  </div>
+
+<script>
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const NS = "http://www.w3.org/2000/svg";
+function el(tag, attrs, parent) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+function txt(parent, x, y, s, attrs = {}) { const t = el("text", Object.assign({ x, y, "text-anchor": "middle", "dominant-baseline": "central" }, attrs), parent); t.textContent = s; return t; }
+function svgPt(svg, e) { const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; return p.matrixTransform(svg.getScreenCTM().inverse()); }
+const rnd = n => Math.floor(Math.random() * n);
+const pick = a => a[rnd(a.length)];
+const wait = ms => new Promise(r => setTimeout(r, ms));
+function shake(e) { e.classList.remove("err"); void e.offsetWidth; e.classList.add("err"); }
+function tween(dur, fn) { return new Promise(res => { const t0 = performance.now(); const f = now => { const t = Math.min(1, (now - t0) / dur); const k = t < .5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2; fn(k); if (t < 1) requestAnimationFrame(f); else res(); }; requestAnimationFrame(f); }); }
+// gruppi di pulsanti a scelta singola: <div class="seg" id="x"><button data-v="..">
+function segGroup(id, cb) { const g = $(id); g.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; g.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); cb(b.dataset.v, b); }); }
+function stepper(id, label, min, max, val, cb, step = 1, fmt = v => v) {
+  const box = $(id); let v = val;
+  const draw = () => { box.innerHTML = `<span>${label}</span><button aria-label="meno">−</button><b>${fmt(v)}</b><button aria-label="più">+</button>`;
+    const [m, p] = box.querySelectorAll("button"); m.disabled = v - step < min; p.disabled = v + step > max;
+    m.onclick = () => { if (v - step >= min) { v -= step; draw(); cb(v); } }; p.onclick = () => { if (v + step <= max) { v += step; draw(); cb(v); } }; };
+  draw(); return { get: () => v, set: x => { v = x; draw(); } };
+}
+
+const sv = $("#sv");
+const C = 100;
+let A, B, step = 0, S = null;
+function parse(s) { s = s.trim().replace(".", ","); if (!/^\d{1,3}(,\d{1,2})?$/.test(s)) return null; const [i, d = ""] = s.split(","); const dig = (i + d).replace(/^0+(?=\d)/, ""); return { s, dig: [...(i.replace(/^0+(?=\d)/, "") + d)].map(Number), dec: d.length }; }
+function setup(a, b) {
+  const m = a.dig.length, n = b.dig.length;
+  const cells = [];
+  for (let i = 0; i < m; i++) for (let j = 0; j < n; j++) { const p = a.dig[i] * b.dig[j]; cells.push({ i, j, t: Math.floor(p / 10), u: p % 10, d: (m - 1 - i) + (n - 1 - j) }); }
+  const bands = [], carry = [];
+  let c = 0;
+  for (let d = 0; d < m + n; d++) {
+    const items = []; cells.forEach(x => { if (x.d === d) items.push(x.u); if (x.d + 1 === d) items.push(x.t); });
+    const sum = items.reduce((s, v) => s + v, 0) + c;
+    bands.push({ items, cin: c, sum, digit: sum % 10 }); c = Math.floor(sum / 10);
+  }
+  S = { a, b, m, n, cells, bands, k: a.dec + b.dec };
+}
+const totalSteps = () => 1 + S.bands.length + (S.k ? 2 : 0) + 1;
+function resultStr() {
+  let ds = S.bands.map(b => b.digit).reverse().join("");
+  if (S.k) ds = ds.slice(0, ds.length - S.k) + "," + ds.slice(ds.length - S.k);
+  ds = ds.replace(/^0+(?=\d)/, "");
+  return ds;
+}
+function draw(commaT = 0) {
+  sv.innerHTML = "";
+  const { m, n, a, b, cells, bands, k } = S;
+  sv.setAttribute("viewBox", `${-C * 1.3} ${-C * 1.2} ${m * C + C * 2.6} ${n * C + C * 2.3}`);
+  const showCells = step >= 1, doneBands = Math.max(0, Math.min(bands.length, step - 1));
+  const curBand = step >= 2 && step - 2 < bands.length ? step - 2 : -1;
+  // triangoli
+  cells.forEach(x => {
+    const X = x.i * C, Y = x.j * C;
+    const tri = (pts, band) => el("polygon", { points: pts.map(p => p.join(",")).join(" "), fill: band === curBand ? "#F9D9A8" : band < doneBands ? "#F3F7EC" : "#fff" }, sv);
+    tri([[X, Y], [X + C, Y], [X, Y + C]], x.d + 1);
+    tri([[X + C, Y], [X + C, Y + C], [X, Y + C]], x.d);
+    if (showCells) { txt(sv, X + C * .3, Y + C * .32, x.t, { "font-size": 34, fill: "#2E5B88" }); txt(sv, X + C * .7, Y + C * .7, x.u, { "font-size": 34, fill: "#2E5B88" }); }
+  });
+  // griglia e diagonali
+  for (let i = 0; i <= m; i++) el("line", { x1: i * C, y1: 0, x2: i * C, y2: n * C, stroke: "#1F2A44", "stroke-width": 3 }, sv);
+  for (let j = 0; j <= n; j++) el("line", { x1: 0, y1: j * C, x2: m * C, y2: j * C, stroke: "#1F2A44", "stroke-width": 3 }, sv);
+  cells.forEach(x => el("line", { x1: x.i * C + C, y1: x.j * C, x2: x.i * C, y2: x.j * C + C, stroke: "#1F2A44", "stroke-width": 1.5 }, sv));
+  // fattori
+  a.dig.forEach((v, i) => txt(sv, i * C + C / 2, -C * .45, v, { "font-size": 52, fill: "#1F2A44" }));
+  b.dig.forEach((v, j) => txt(sv, m * C + C * .45, j * C + C / 2, v, { "font-size": 52, fill: "#1F2A44" }));
+  // risultato lungo il fondo e a sinistra
+  bands.forEach((bd, d) => {
+    if (d >= doneBands) return;
+    const pos = d <= m - 1 ? [(m - 1 - d) * C + C / 2, n * C + C * .45] : [-C * .45, (m + n - 1 - d) * C + C / 2];
+    if (d === bands.length - 1 && bd.digit === 0) return;
+    txt(sv, pos[0], pos[1], bd.digit, { "font-size": 50, fill: "#B8352C" });
+    if (bd.cin) { const cp = d <= m - 1 ? [pos[0] + C * .32, pos[1] - C * .3] : [pos[0] - C * .3, pos[1] + C * .32]; txt(sv, cp[0], cp[1], `+${bd.cin}`, { "font-size": 22, fill: "#E0922F" }); }
+  });
+  // le virgole
+  if (k && step >= 1 + bands.length + 1) {
+    const X = (m - a.dec) * C, Y = (n - b.dec) * C;
+    const t1 = step === 1 + bands.length + 1 ? commaT : 1, t2 = step >= 1 + bands.length + 2 ? (step === 1 + bands.length + 2 ? commaT : 1) : 0;
+    const vComma = (x, y, c) => { el("circle", { cx: x, cy: y, r: 12, fill: c }, sv); el("path", { d: `M ${x + 6} ${y + 6} q 0 16 -12 22`, stroke: c, "stroke-width": 7, fill: "none", "stroke-linecap": "round" }, sv); };
+    if (a.dec) el("line", { x1: X, y1: 0, x2: X, y2: Y * t1, stroke: "#7A4E8C", "stroke-width": 7, opacity: .6 }, sv);
+    if (b.dec) el("line", { x1: m * C, y1: Y, x2: m * C + (X - m * C) * t1, y2: Y, stroke: "#3E8E41", "stroke-width": 7, opacity: .6 }, sv);
+    if (a.dec) vComma(X, -C * .75 + (Y + C * .75) * t1 * (t2 ? 1 : 1), "#7A4E8C");
+    if (b.dec) vComma(m * C + C * .8 + (X - m * C - C * .8) * t1, Y, "#3E8E41");
+    if (t2) {
+      // lungo la diagonale fino al bordo
+      let ex, ey; const s = X + Y;
+      if (s - n * C >= 0) { ex = s - n * C; ey = n * C; } else { ex = 0; ey = s; }
+      const px = X + (ex - X) * t2, py = Y + (ey - Y) * t2;
+      el("line", { x1: X, y1: Y, x2: px, y2: py, stroke: "#B8352C", "stroke-width": 8, opacity: .7 }, sv);
+      if (t2 >= 1) { const off = ey === n * C ? [0, C * .5] : [-C * .5, 0]; vComma(ex + off[0], ey + off[1], "#B8352C"); }
+    }
+  }
+  if (a.dec === 0 || true) { /* virgole iniziali sui fattori */
+    if (a.dec && step < 2 + bands.length) txt(sv, (m - a.dec) * C, -C * .45, ",", { "font-size": 60, fill: "#7A4E8C" });
+    if (b.dec && step < 2 + bands.length) txt(sv, m * C + C * .8, (n - b.dec) * C, ",", { "font-size": 60, fill: "#3E8E41" });
+  }
+}
+function say() {
+  const { bands, k, a, b } = S;
+  if (step === 0) return `Prepariamo la gelosia per <b>${a.s} × ${b.s}</b>. Per ora le virgole restano da parte.`;
+  if (step === 1) return "In ogni casella scriviamo il prodotto delle due cifre: decine sopra la diagonale, unità sotto.";
+  if (step - 2 < bands.length) { const bd = bands[step - 2]; return `Sommiamo lungo la diagonale: ${bd.items.join(" + ")}${bd.cin ? ` + ${bd.cin} di riporto` : ""} = ${bd.sum}. Scriviamo <b>${bd.digit}</b>.`; }
+  if (k && step === bands.length + 2) return "Ora le virgole scivolano lungo le loro linee e si incontrano.";
+  if (k && step === bands.length + 3) return "Dal punto di incontro la virgola scende lungo la diagonale: lì cade la virgola del risultato.";
+  return `${a.s} × ${b.s} = <b>${resultStr()}</b>${k ? ` (${k} ${k === 1 ? "cifra decimale" : "cifre decimali"}: ${a.dec} + ${b.dec})` : ""}`;
+}
+async function go() {
+  if (step >= totalSteps() - 1 + (S.k ? 0 : 0) && step >= totalSteps()) return;
+  step++;
+  $("#msg").innerHTML = say();
+  const comma = S.k && (step === S.bands.length + 2 || step === S.bands.length + 3);
+  if (comma) await tween(1600, t => draw(t)); else draw(1);
+  $("#next").disabled = step >= totalSteps();
+}
+$("#next").onclick = go;
+$("#all").onclick = () => { step = totalSteps(); draw(1); $("#msg").innerHTML = say(); $("#next").disabled = true; };
+$("#form").onsubmit = e => { e.preventDefault(); const a = parse($("#a").value), b = parse($("#b").value); if (!a || !b) { shake($("#form")); return; } setup(a, b); step = 0;
+  if (mode === "try") { resetTry(); return; } draw(); $("#msg").innerHTML = say(); $("#next").disabled = false; };
+let kind = "dec";
+$("#rnd").onclick = () => {
+  if (kind === "int") { const r = n => String(10 ** (n - 1) + rnd(9 * 10 ** (n - 1))); $("#a").value = r(2 + rnd(2)); $("#b").value = r(1 + rnd(2)); }
+  else { let a, b; do { const r = () => { const i = 1 + rnd(30), d = rnd(3); return d ? `${i},${String(1 + rnd(10 ** d - 1)).padStart(d, "0")}` : String(i); }; a = r(); b = r(); } while (!a.includes(",") && !b.includes(",")); $("#a").value = a; $("#b").value = b; }
+  $("#form").requestSubmit(); };
+segGroup("#kind", v => { kind = v; if (v === "int") { $("#a").value = "347"; $("#b").value = "25"; } else { $("#a").value = "3,47"; $("#b").value = "2,5"; } $("#form").requestSubmit(); });
+// ---------------- "Prova tu": i bambini scrivono le cifre, poi Controlla ----------------
+let mode = "watch", ans = {}, sel = null, checked = false;
+// le caselle da riempire, nell'ordine in cui si scrivono: prodotti (decine e unità), poi le somme lungo le diagonali, dalla destra
+function slots() {
+  const L = [];
+  S.cells.forEach(x => { L.push({ key: `t${x.i},${x.j}`, want: x.t, x: x.i * C + C * .3, y: x.j * C + C * .32 }); L.push({ key: `u${x.i},${x.j}`, want: x.u, x: x.i * C + C * .7, y: x.j * C + C * .7 }); });
+  const { m, n } = S;
+  S.bands.forEach((bd, d) => { const pos = d <= m - 1 ? [(m - 1 - d) * C + C / 2, n * C + C * .45] : [-C * .45, (m + n - 1 - d) * C + C / 2];
+    L.push({ key: `r${d}`, want: bd.digit, x: pos[0], y: pos[1], lead: d === S.bands.length - 1, big: true }); });
+  return L;
+}
+function resetTry() { ans = {}; checked = false; const L = slots(); sel = L[0].key; drawTry(); $("#msg").innerHTML = `Scrivete voi le cifre di <b>${S.a.s} × ${S.b.s}</b>: toccate una casella e poi un numero qui sotto.${S.k ? " Alla fine mettete la virgola nel risultato." : ""}`; }
+function slotOk(sl) { const v = ans[sl.key]; if (v === undefined) return sl.lead && sl.want === 0 ? true : null; return v === sl.want; }
+function drawTry() {
+  sv.innerHTML = "";
+  const { m, n, a, b } = S;
+  sv.setAttribute("viewBox", `${-C * 1.3} ${-C * 1.2} ${m * C + C * 2.6} ${n * C + C * (S.k ? 3.6 : 2.3)}`);
+  for (let i = 0; i <= m; i++) el("line", { x1: i * C, y1: 0, x2: i * C, y2: n * C, stroke: "#1F2A44", "stroke-width": 3 }, sv);
+  for (let j = 0; j <= n; j++) el("line", { x1: 0, y1: j * C, x2: m * C, y2: j * C, stroke: "#1F2A44", "stroke-width": 3 }, sv);
+  S.cells.forEach(x => el("line", { x1: x.i * C + C, y1: x.j * C, x2: x.i * C, y2: x.j * C + C, stroke: "#1F2A44", "stroke-width": 1.5 }, sv));
+  a.dig.forEach((v, i) => txt(sv, i * C + C / 2, -C * .45, v, { "font-size": 52, fill: "#1F2A44" }));
+  b.dig.forEach((v, j) => txt(sv, m * C + C * .45, j * C + C / 2, v, { "font-size": 52, fill: "#1F2A44" }));
+  if (a.dec) txt(sv, (m - a.dec) * C, -C * .45, ",", { "font-size": 60, fill: "#7A4E8C" });
+  if (b.dec) txt(sv, m * C + C * .8, (n - b.dec) * C, ",", { "font-size": 60, fill: "#3E8E41" });
+  slots().forEach(sl => {
+    const v = ans[sl.key], w = sl.big ? 44 : 34, ok = checked ? slotOk(sl) : null;
+    const g = el("g", { class: "slot" }, sv);
+    const stroke = sl.key === sel ? "#B8352C" : checked ? (ok === true ? "#3E8E41" : ok === false ? "#B8352C" : "#E0922F") : "#9db7c8";
+    const fill = checked ? (ok === true ? "#E8F3DA" : ok === false ? "#FBE3E1" : "#FDF3E6") : sl.key === sel ? "#FDF3E6" : "#fff";
+    el("rect", { x: sl.x - w / 2, y: sl.y - w / 2 - 2, width: w, height: w + 4, rx: 8, fill, stroke, "stroke-width": sl.key === sel ? 4 : 2, "stroke-dasharray": v === undefined && !checked ? "5 4" : "none" }, g);
+    if (v !== undefined) txt(g, sl.x, sl.y, v, { "font-size": sl.big ? 46 : 32, fill: checked && ok === false ? "#B8352C" : sl.big ? "#1F2A44" : "#2E5B88" });
+    g.addEventListener("pointerdown", () => { sel = sl.key; drawTry(); });
+  });
+  // la virgola del risultato: si tocca lo spazio giusto tra le cifre
+  if (S.k) {
+    const D = S.bands.map(bd => ans[`r${S.bands.indexOf(bd)}`]).reverse(), len = D.length, cw = C * .62, y0 = n * C + C * 1.55;
+    const x0 = (m * C) / 2 - (len * cw) / 2;
+    txt(sv, x0 - C * .15, y0, "Risultato:", { "font-size": 26, fill: "#5f5e5a", "text-anchor": "end" });
+    D.forEach((v, i) => txt(sv, x0 + i * cw + cw / 2, y0, v === undefined ? "_" : v, { "font-size": 44, fill: "#1F2A44" }));
+    for (let gI = 1; gI < len; gI++) {
+      const gx = x0 + gI * cw, on = ans.comma === gI, right = len - S.k;
+      const col = checked ? (gI === right ? "#3E8E41" : on ? "#B8352C" : "#c9d3df") : on ? "#B8352C" : "#c9d3df";
+      const g = el("g", { class: "slot" }, sv);
+      el("rect", { x: gx - 11, y: y0 - 30, width: 22, height: 60, fill: "transparent" }, g);
+      if (on || (checked && gI === right)) { el("circle", { cx: gx, cy: y0 + 16, r: 7, fill: col }, g); el("path", { d: `M ${gx + 4} ${y0 + 20} q 0 10 -8 14`, stroke: col, "stroke-width": 5, fill: "none", "stroke-linecap": "round" }, g); }
+      else el("line", { x1: gx, y1: y0 + 8, x2: gx, y2: y0 + 26, stroke: col, "stroke-width": 3, "stroke-dasharray": "3 3" }, g);
+      g.addEventListener("pointerdown", () => { ans.comma = ans.comma === gI ? undefined : gI; checked = false; drawTry(); });
+    }
+  }
+}
+function typeDigit(v) {
+  if (!sel) return; checked = false;
+  if (v === null) delete ans[sel]; else ans[sel] = v;
+  if (v !== null) { const L = slots(), k = L.findIndex(sl => sl.key === sel); const nx = L.slice(k + 1).find(sl => ans[sl.key] === undefined); if (nx) sel = nx.key; }
+  drawTry();
+}
+$("#keys").innerHTML = [..."0123456789"].map(d => `<button data-d="${d}">${d}</button>`).join("") + `<button data-d="x">⌫</button>`;
+$("#keys").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; typeDigit(b.dataset.d === "x" ? null : +b.dataset.d); });
+$("#tcheck").onclick = () => {
+  checked = true; sel = null; drawTry();
+  const L = slots(), good = L.filter(sl => slotOk(sl) === true).length, empty = L.filter(sl => slotOk(sl) === null).length;
+  const commaOk = !S.k || ans.comma === S.bands.length - S.k;
+  let t = good === L.length && commaOk ? `Tutto giusto! ${S.a.s} × ${S.b.s} = <b>${resultStr()}</b> 🎉`
+    : `Giuste <b>${good}</b> caselle su ${L.length}${empty ? ` (${empty} ancora vuote, in arancione)` : ""}. Le caselle rosse sono da rivedere.`;
+  if (S.k && !commaOk && good === L.length) t = `Le cifre sono tutte giuste! La virgola però va spostata: contate le cifre dopo la virgola nei due fattori (${S.a.dec} + ${S.b.dec}).`;
+  else if (S.k && !commaOk) t += " Controllate anche la virgola.";
+  $("#msg").innerHTML = t;
+};
+$("#tclear").onclick = resetTry;
+$("#tsol").onclick = () => { document.querySelector('#tabs [data-v="watch"]').click(); };
+segGroup("#tabs", v => { mode = v; document.body.classList.toggle("trying", v === "try");
+  if (v === "try") resetTry(); else { step = 0; draw(); $("#msg").innerHTML = say(); $("#next").disabled = false; } });
+$("#form").requestSubmit();
+</script>
+</body>
+</html>

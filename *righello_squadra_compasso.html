@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Righello, squadra e compasso</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --ink: #1F2A44; --red: #B8352C; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #fff; font-family: 'Poppins', sans-serif; color: var(--ink); }
+  body { display: flex; flex-direction: column; overflow: hidden; }
+  .top { display: flex; align-items: center; justify-content: center; gap: 14px; padding: 6px 10px 0; flex: none; }
+  .logo { display: flex; align-items: center; gap: 8px; text-decoration: none; }
+  .logo img { width: 40px; height: 40px; object-fit: contain; border-radius: 50%; }
+  .logo span { font-size: 12px; color: #5f5e5a; }
+  h1 { font-size: clamp(17px, 2.6vw, 24px); margin: 0; font-weight: 700; }
+  #stage { flex: 1; position: relative; min-height: 0; margin: 6px 10px 0; border: 2px solid #d8dde6; border-radius: 12px; overflow: hidden; }
+  svg#sv { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; user-select: none; -webkit-user-select: none; }
+  svg text { font-family: 'Poppins', sans-serif; font-weight: 700; }
+  .eraser #drawing > * { cursor: pointer; }
+  .eraser #drawing > *:hover { opacity: .45; }
+  .bar { flex: none; display: flex; gap: 8px; padding: 8px 10px 12px; flex-wrap: wrap; justify-content: center; align-items: center; }
+  .bar button { font-family: inherit; font-size: clamp(13px, 1.6vw, 16px); font-weight: 600; border-radius: 999px; padding: 7px 13px; cursor: pointer;
+                border: 2px solid var(--ink); background: #fff; color: var(--ink); }
+  .bar button.on { background: var(--ink); color: #fff; }
+  .seg-choice { display: flex; align-items: center; border: 2px solid var(--ink); border-radius: 999px; overflow: hidden; }
+  .bar .seg-choice button { border: 0; border-radius: 0; padding: 7px 10px; }
+  .bar .seg-choice button + button { border-left: 2px solid var(--ink); }
+  .bar .seg-choice button.on { background: var(--ink); color: #fff; }
+  .colors { display: flex; gap: 6px; }
+  .colors button { width: 30px; height: 30px; padding: 0; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 2px #c9c9c9; }
+  .colors button.on { box-shadow: 0 0 0 3px var(--ink); }
+  .sep { width: 1px; height: 30px; background: #d0d0d0; }
+</style>
+</head>
+<body>
+  <header class="top">
+    <a class="logo" href="https://matematichenonsinasce.com/" target="_blank" rel="noopener">
+      <img src="https://raw.githubusercontent.com/rdiianni-alt/matematichenonsinasce/main/logo.png" alt="Matematiche non si nasce">
+      <span>Matematiche non si nasce</span>
+    </a>
+    <h1>Righello, squadra e compasso</h1>
+  </header>
+  <main id="stage"><svg id="sv">
+    <defs>
+      <pattern id="pq" patternUnits="userSpaceOnUse" width="40" height="40"><path d="M40 0H0V40" fill="none" stroke="#cfe0ea" stroke-width="1.2"/></pattern>
+      <pattern id="pp" patternUnits="userSpaceOnUse" width="40" height="40"><circle cx="0" cy="0" r="2.2" fill="#9db7c8"/><circle cx="40" cy="0" r="2.2" fill="#9db7c8"/><circle cx="0" cy="40" r="2.2" fill="#9db7c8"/><circle cx="40" cy="40" r="2.2" fill="#9db7c8"/></pattern>
+    </defs>
+    <rect id="bg" width="100%" height="100%" fill="url(#pq)"/>
+    <g id="drawing"></g>
+    <g id="tools"></g>
+    <g id="live"></g>
+  </svg></main>
+  <div class="bar">
+    <div class="seg-choice" id="msel">
+      <button data-m="pen" class="on">Matita</button><button data-m="pt">Punti</button><button data-m="er">Gomma</button>
+    </div>
+    <div class="colors" id="csel">
+      <button data-c="#2E5B88" class="on" style="background:#2E5B88" aria-label="blu"></button>
+      <button data-c="#B8352C" style="background:#B8352C" aria-label="rosso"></button>
+      <button data-c="#3E8E41" style="background:#3E8E41" aria-label="verde"></button>
+      <button data-c="#1F2A44" style="background:#1F2A44" aria-label="nero"></button>
+    </div>
+    <span class="sep"></span>
+    <button id="tR" class="on">Righello</button>
+    <button id="tS">Squadra</button>
+    <div class="seg-choice" id="ssel"><button data-a="45" class="on">45°</button><button data-a="30">30°-60°</button></div>
+    <button id="tC">Compasso</button>
+    <span class="sep"></span>
+    <div class="seg-choice" id="bsel"><button data-b="pq" class="on">Quadretti</button><button data-b="pp">Puntini</button><button data-b="none">Bianco</button></div>
+    <button id="undo">Annulla</button>
+    <button id="clear">Pulisci</button>
+  </div>
+
+<script>
+const $ = s => document.querySelector(s);
+const sv = $("#sv"), NS = "http://www.w3.org/2000/svg";
+const Q = 40;                       // 1 cm = 1 quadretto = 40 px
+const HIT = 24;                     // tolleranza al tocco (LIM)
+let mode = "pen", color = "#2E5B88", history = [], pointLetter = 0;
+function el(tag, attrs, parent) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+const deg = r => r * 180 / Math.PI, rad = d => d * Math.PI / 180;
+const fmt = v => (Math.round(v * 10) / 10).toString().replace(".", ",");
+
+// ---------------- strumenti ----------------
+const R = { on: true, x: 3 * Q, y: 3 * Q, a: 0, len: 20 * Q, h: 1.6 * Q, pad: .6 * Q };
+const S = { on: false, x: 4 * Q, y: 12 * Q, a: 0, type: 45 };
+const C = { on: false, x: 24 * Q, y: 9 * Q, r: 4 * Q, a: 0 };
+function sqDims() { const A = 11 * Q; return { A, B: S.type === 45 ? A : A * Math.tan(rad(30)) }; }
+// da coordinate locali a schermo
+const toWorld = (t, lx, ly) => { const c = Math.cos(rad(t.a)), s = Math.sin(rad(t.a)); return [t.x + lx * c - ly * s, t.y + lx * s + ly * c]; };
+const toLocal = (t, px, py) => { const c = Math.cos(rad(t.a)), s = Math.sin(rad(t.a)); const dx = px - t.x, dy = py - t.y; return [dx * c + dy * s, -dx * s + dy * c]; };
+
+function edges() {
+  // bordi su cui la matita scorre: [strumento, p1 locale, p2 locale]
+  const out = [];
+  if (R.on) { out.push([R, [-R.pad, 0], [R.len + R.pad, 0]], [R, [-R.pad, R.h], [R.len + R.pad, R.h]]); }
+  if (S.on) { const { A, B } = sqDims(); out.push([S, [0, 0], [A, 0]], [S, [0, 0], [0, -B]], [S, [A, 0], [0, -B]]); }
+  return out;
+}
+
+function drawTools() {
+  const g = $("#tools"); g.innerHTML = "";
+  if (R.on) {
+    const r = el("g", { transform: `translate(${R.x} ${R.y}) rotate(${R.a})` }, g);
+    el("rect", { x: -R.pad, y: 0, width: R.len + 2 * R.pad, height: R.h, rx: 6, fill: "rgba(246,211,107,.72)", stroke: "#B08A1E", "stroke-width": 2 }, r);
+    for (let mm = 0; mm <= R.len / Q * 10; mm++) {
+      const x = mm * Q / 10, l = mm % 10 === 0 ? 18 : mm % 5 === 0 ? 12 : 7;
+      el("line", { x1: x, y1: 0, x2: x, y2: l, stroke: "#1F2A44", "stroke-width": mm % 10 ? 1 : 1.6 }, r);
+      if (mm % 10 === 0) { const t = el("text", { x, y: 33, "text-anchor": "middle", "font-size": 13, fill: "#1F2A44" }, r); t.textContent = mm / 10; }
+    }
+    const t = el("text", { x: R.len - 6, y: R.h - 8, "text-anchor": "end", "font-size": 11, fill: "#7a6420" }, r); t.textContent = "cm";
+    knob(r, R.len + R.pad + 26, R.h / 2, "#B08A1E");
+  }
+  if (S.on) {
+    const { A, B } = sqDims();
+    const s = el("g", { transform: `translate(${S.x} ${S.y}) rotate(${S.a})` }, g);
+    el("polygon", { points: `0,0 ${A},0 0,${-B}`, fill: "rgba(46,91,136,.16)", stroke: "#2E5B88", "stroke-width": 2.2, "stroke-linejoin": "round" }, s);
+    const ia = 2.6 * Q, ib = ia * B / A;   // foro interno
+    el("polygon", { points: `${1.1 * Q},${-1.1 * Q} ${A - ia - 1.1 * Q * (1 + A / B)},${-1.1 * Q} ${1.1 * Q},${-(B - ib - 1.1 * Q * (1 + B / A))}`, fill: "#fff", "fill-opacity": .5, stroke: "#2E5B88", "stroke-width": 1.2 }, s);
+    for (let mm = 0; mm <= Math.floor(A / Q * 10); mm++) { const x = mm * Q / 10, l = mm % 10 === 0 ? 14 : mm % 5 === 0 ? 9 : 5; el("line", { x1: x, y1: 0, x2: x, y2: -l, stroke: "#1F2A44", "stroke-width": 1 }, s); }
+    for (let mm = 0; mm <= Math.floor(B / Q * 10); mm++) { const y = -mm * Q / 10, l = mm % 10 === 0 ? 14 : mm % 5 === 0 ? 9 : 5; el("line", { x1: 0, y1: y, x2: l, y2: y, stroke: "#1F2A44", "stroke-width": 1 }, s); }
+    el("path", { d: `M ${.9 * Q} 0 V ${-.9 * Q} H 0`, fill: "none", stroke: "#2E5B88", "stroke-width": 1.5 }, s);
+    knob(s, A * .62, -B * .17, "#2E5B88");
+  }
+  if (C.on) {
+    const mx = C.x + C.r * Math.cos(rad(C.a)), my = C.y + C.r * Math.sin(rad(C.a));
+    const leg = Math.max(C.r / 2 + 30, 6 * Q);
+    const hgt = Math.sqrt(Math.max(leg * leg - (C.r / 2) ** 2, 400));
+    const nx = Math.sin(rad(C.a)), ny = -Math.cos(rad(C.a));     // perpendicolare "verso l'alto"
+    const hx = (C.x + mx) / 2 + nx * hgt, hy = (C.y + my) / 2 + ny * hgt;
+    C.head = [hx, hy]; C.mina = [mx, my];
+    const c = el("g", {}, g);
+    el("line", { x1: hx, y1: hy, x2: C.x, y2: C.y, stroke: "#5f6673", "stroke-width": 10, "stroke-linecap": "round", opacity: .9 }, c);
+    el("line", { x1: hx, y1: hy, x2: mx, y2: my, stroke: "#8a919e", "stroke-width": 10, "stroke-linecap": "round", opacity: .9 }, c);
+    el("circle", { cx: C.x, cy: C.y, r: 5, fill: "#1F2A44" }, c);
+    el("circle", { cx: mx, cy: my, r: 7, fill: color, stroke: "#fff", "stroke-width": 2 }, c);
+    el("circle", { cx: hx, cy: hy, r: 16, fill: "#1F2A44" }, c);
+    const t = el("text", { x: hx, y: hy + 5, "text-anchor": "middle", "font-size": 15, fill: "#fff" }, c); t.textContent = "⟳";
+    el("circle", { cx: C.x, cy: C.y, r: HIT - 4, fill: "transparent", stroke: "#1F2A44", "stroke-dasharray": "3 4", "stroke-width": 1.2 }, c);
+    el("circle", { cx: mx, cy: my, r: HIT - 4, fill: "transparent", stroke: color, "stroke-dasharray": "3 4", "stroke-width": 1.2 }, c);
+  }
+}
+function knob(parent, x, y, col) {
+  el("circle", { cx: x, cy: y, r: 17, fill: "#fff", stroke: col, "stroke-width": 3 }, parent);
+  const t = el("text", { x, y: y + 6, "text-anchor": "middle", "font-size": 18, fill: col }, parent); t.textContent = "⟳";
+}
+function knobPos(t) {
+  if (t === R) return toWorld(R, R.len + R.pad + 26, R.h / 2);
+  const { A, B } = sqDims(); return toWorld(S, A * .62, -B * .17);
+}
+function insideTool(t, px, py) {
+  const [lx, ly] = toLocal(t, px, py);
+  if (t === R) return lx > -R.pad && lx < R.len + R.pad && ly > 0 && ly < R.h;
+  const { A, B } = sqDims(); return lx > 0 && ly < 0 && (lx / A + -ly / B) < 1;
+}
+
+// ---------------- etichetta di misura ----------------
+function badge(x, y, txt) {
+  const g = $("#live"); g.innerHTML = "";
+  if (!txt) return;
+  const t = el("text", { x: x + 18, y: y - 18, "font-size": 18, fill: "#fff" }, g); t.textContent = txt;
+  const bb = t.getBBox();
+  const r = el("rect", { x: bb.x - 8, y: bb.y - 4, width: bb.width + 16, height: bb.height + 8, rx: 8, fill: "#1F2A44" }, g);
+  g.insertBefore(r, t);
+}
+
+// ---------------- puntatore ----------------
+let act = null;
+function pt(e) { const r = sv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+function projEdge(ed, px, py) {
+  const [t, a, b] = ed; const [lx, ly] = toLocal(t, px, py);
+  const dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy;
+  let u = ((lx - a[0]) * dx + (ly - a[1]) * dy) / L2; u = Math.max(0, Math.min(1, u));
+  const qx = a[0] + u * dx, qy = a[1] + u * dy;
+  return { d: Math.hypot(lx - qx, ly - qy), p: toWorld(t, qx, qy) };
+}
+sv.addEventListener("pointerdown", e => {
+  const p = pt(e);
+  if (mode === "er") {
+    const tgt = e.target.closest("#drawing > *");
+    if (tgt) { tgt.remove(); history = history.filter(h => h !== tgt); }
+    return;
+  }
+  sv.setPointerCapture(e.pointerId);
+  // 1. maniglie del compasso
+  if (C.on) {
+    if (dist(p, C.head) < HIT) { const arc = el("path", { fill: "none", stroke: color, "stroke-width": 3, "stroke-linecap": "round" }, $("#drawing"));
+      act = { k: "arc", a0: C.a, last: C.a, total: 0, el: arc }; return; }
+    if (dist(p, C.mina) < HIT) { act = { k: "mina" }; return; }
+    if (dist(p, [C.x, C.y]) < HIT) { act = { k: "moveC", dx: p[0] - C.x, dy: p[1] - C.y }; return; }
+  }
+  // 2. pomelli per ruotare
+  for (const t of [S, R]) if (t.on && dist(p, knobPos(t)) < HIT) { act = { k: "rot", t, off: deg(Math.atan2(p[1] - t.y, p[0] - t.x)) - t.a }; return; }
+  // 3. matita lungo un bordo
+  if (mode === "pen") {
+    let best = null;
+    edges().forEach(ed => { const pr = projEdge(ed, ...p); if (pr.d < 16 && (!best || pr.d < best.pr.d)) best = { ed, pr }; });
+    if (best) { const s = best.pr.p; const ln = el("line", { x1: s[0], y1: s[1], x2: s[0], y2: s[1], stroke: color, "stroke-width": 3, "stroke-linecap": "round" }, $("#drawing"));
+      act = { k: "edge", ed: best.ed, s, el: ln }; return; }
+  }
+  // 4. spostare uno strumento
+  for (const t of [S, R]) if (t.on && insideTool(t, ...p)) { act = { k: "move", t, dx: p[0] - t.x, dy: p[1] - t.y }; return; }
+  // 5. disegno libero o punto
+  if (mode === "pt") { addPoint(p); return; }
+  const path = el("path", { d: `M ${p[0]} ${p[1]}`, fill: "none", stroke: color, "stroke-width": 3, "stroke-linecap": "round", "stroke-linejoin": "round" }, $("#drawing"));
+  act = { k: "free", el: path, d: `M ${p[0]} ${p[1]}` };
+});
+sv.addEventListener("pointermove", e => {
+  if (!act) return;
+  const p = pt(e);
+  if (act.k === "move") { act.t.x = p[0] - act.dx; act.t.y = p[1] - act.dy; drawTools(); }
+  else if (act.k === "rot") {
+    let a = deg(Math.atan2(p[1] - act.t.y, p[0] - act.t.x)) - act.off;
+    const sn = Math.round(a / 15) * 15; if (Math.abs(a - sn) < 2.5) a = sn;
+    act.t.a = a; drawTools(); badge(p[0], p[1], `${Math.round(((-a % 360) + 360) % 360)}°`);
+  }
+  else if (act.k === "edge") {
+    const e2 = projEdge(act.ed, ...p).p;
+    act.el.setAttribute("x2", e2[0]); act.el.setAttribute("y2", e2[1]); act.e = e2;
+    badge(p[0], p[1], `${fmt(dist(act.s, e2) / Q)} cm`);
+  }
+  else if (act.k === "free") { act.d += ` L ${p[0]} ${p[1]}`; act.el.setAttribute("d", act.d); }
+  else if (act.k === "moveC") { C.x = p[0] - act.dx; C.y = p[1] - act.dy; drawTools(); }
+  else if (act.k === "mina") {
+    let r = dist(p, [C.x, C.y]); const sn = Math.round(r / (Q / 2)) * (Q / 2); if (Math.abs(r - sn) < 4) r = sn;
+    C.r = Math.max(Q / 2, r); C.a = deg(Math.atan2(p[1] - C.y, p[0] - C.x)); drawTools(); badge(p[0], p[1], `raggio ${fmt(C.r / Q)} cm`);
+  }
+  else if (act.k === "arc") {
+    // l'angolo della testa segue il dito: la mina gira intorno alla punta
+    const a = deg(Math.atan2(p[1] - C.y, p[0] - C.x)) + (C.a - deg(Math.atan2(C.head[1] - C.y, C.head[0] - C.x)));
+    let d = a - act.last; while (d > 180) d -= 360; while (d < -180) d += 360;
+    act.total = Math.max(-360, Math.min(360, act.total + d)); act.last = a;
+    C.a = act.a0 + act.total; drawTools();
+    const a0 = rad(act.a0), a1 = rad(act.a0 + act.total);
+    const P0 = [C.x + C.r * Math.cos(a0), C.y + C.r * Math.sin(a0)], P1 = [C.x + C.r * Math.cos(a1), C.y + C.r * Math.sin(a1)];
+    if (Math.abs(act.total) >= 359.5) act.el.setAttribute("d", `M ${C.x - C.r} ${C.y} a ${C.r} ${C.r} 0 1 0 ${2 * C.r} 0 a ${C.r} ${C.r} 0 1 0 ${-2 * C.r} 0`);
+    else act.el.setAttribute("d", `M ${P0[0]} ${P0[1]} A ${C.r} ${C.r} 0 ${Math.abs(act.total) > 180 ? 1 : 0} ${act.total > 0 ? 1 : 0} ${P1[0]} ${P1[1]}`);
+    badge(p[0], p[1], `raggio ${fmt(C.r / Q)} cm`);
+  }
+});
+function endAct() {
+  if (!act) return;
+  if (act.k === "edge" && (!act.e || dist(act.s, act.e) < 3)) act.el.remove();
+  else if (act.k === "arc" && Math.abs(act.total) < 1) act.el.remove();
+  else if (act.k === "free" && act.d.split("L").length < 3) act.el.remove();
+  else if (act.el) history.push(act.el);
+  act = null; badge();
+}
+sv.addEventListener("pointerup", endAct);
+sv.addEventListener("pointercancel", endAct);
+
+function addPoint(p) {
+  // si aggancia agli incroci dei quadretti o ai puntini
+  if ($("#bg").getAttribute("fill") !== "#fff") { const sx = Math.round(p[0] / Q) * Q, sy = Math.round(p[1] / Q) * Q; if (Math.hypot(sx - p[0], sy - p[1]) < 12) p = [sx, sy]; }
+  const g = el("g", {}, $("#drawing"));
+  el("circle", { cx: p[0], cy: p[1], r: 5.5, fill: color }, g);
+  const t = el("text", { x: p[0] + 9, y: p[1] - 9, "font-size": 20, fill: color }, g);
+  t.textContent = String.fromCharCode(65 + (pointLetter++ % 26));
+  history.push(g);
+}
+
+// ---------------- barra ----------------
+$("#msel").onclick = e => { const b = e.target.closest("button"); if (!b) return; mode = b.dataset.m;
+  document.querySelectorAll("#msel button").forEach(x => x.classList.toggle("on", x === b)); sv.classList.toggle("eraser", mode === "er"); };
+$("#csel").onclick = e => { const b = e.target.closest("button"); if (!b) return; color = b.dataset.c;
+  document.querySelectorAll("#csel button").forEach(x => x.classList.toggle("on", x === b)); drawTools(); };
+const toggle = (btn, t) => { $(btn).onclick = () => { t.on = !t.on; $(btn).classList.toggle("on", t.on); drawTools(); }; };
+toggle("#tR", R); toggle("#tS", S); toggle("#tC", C);
+$("#ssel").onclick = e => { const b = e.target.closest("button"); if (!b) return; S.type = +b.dataset.a; S.on = true; $("#tS").classList.add("on");
+  document.querySelectorAll("#ssel button").forEach(x => x.classList.toggle("on", x === b)); drawTools(); };
+$("#bsel").onclick = e => { const b = e.target.closest("button"); if (!b) return;
+  $("#bg").setAttribute("fill", b.dataset.b === "none" ? "#fff" : `url(#${b.dataset.b})`);
+  document.querySelectorAll("#bsel button").forEach(x => x.classList.toggle("on", x === b)); };
+$("#undo").onclick = () => { const h = history.pop(); if (h) { h.remove(); if (h.tagName === "g") pointLetter = Math.max(0, pointLetter - 1); } };
+$("#clear").onclick = () => { $("#drawing").innerHTML = ""; history = []; pointLetter = 0; };
+
+// posizione iniziale degli strumenti in base allo schermo
+function place() {
+  const r = sv.getBoundingClientRect();
+  R.x = Math.round(r.width * .08 / Q) * Q; R.y = Math.round(r.height * .14 / Q) * Q;
+  S.x = Math.round(r.width * .12 / Q) * Q; S.y = Math.round(r.height * .9 / Q) * Q;
+  C.x = Math.round(r.width * .72 / Q) * Q; C.y = Math.round(r.height * .62 / Q) * Q;
+  drawTools();
+}
+place();
+</script>
+</body>
+</html>

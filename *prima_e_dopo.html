@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Prima e dopo</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --ink: #1F2A44; --red: #B8352C; --green: #3E8E41; --blue: #2E5B88; --orange: #E0922F; --purple: #7A4E8C; --soft: #5f5e5a; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #fff; font-family: 'Poppins', sans-serif; color: var(--ink); }
+  body { display: flex; flex-direction: column; align-items: center; overflow: hidden; }
+  .top { display: flex; align-items: center; justify-content: center; gap: 14px; padding: 6px 10px 0; flex: none; }
+  .logo { display: flex; align-items: center; gap: 8px; text-decoration: none; }
+  .logo img { width: 42px; height: 42px; object-fit: contain; border-radius: 50%; }
+  .logo span { font-size: 12px; color: var(--soft); }
+  h1 { font-size: clamp(18px, 3vw, 26px); margin: 0; font-weight: 700; }
+  .tabs { display: flex; border: 2px solid var(--ink); border-radius: 999px; overflow: hidden; margin: 8px 0 0; flex: none; flex-wrap: wrap; justify-content: center; }
+  .tabs button { font-family: inherit; font-size: clamp(13px, 1.8vw, 17px); font-weight: 600; border: 0; background: #fff; color: var(--ink); padding: 7px 16px; cursor: pointer; }
+  .tabs button + button { border-left: 2px solid var(--ink); }
+  .tabs button.on { background: var(--ink); color: #fff; }
+  .stage { flex: 1; width: 100%; min-height: 0; position: relative; display: flex; align-items: center; justify-content: center; padding: 6px 12px; }
+  .stage > svg.full { width: 100%; height: 100%; user-select: none; -webkit-user-select: none; touch-action: none; }
+  svg text { font-family: 'Poppins', sans-serif; font-weight: 700; }
+  .msg { flex: none; text-align: center; font-size: clamp(16px, 2.3vw, 23px); font-weight: 600; min-height: 2.7em; line-height: 1.35; margin: 0 16px; max-width: 1150px; }
+  .msg b { color: var(--red); }
+  .bar { flex: none; display: flex; gap: 10px; padding: 6px 12px 14px; flex-wrap: wrap; justify-content: center; align-items: center; }
+  .bar button, .btn { font-family: inherit; font-size: clamp(14px, 1.9vw, 18px); font-weight: 600; border-radius: 999px; padding: 8px 18px; cursor: pointer;
+                border: 2px solid var(--ink); background: #fff; color: var(--ink); }
+  .bar button.main, .btn.main { background: var(--ink); color: #fff; }
+  .bar button:disabled { opacity: .35; cursor: default; }
+  .seg { display: flex; align-items: center; border: 2px solid var(--ink); border-radius: 999px; overflow: hidden; }
+  .seg .lbl { padding: 0 10px 0 14px; font-size: 14px; color: var(--soft); }
+  .bar .seg button { border: 0; border-radius: 0; padding: 8px 12px; }
+  .bar .seg button + button, .bar .seg .lbl + button { border-left: 2px solid var(--ink); }
+  .bar .seg button.on { background: var(--ink); color: #fff; }
+  .stepper { display: flex; align-items: center; border: 2px solid var(--ink); border-radius: 999px; overflow: hidden; font-weight: 600; }
+  .stepper span { padding: 0 8px 0 14px; font-size: 14px; color: var(--soft); }
+  .stepper b { min-width: 1.8em; text-align: center; font-size: 18px; }
+  .bar .stepper button { font-size: 20px; font-weight: 700; border: 0; border-radius: 0; width: 38px; height: 40px; padding: 0; }
+  .numform { display: flex; border: 2px solid var(--ink); border-radius: 999px; overflow: hidden; }
+  .numform input { font-family: inherit; font-size: clamp(14px, 1.9vw, 18px); font-weight: 600; color: var(--ink); border: 0; outline: 0; width: 5.5em; padding: 8px 6px 8px 16px; background: #fff; }
+  .bar .numform button { border: 0; border-left: 2px solid var(--ink); border-radius: 0; padding: 8px 16px; }
+  .keys { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+  .keys button { min-width: 48px; padding: 8px 10px; }
+  .keys button.ok { background: #3E8E41; border-color: #3E8E41; color: #fff; }
+  .keys button.no { background: var(--red); border-color: var(--red); color: #fff; }
+  .err { animation: shake .3s; border-color: var(--red) !important; }
+  @keyframes shake { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+
+  .cover { cursor: pointer; }
+  .keys button.sel { background: var(--ink); color: #fff; }
+  #check, #show { margin-left: 6px; }
+</style>
+</head>
+<body>
+  <header class="top">
+    <a class="logo" href="https://matematichenonsinasce.com/" target="_blank" rel="noopener">
+      <img src="https://raw.githubusercontent.com/rdiianni-alt/matematichenonsinasce/main/logo.png" alt="Matematiche non si nasce">
+      <span>Matematiche non si nasce</span>
+    </a>
+    <h1>Prima e dopo</h1>
+  </header>
+
+  <nav class="tabs" id="tabs"><button data-v="end" class="on">Quanti dopo?</button><button data-v="chg">Quanti cambiano?</button><button data-v="start">Quanti prima?</button><button data-v="mix">A caso</button></nav>
+  <main class="stage"><svg class="full" id="sv" viewBox="0 0 1000 460"></svg></main>
+  <div class="msg" id="msg"></div>
+  <div class="bar">
+    <div class="keys" id="keys"></div><button id="check" class="main">Controlla</button><button id="show">Scopri</button>
+  </div>
+  <div class="bar" style="padding-top:0">
+    <button id="new" class="main">Nuova storia</button>
+    <div class="seg" id="ssel"><span class="lbl">storia</span><button data-v="0" class="on">uccellini</button><button data-v="1">pulmino</button><button data-v="2">cestino</button></div>
+    <div class="seg" id="rsel"><span class="lbl">fino a</span><button data-v="10" class="on">10</button><button data-v="20">20</button></div>
+  </div>
+
+<script>
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const NS = "http://www.w3.org/2000/svg";
+function el(tag, attrs, parent) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+function txt(parent, x, y, s, attrs = {}) { const t = el("text", Object.assign({ x, y, "text-anchor": "middle", "dominant-baseline": "central" }, attrs), parent); t.textContent = s; return t; }
+function svgPt(svg, e) { const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; return p.matrixTransform(svg.getScreenCTM().inverse()); }
+const rnd = n => Math.floor(Math.random() * n);
+const pick = a => a[rnd(a.length)];
+const wait = ms => new Promise(r => setTimeout(r, ms));
+function shake(e) { e.classList.remove("err"); void e.offsetWidth; e.classList.add("err"); }
+function tween(dur, fn) { return new Promise(res => { const t0 = performance.now(); const f = now => { const t = Math.min(1, (now - t0) / dur); const k = t < .5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2; fn(k); if (t < 1) requestAnimationFrame(f); else res(); }; requestAnimationFrame(f); }); }
+// gruppi di pulsanti a scelta singola: <div class="seg" id="x"><button data-v="..">
+function segGroup(id, cb) { const g = $(id); g.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; g.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); cb(b.dataset.v, b); }); }
+function stepper(id, label, min, max, val, cb, step = 1, fmt = v => v) {
+  const box = $(id); let v = val;
+  const draw = () => { box.innerHTML = `<span>${label}</span><button aria-label="meno">−</button><b>${fmt(v)}</b><button aria-label="più">+</button>`;
+    const [m, p] = box.querySelectorAll("button"); m.disabled = v - step < min; p.disabled = v + step > max;
+    m.onclick = () => { if (v - step >= min) { v -= step; draw(); cb(v); } }; p.onclick = () => { if (v + step <= max) { v += step; draw(); cb(v); } }; };
+  draw(); return { get: () => v, set: x => { v = x; draw(); } };
+}
+
+const sv = $("#sv");
+// figure disegnate: uccellino intero di profilo e bambino stilizzato con la sagoma completa
+const BIRDS = [["#4A90D9", "#2F6BAA"], ["#F2C230", "#C99A12"], ["#E0675F", "#B0443D"], ["#6DBB63", "#478C3E"]];
+const SHIRTS = ["#E0675F", "#4A90D9", "#F2C230", "#6DBB63", "#9B6BC4", "#F08A3C"];
+const HAIR = ["#5A3A1E", "#1F1A17", "#C98A3B", "#8A4B22"];
+function bird(g, cx, cy, s, i) {
+  const [c, d] = BIRDS[i % BIRDS.length], f = el("g", { transform: `translate(${cx} ${cy}) scale(${s})` }, g);
+  el("path", { d: "M -0.55 0.05 L -0.97 -0.2 L -0.9 0.28 Z", fill: d }, f);
+  [-0.05, 0.14].forEach(x => el("path", { d: `M ${x} 0.45 L ${x} 0.8 M ${x - .1} 0.82 L ${x + .1} 0.82`, stroke: "#C47A1E", "stroke-width": 0.08, fill: "none", "stroke-linecap": "round" }, f));
+  el("ellipse", { cx: -0.08, cy: 0.12, rx: 0.56, ry: 0.38, fill: c }, f);
+  el("ellipse", { cx: 0.0, cy: 0.24, rx: 0.34, ry: 0.2, fill: "#fff", opacity: .45 }, f);
+  el("circle", { cx: 0.36, cy: -0.26, r: 0.28, fill: c }, f);
+  el("ellipse", { cx: -0.18, cy: 0.06, rx: 0.33, ry: 0.19, fill: d, transform: "rotate(-14 -0.18 0.06)" }, f);
+  el("path", { d: "M 0.6 -0.33 L 0.9 -0.22 L 0.6 -0.13 Z", fill: "#F29A1E" }, f);
+  el("circle", { cx: 0.43, cy: -0.31, r: 0.07, fill: "#1F2A44" }, f);
+  el("circle", { cx: 0.45, cy: -0.33, r: 0.025, fill: "#fff" }, f);
+}
+function kid(g, cx, cy, s, i) {
+  const f = el("g", { transform: `translate(${cx} ${cy}) scale(${s})` }, g), skin = "#F2C9A0", sw = 0.13;
+  const shirt = SHIRTS[Math.floor(i / 2) % SHIRTS.length], hair = HAIR[(i + Math.floor(i / 12)) % HAIR.length], girl = i % 2 === 1;
+  const line = (d, col, w) => el("path", { d, stroke: col, "stroke-width": w, fill: "none", "stroke-linecap": "round", "stroke-linejoin": "round" }, f);
+  line("M -0.11 0.28 L -0.13 0.82", "#2B3A67", sw); line("M 0.11 0.28 L 0.13 0.82", "#2B3A67", sw);
+  el("ellipse", { cx: -0.17, cy: 0.86, rx: 0.1, ry: 0.06, fill: "#1F2A44" }, f); el("ellipse", { cx: 0.17, cy: 0.86, rx: 0.1, ry: 0.06, fill: "#1F2A44" }, f);
+  line("M -0.24 -0.28 L -0.42 0.08", skin, sw * .85); line("M 0.24 -0.28 L 0.42 0.08", skin, sw * .85);
+  el("path", { d: girl ? "M -0.2 -0.36 L 0.2 -0.36 L 0.34 0.34 L -0.34 0.34 Z" : "M -0.25 -0.36 L 0.25 -0.36 L 0.23 0.3 L -0.23 0.3 Z", fill: shirt }, f);
+  el("circle", { cx: 0, cy: -0.6, r: 0.22, fill: skin }, f);
+  el("path", { d: "M -0.23 -0.6 A 0.23 0.23 0 0 1 0.23 -0.6 Q 0 -0.72 -0.23 -0.6 Z", fill: hair }, f);
+  if (girl) { el("circle", { cx: -0.26, cy: -0.6, r: 0.08, fill: hair }, f); el("circle", { cx: 0.26, cy: -0.6, r: 0.08, fill: hair }, f); }
+  el("circle", { cx: -0.08, cy: -0.58, r: 0.03, fill: "#1F2A44" }, f); el("circle", { cx: 0.08, cy: -0.58, r: 0.03, fill: "#1F2A44" }, f);
+  el("path", { d: "M -0.07 -0.5 Q 0 -0.45 0.07 -0.5", stroke: "#1F2A44", "stroke-width": 0.025, fill: "none", "stroke-linecap": "round" }, f);
+}
+const STORIES = [
+  { fig: "bird", obj: "🐦", where: "sul ramo", add: ["arrivano", "Arrivano", "arriva"], sub: ["volano via", "Volano via", "vola via"], plural: "uccellini", one: "uccellino", q: "Quanti", alc: "alcuni", bg: "#E4F1FA" },
+  { fig: "kid", obj: "🧒", where: "sul pulmino", add: ["salgono", "Salgono", "sale"], sub: ["scendono", "Scendono", "scende"], plural: "bambini", one: "bambino", q: "Quanti", alc: "alcuni", bg: "#FFF3D6" },
+  { obj: "🍎", where: "nel cestino", add: ["metto", "Metto", "metto"], sub: ["tolgo", "Tolgo", "tolgo"], plural: "mele", one: "mela", q: "Quante", alc: "alcune", bg: "#EAF5E1" },
+];
+let st = 0, MAX = 10, type = "end", cur = null;
+function newStory() {
+  const S = STORIES[st];
+  const add = Math.random() < .55;
+  let a, k, b;
+  if (add) { b = 2 + rnd(MAX - 1); k = 1 + rnd(b - 1); a = b - k; }
+  else { a = 2 + rnd(MAX - 1); k = 1 + rnd(a - 1); b = a - k; }
+  const t = type === "mix" ? pick(["end", "chg", "start"]) : type;
+  const pool = [...Array(24).keys()].sort(() => Math.random() - .5);
+  let pre, chg, post;
+  if (add) { pre = pool.slice(0, a); chg = pool.slice(a, b); post = [...pre, ...chg]; }
+  else { pre = pool.slice(0, a); chg = [...pre].sort(() => Math.random() - .5).slice(0, k); post = pre.filter(x => !chg.includes(x)); }
+  cur = { a, k, b, add, t, done: false, pre, chg, post };
+  draw(); keys();
+  const verb = add ? S.add[0] : S.sub[0];
+  const S1 = add ? S.add : S.sub;
+  const txtA = t === "start" ? `Prima ${S.where} ci sono ${S.alc} ${S.plural}.` : a === 1 ? `Prima ${S.where} c'è <b>1</b> ${S.one}.` : `Prima ${S.where} ci sono <b>${a}</b> ${S.plural}.`;
+  const txtK = t === "chg" ? `Poi ne ${verb} ${S.alc}.` : `Poi ne ${k === 1 ? S1[2] : verb} <b>${k}</b>.`;
+  const txtB = t === "end" ? `${S.q} ${S.plural} ci sono dopo?` : b === 1 ? `Dopo ce n'è <b>1</b>.` : `Dopo ce ne sono <b>${b}</b>.`;
+  const q = t === "end" ? "" : t === "chg" ? ` ${S.q} ne ${verb}?` : ` ${S.q} ce n'erano prima?`;
+  cur.q = `${txtA} ${txtK} ${txtB}${q}`; $("#msg").innerHTML = cur.q;
+}
+function scene(x, title, ids, hide) {
+  const n = ids.length;
+  const S = STORIES[st];
+  const g = el("g", { transform: `translate(${x} 20)` }, sv);
+  el("rect", { x: 0, y: 40, width: 280, height: 300, rx: 22, fill: S.bg, stroke: "#c9d3df", "stroke-width": 3 }, g);
+  txt(g, 140, 18, title, { "font-size": 28, fill: "#1F2A44" });
+  // griglia che riempie il riquadro: figure grandi quando sono poche
+  const per = Math.max(1, Math.min(n, n <= 4 ? 2 : n <= 9 ? 3 : n <= 12 ? 4 : 5)), rows = Math.max(1, Math.ceil(n / per));
+  const cell = Math.min(250 / per, 280 / Math.max(rows, 2)), sz = cell * .95;
+  const x0 = 140 - (per - 1) * cell / 2, y0 = 190 - (rows - 1) * cell / 2;
+  for (let i = 0; i < n; i++) {
+    const r = Math.floor(i / per), c = i % per;
+    const x = x0 + c * cell, y = y0 + r * cell, k = ids[i];
+    if (S.fig === "bird") bird(g, x, y, sz * .44, k);
+    else if (S.fig === "kid") kid(g, x, y, sz * .53, k);
+    else txt(g, x, y, S.obj, { "font-size": sz * .72 });
+  }
+  if (!hide) txt(g, 140, 372, n, { "font-size": 40, fill: "#1F2A44" });
+  if (hide) {
+    const cv = el("g", { class: "cover" }, g);
+    el("rect", { x: 6, y: 46, width: 268, height: 288, rx: 18, fill: "#F9D9A8", stroke: "#B5701B", "stroke-width": 4 }, cv);
+    txt(cv, 140, 190, "?", { "font-size": 120, fill: "#B5701B" });
+    txt(g, 140, 372, cur.sel == null ? "?" : cur.sel, { "font-size": 40, fill: "#B5701B" });
+  }
+  return g;
+}
+function draw() {
+  sv.innerHTML = "";
+  if (!cur) return;
+  const S = STORIES[st], { a, k, b, add, t, done } = cur;
+  scene(20, "Prima", cur.pre, t === "start" && !done);
+  scene(360, add ? `+ ${S.add[1]}` : `− ${S.sub[1]}`, cur.chg, t === "chg" && !done);
+  scene(700, "Dopo", cur.post, t === "end" && !done);
+  // frecce tra i pannelli
+  [310, 650].forEach(x => { el("path", { d: `M ${x} 190 h 30 m -12 -12 l 12 12 l -12 12`, fill: "none", stroke: "#1F2A44", "stroke-width": 5, "stroke-linecap": "round", "stroke-linejoin": "round" }, sv); });
+  if (done) txt(sv, 500, 440, `${a} ${add ? "+" : "−"} ${k} = ${b}`, { "font-size": 34, fill: "#3E8E41" });
+}
+function keys() {
+  const box = $("#keys"); box.innerHTML = "";
+  for (let i = 0; i <= MAX; i++) { const b = document.createElement("button"); b.textContent = i; b.onclick = () => answer(i, b); box.appendChild(b); }
+}
+const right = () => cur.t === "end" ? cur.b : cur.t === "chg" ? cur.k : cur.a;
+// toccare un numero lo scrive sotto il "?" senza dire se è giusto; Controlla è facoltativo, Scopri mostra la risposta
+function answer(i, btn) {
+  if (!cur || cur.done) return;
+  cur.sel = i; $$("#keys button").forEach(x => x.className = x === btn ? "sel" : "");
+  $("#msg").innerHTML = cur.q; draw();
+}
+$("#check").onclick = () => {
+  if (!cur || cur.done) return;
+  if (cur.sel == null) { $("#msg").innerHTML = cur.q + " Scegliete prima un numero."; return; }
+  const btn = $$("#keys button")[cur.sel];
+  if (cur.sel === right()) { btn.className = "ok"; cur.done = true; draw(); $("#msg").innerHTML = cur.q + " <b>Giusto!</b> 🎉"; }
+  else { btn.className = "no"; $("#msg").innerHTML = cur.q + ` ${cur.sel} non va bene: riprovate.`; }
+};
+$("#show").onclick = () => {
+  if (!cur || cur.done) return;
+  cur.done = true; $$("#keys button").forEach((x, j) => x.className = j === right() ? "ok" : "");
+  draw(); $("#msg").innerHTML = cur.q + ` Sono <b>${right()}</b>.`;
+};
+$("#new").onclick = newStory;
+segGroup("#tabs", v => { type = v; newStory(); });
+segGroup("#ssel", v => { st = +v; newStory(); });
+segGroup("#rsel", v => { MAX = +v; newStory(); });
+newStory();
+</script>
+</body>
+</html>
