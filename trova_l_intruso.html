@@ -110,20 +110,21 @@ button.primary{background:var(--accent);color:var(--accent-ink);border-color:var
     <p id="msg" aria-live="polite"></p>
     <span id="count"></span>
     <button class="btn primary" id="deal">Nuove carte</button>
-    <button class="btn" id="openPdf">Mazzo da stampare</button>
+    <button class="btn" id="openPdf">Schede da stampare</button>
   </div>
 </main>
 
 <div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-labelledby="pdfTitle">
   <div class="dialog">
-    <h2 id="pdfTitle">Mazzo di carte da stampare</h2>
-    <p>Per ogni numero il PDF prepara una pagina con 8 carte, tutte diverse. Si ritagliano e si tengono separate per numero: per giocare si prendono alcune carte di un numero e se ne aggiunge una di un altro.</p>
-    <label for="nums"><span class="lbl">Numeri del mazzo (separati da virgola, massimo 12)</span></label>
-    <input type="text" id="nums" inputmode="numeric" autocomplete="off">
-    <p>Conviene mettere numeri che si possono confondere, per esempio 37 e 73, oppure 24 e 34.</p>
+    <h2 id="pdfTitle">Schede da stampare</h2>
+    <p>Ogni pagina ha due schede, una sopra e una sotto, da ritagliare e incollare sul quaderno. In ogni scheda ci sono 9 carte: 8 mostrano lo stesso numero, una no. I numeri sono quelli scelti in alto nel gioco (fino a 20 o fino a 100).</p>
     <div class="row">
-      <button class="btn" id="suggest">Altri numeri</button>
-      <button class="btn primary" id="makePdf">Crea il PDF</button>
+      <label for="pages"><span class="lbl">Pagine</span></label>
+      <input type="number" id="pages" min="1" max="15" value="4" style="font:inherit;font-size:17px;width:5em;padding:6px 8px;border:2px solid var(--line);border-radius:10px">
+      <span id="pagesInfo" class="lbl" style="text-transform:none;letter-spacing:0;font-size:14px"></span>
+    </div>
+    <div class="row">
+      <button class="btn primary" id="makePdf">Crea le schede</button>
       <button class="btn" id="closePdf">Chiudi</button>
     </div>
     <p id="pdfStatus" aria-live="polite"></p>
@@ -574,21 +575,14 @@ document.addEventListener('keydown', e => {
   if (e.code === 'Space' && !overlay.classList.contains('open') && !(e.target instanceof HTMLButtonElement)) { e.preventDefault(); deal(); }
 });
 
-/* ---------- mazzo da stampare ---------- */
-const overlay = document.getElementById('overlay'), numsInput = document.getElementById('nums'), pdfStatus = document.getElementById('pdfStatus');
-function suggestNumbers(){
-  const max = getMax(), out = new Set();
-  const min = max === 20 ? 3 : 11;
-  while (out.size < 6) {
-    const n = rnd(min, max);
-    out.add(n);
-    if (out.size < 6) out.add(intruderFor(n, min, max));
-  }
-  numsInput.value = [...out].join(', ');
-}
-document.getElementById('openPdf').addEventListener('click', () => { suggestNumbers(); pdfStatus.textContent = ''; overlay.classList.add('open'); numsInput.focus(); });
+/* ---------- schede da stampare ---------- */
+const overlay = document.getElementById('overlay'), pdfStatus = document.getElementById('pdfStatus');
+const pagesInput = document.getElementById('pages'), pagesInfo = document.getElementById('pagesInfo');
+const LETTERS = 'ABCDEFGHI';
+function updPages(){ const p = Math.max(1, Math.min(15, +pagesInput.value || 1)); pagesInfo.textContent = `= ${p * 2} schede`; }
+pagesInput.addEventListener('input', updPages);
+document.getElementById('openPdf').addEventListener('click', () => { pdfStatus.textContent = ''; updPages(); overlay.classList.add('open'); pagesInput.focus(); });
 document.getElementById('closePdf').addEventListener('click', () => overlay.classList.remove('open'));
-document.getElementById('suggest').addEventListener('click', suggestNumbers);
 overlay.addEventListener('click', e => { if (e.target === overlay) overlay.classList.remove('open'); });
 
 function loadImg(src, cross){
@@ -598,66 +592,86 @@ function loadImg(src, cross){
     im.onload = () => res(im); im.onerror = rej; im.src = src;
   });
 }
-async function svgToJpeg(svgStr, px = 520){
+async function svgToJpeg(svgStr, px = 420){
   const im = await loadImg('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgStr));
   const cv = document.createElement('canvas'); cv.width = px; cv.height = Math.round(px * H / W);
   const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height);
   g.drawImage(im, 0, 0, cv.width, cv.height);
-  return cv.toDataURL('image/jpeg', .82);
+  return cv.toDataURL('image/jpeg', .8);
 }
-async function shrink(src, px, round){
+async function roundLogo(src, px){
   try {
     const im = await loadImg(src, true);
-    const cv = document.createElement('canvas'); cv.width = px; cv.height = Math.round(px * im.height / im.width);
+    const cv = document.createElement('canvas'); cv.width = px; cv.height = px;
     const g = cv.getContext('2d');
-    if (round) { g.beginPath(); g.arc(px / 2, cv.height / 2, px / 2, 0, 7); g.clip(); }
-    g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height);
-    g.drawImage(im, 0, 0, cv.width, cv.height);
+    g.fillStyle = '#fff'; g.fillRect(0, 0, px, px);
+    g.beginPath(); g.arc(px / 2, px / 2, px / 2, 0, 7); g.clip();
+    g.drawImage(im, 0, 0, px, px);
     return cv.toDataURL('image/jpeg', .85);
   } catch (e) { return null; }
 }
+function footer(doc, logo){
+  const fy = 281;
+  if (logo) doc.addImage(logo, 'JPEG', 12, fy - 5, 8, 8, 'logo', 'FAST');
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5); doc.setTextColor(90);
+  doc.text('\u00A9 Rita Di Ianni \u00B7 matematichenonsinasce \u00B7 idee e materiali per la scuola primaria', 22, fy);
+}
+
+/* una scheda = mezza pagina: titolo, 9 carte 3x3 con le lettere, riquadro per la risposta */
+async function drawSheet(doc, sh, num, y0){
+  const X0 = 12, CW = 46, CH = CW * H / W, G = 3;
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(12); doc.setTextColor(30);
+  doc.text('Trova l\u2019intruso', X0, y0 + 6);
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(120);
+  doc.text(String(num), 198, y0 + 6, { align: 'right' });
+  const gy = y0 + 10;
+  for (let i = 0; i < 9; i++) {
+    const c = sh.cards[i];
+    const x = X0 + (i % 3) * (CW + G), y = gy + Math.floor(i / 3) * (CH + G);
+    const img = await svgToJpeg(c.svg);
+    doc.addImage(img, 'JPEG', x, y, CW, CH, undefined, 'FAST');
+    doc.setDrawColor(60); doc.setLineWidth(.3); doc.roundedRect(x, y, CW, CH, 1.5, 1.5);
+    doc.setFillColor(255, 255, 255); doc.circle(x + 3.6, y + 3.6, 2.5, 'FD');
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(7.5); doc.setTextColor(30);
+    doc.text(LETTERS[i], x + 3.6, y + 4.7, { align: 'center' });
+  }
+  // riquadro risposta a destra
+  const bx = X0 + 3 * CW + 2 * G + 6, bw = 198 - bx, by = gy, bh = 3 * CH + 2 * G;
+  doc.setDrawColor(60); doc.setLineWidth(.3); doc.roundedRect(bx, by, bw, bh, 2, 2);
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.setTextColor(30);
+  doc.text('Non va la carta', bx + 3, by + 8);
+  doc.roundedRect(bx + 3, by + 11, 12, 12, 1.5, 1.5);
+  doc.text('Perch\u00E9?', bx + 3, by + 33);
+  doc.setDrawColor(170); doc.setLineWidth(.2);
+  for (let ly = by + 43; ly < by + bh - 3; ly += 9) doc.line(bx + 3, ly, bx + bw - 3, ly);
+}
 
 document.getElementById('makePdf').addEventListener('click', async () => {
-  const max = 100;
-  const nums = [...new Set(numsInput.value.split(/[^0-9]+/).filter(Boolean).map(Number).filter(v => v >= 1 && v <= max))].slice(0, 12);
-  if (!nums.length) { pdfStatus.textContent = 'Scrivi almeno un numero da 1 a 100.'; return; }
-  pdfStatus.textContent = 'Preparo il PDF…';
-  const rangeMax = nums.every(v => v <= 20) && getMax() === 20 ? 20 : 100;
+  const pages = Math.max(1, Math.min(15, +pagesInput.value || 1));
+  const max = getMax();
+  pdfStatus.textContent = 'Preparo le schede\u2026';
   const { jsPDF } = window.jspdf;
   const doc = new jsPDF({ unit: 'mm', format: 'a4' });
-  const kal = await shrink('https://raw.githubusercontent.com/rdiianni-alt/matematichenonsinasce/main/logoconkalimba.png', 220, false);
-  const logo = await shrink('https://raw.githubusercontent.com/rdiianni-alt/matematichenonsinasce/main/logo.png', 120, true);
-  const CW = 90, CH = 60, GX = 6, GY = 4, X0 = (210 - 2 * CW - GX) / 2, Y0 = 16;
-
-  for (let p = 0; p < nums.length; p++) {
-    const n = nums[p];
-    if (p) doc.addPage();
-    doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(120);
-    doc.text(`Carte del numero ${n}`, X0, 11);
-    const types = shuffle(availableTypes(n, rangeMax));
-    // al massimo 2 carte con operazioni o frasi
-    const sel = []; let txtc = 0;
-    for (const t of types) { if (sel.length === 8) break; if (TEXTUAL.has(t)) { if (txtc >= 2) continue; txtc++; } sel.push(t); }
-    for (const t of types) { if (sel.length === 8) break; if (!sel.includes(t)) sel.push(t); }
-    for (let i = 0; i < sel.length; i++) {
-      const x = X0 + (i % 2) * (CW + GX), y = Y0 + Math.floor(i / 2) * (CH + GY);
-      doc.setDrawColor(160); doc.setLineWidth(.25); doc.roundedRect(x, y, CW, CH, 3, 3);
-      const img = await svgToJpeg(D[sel[i]](n, rangeMax));
-      const ih = 48, iw = ih * W / H;
-      doc.addImage(img, 'JPEG', x + 9, y + 4, iw, ih, undefined, 'FAST');
-      if (kal) doc.addImage(kal, 'JPEG', x + CW - 14, y + CH - 19, 12, 12, 'kal', 'FAST');
-      doc.setFontSize(5.5); doc.setTextColor(90);
-      doc.text('matematichenonsinasce.com', x + CW - 3, y + CH - 3.5, { align: 'right' });
-    }
-    // piede con logo e firma
-    const fy = 280;
-    if (logo) doc.addImage(logo, 'JPEG', X0, fy - 5, 8, 8, 'logo', 'FAST');
-    doc.setFontSize(7.5); doc.setTextColor(90);
-    doc.text('© Rita Di Ianni · matematichenonsinasce · idee e materiali per la scuola primaria', X0 + 10, fy);
+  const logo = await roundLogo('https://raw.githubusercontent.com/rdiianni-alt/matematichenonsinasce/main/logo.png', 120);
+  const sheets = [];
+  const used = new Set();
+  for (let i = 0; i < pages * 2; i++) {
+    let r; for (let t = 0; t < 30; t++) { r = makeRound(9, max); if (!used.has(r.n)) break; }
+    used.add(r.n); sheets.push(r);
   }
-  doc.save('trova-l-intruso-carte.pdf');
-  pdfStatus.textContent = `Fatto: ${nums.length} ${nums.length === 1 ? 'pagina' : 'pagine'}, una per numero.`;
+  for (let p = 0; p < pages; p++) {
+    if (p) doc.addPage();
+    await drawSheet(doc, sheets[2 * p], 2 * p + 1, 10);
+    // linea tratteggiata per ritagliare
+    doc.setDrawColor(150); doc.setLineWidth(.2); doc.setLineDashPattern([2, 2], 0);
+    doc.line(8, 138, 202, 138); doc.setLineDashPattern([], 0);
+    await drawSheet(doc, sheets[2 * p + 1], 2 * p + 2, 142);
+    footer(doc, logo);
+  }
+  doc.save('trova-l-intruso-schede.pdf');
+  pdfStatus.textContent = `Fatto: ${pages} ${pages === 1 ? 'pagina' : 'pagine'}, ${pages * 2} schede.`;
 });
+
 
 deal();
 </script>
