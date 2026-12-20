@@ -1,0 +1,665 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trova l'intruso — Matematiche non si nasce</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700&family=Lexend:wght@300;400;500;600&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root{
+  --bg:#ffffff; --panel:#fbfaf7; --ink:#1f2a22; --muted:#5a6758; --line:#d9d4cc;
+  --accent:#1c7c90; --accent-ink:#ffffff; --ok:#2f7d32; --warn:#a33a2a;
+  --table:#d9b48f; --table-edge:#c79e76;
+  --display:"Baloo 2","Trebuchet MS",system-ui,sans-serif;
+  --body:"Lexend",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.4}
+.game{height:100vh;height:100dvh;display:flex;flex-direction:column;gap:clamp(4px,1vh,10px);padding:clamp(6px,1.2vh,14px) 16px}
+.logo{display:flex;flex-direction:column;align-items:center;gap:6px;text-decoration:none;align-self:center;flex:0 0 auto}
+.logo img{width:clamp(34px,6vh,60px);height:clamp(34px,6vh,60px);object-fit:contain;border-radius:50%}
+.logo span{font-size:14px;color:var(--text-secondary,#5f5e5a)}
+@media (max-height:620px){ .logo span{display:none} }
+.top{flex:0 0 auto;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 18px}
+h1{font-family:var(--display);font-weight:700;font-size:clamp(24px,4.2vh,42px);line-height:1;margin:0;color:var(--accent)}
+.controls{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.lbl{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-right:4px}
+.seg{display:inline-flex;border:2px solid var(--line);border-radius:10px;overflow:hidden;background:var(--bg);vertical-align:middle}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg label{padding:4px 12px;cursor:pointer;font-size:15px;color:var(--muted);display:flex;align-items:center;min-height:40px}
+.seg input:checked+label{background:var(--accent);color:var(--accent-ink)}
+.seg input:focus-visible+label{outline:3px solid var(--accent);outline-offset:-3px}
+.ask{flex:0 0 auto;margin:0;font-family:var(--display);font-weight:600;font-size:clamp(18px,3vh,28px);text-align:center}
+.table{flex:1 1 auto;min-height:0;background:var(--table);border:1px solid var(--table-edge);border-radius:14px;display:flex;align-items:center;justify-content:center;padding:clamp(8px,2vh,22px);position:relative}
+.grid{display:grid;gap:var(--gap,14px)}
+.card{perspective:900px;cursor:pointer;border:none;padding:0;background:none;font:inherit;min-height:0}
+.card:focus-visible{outline:4px solid var(--accent);outline-offset:3px;border-radius:12px}
+.inner{position:relative;width:100%;height:100%;transition:transform .45s ease;transform-style:preserve-3d}
+.card.down .inner{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;border-radius:10px;backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:0 2px 0 rgba(0,0,0,.12),0 4px 10px rgba(0,0,0,.12)}
+.front{background:#fff;border:1px solid #cfc8bc;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.front svg{width:100%;height:100%;display:block}
+.back{transform:rotateY(180deg);background:#f3efe7;border:6px solid #fff;
+  background-image:repeating-linear-gradient(45deg,#e6ddd0 0 6px,#f3efe7 6px 14px)}
+.card.ok .front{outline:5px solid var(--ok);outline-offset:-5px}
+.card.fine .front{opacity:.5}
+.card.fine .front::after{content:"va bene";position:absolute;top:6px;left:8px;font-size:clamp(11px,1.6vh,15px);color:var(--muted);background:#fff;padding:0 6px;border-radius:6px}
+.card.shake .inner{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-6px)}50%{transform:translateX(6px)}75%{transform:translateX(-3px)}}
+.bar{flex:0 0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px}
+#msg{flex:1 1 280px;margin:0;font-size:clamp(14px,2.2vh,20px);min-height:1.4em}
+#msg.good{color:var(--ok);font-weight:500}
+#count{font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
+button.btn{font-family:var(--body);font-size:15px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink);padding:6px 16px;cursor:pointer;min-height:46px}
+button.btn:hover{border-color:var(--accent)}
+button.btn:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-family:var(--display);font-weight:700;font-size:20px;padding:4px 22px}
+/* pannello PDF */
+.overlay{position:fixed;inset:0;background:rgba(20,25,20,.45);display:none;align-items:center;justify-content:center;padding:16px;z-index:10}
+.overlay.open{display:flex}
+.dialog{background:#fff;border-radius:14px;max-width:560px;width:100%;padding:20px 22px;display:flex;flex-direction:column;gap:12px;max-height:100%;overflow:auto}
+.dialog h2{font-family:var(--display);font-size:24px;margin:0;line-height:1.1}
+.dialog p{margin:0;color:var(--muted);font-size:14px}
+.dialog input[type=text]{font:inherit;font-size:17px;padding:8px 10px;border:2px solid var(--line);border-radius:10px;width:100%}
+.dialog .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+#pdfStatus{min-height:1.3em;font-size:14px;color:var(--muted)}
+@media (max-width:560px){
+  .seg label{padding:3px 8px;font-size:14px;min-height:36px}
+  button.btn{min-height:40px;font-size:14px;padding:4px 10px}
+  button.primary{font-size:17px}
+}
+</style>
+</head>
+<body>
+<main class="game">
+  <a class="logo" href="https://matematichenonsinasce.com/" target="_blank" rel="noopener">
+    <img src="https://raw.githubusercontent.com/rdiianni-alt/matematichenonsinasce/main/logo.png" alt="Logo Matematiche non si nasce">
+    <span>Matematiche non si nasce</span>
+  </a>
+
+  <div class="top">
+    <h1>Trova l'intruso</h1>
+    <div class="controls">
+      <div><span class="lbl">Numeri</span>
+        <span class="seg" role="radiogroup" aria-label="Numeri">
+          <input type="radio" name="range" id="r20" value="20"><label for="r20">fino a 20</label>
+          <input type="radio" name="range" id="r100" value="100" checked><label for="r100">fino a 100</label>
+        </span>
+      </div>
+      <div><span class="lbl">Carte</span>
+        <span class="seg" role="radiogroup" aria-label="Numero di carte">
+          <input type="radio" name="k" id="k4" value="4"><label for="k4">4</label>
+          <input type="radio" name="k" id="k6" value="6" checked><label for="k6">6</label>
+          <input type="radio" name="k" id="k9" value="9"><label for="k9">9</label>
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <p class="ask">Quale carta non va? Spiega perché.</p>
+
+  <section class="table" id="table" aria-label="Tavolo con le carte">
+    <div class="grid" id="grid"></div>
+  </section>
+
+  <div class="bar">
+    <p id="msg" aria-live="polite"></p>
+    <span id="count"></span>
+    <button class="btn primary" id="deal">Nuove carte</button>
+    <button class="btn" id="openPdf">Mazzo da stampare</button>
+  </div>
+</main>
+
+<div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-labelledby="pdfTitle">
+  <div class="dialog">
+    <h2 id="pdfTitle">Mazzo di carte da stampare</h2>
+    <p>Per ogni numero il PDF prepara una pagina con 8 carte, tutte diverse. Si ritagliano e si tengono separate per numero: per giocare si prendono alcune carte di un numero e se ne aggiunge una di un altro.</p>
+    <label for="nums"><span class="lbl">Numeri del mazzo (separati da virgola, massimo 12)</span></label>
+    <input type="text" id="nums" inputmode="numeric" autocomplete="off">
+    <p>Conviene mettere numeri che si possono confondere, per esempio 37 e 73, oppure 24 e 34.</p>
+    <div class="row">
+      <button class="btn" id="suggest">Altri numeri</button>
+      <button class="btn primary" id="makePdf">Crea il PDF</button>
+      <button class="btn" id="closePdf">Chiudi</button>
+    </div>
+    <p id="pdfStatus" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   Trova l'intruso — rappresentazioni dei numeri da 1 a 100
+   ========================================================= */
+const W = 240, H = 180;                       // viewBox di ogni carta
+const INK = '#1f2a22', GREY = '#9a958c', LIGHT = '#e6e2dc';
+const FONT = 'Lexend, Arial, Helvetica, sans-serif';
+const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+const shuffle = arr => { for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; } return arr; };
+const svg = body => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" font-family="${FONT}"><rect width="${W}" height="${H}" fill="#fff"/>${body}</svg>`;
+const txt = (x, y, s, size, extra = '') => `<text x="${x}" y="${y}" font-size="${size}" text-anchor="middle" dominant-baseline="central" fill="${INK}" ${extra}>${s}</text>`;
+
+/* ---------- parole ---------- */
+const U = ['zero','uno','due','tre','quattro','cinque','sei','sette','otto','nove','dieci','undici','dodici','tredici','quattordici','quindici','sedici','diciassette','diciotto','diciannove'];
+const T = ['','','venti','trenta','quaranta','cinquanta','sessanta','settanta','ottanta','novanta'];
+function parola(n){
+  if (n < 20) return U[n];
+  if (n === 100) return 'cento';
+  const t = Math.floor(n / 10), u = n % 10;
+  let w = T[t];
+  if (u === 0) return w;
+  if (u === 1 || u === 8) w = w.slice(0, -1);
+  return w + (u === 3 ? 'tré' : U[u]);
+}
+
+/* ---------- disegni ---------- */
+function straw(x, y, h){ return `<rect x="${x}" y="${y}" width="3.4" height="${h}" rx="1.2" fill="#f2d48f" stroke="#7a6232" stroke-width=".7"/>`; }
+function bundle(x, y, h){
+  let s = '';
+  for (let i = 0; i < 10; i++) s += straw(x + i * 2 + (i % 2 ? .3 : 0), y + (i % 3) * 1.2, h - 2);
+  s += `<rect x="${x - 1}" y="${y + h / 2 - 3}" width="25.4" height="6" rx="2" fill="#333"/>`;
+  return s;
+}
+function soldiTry(n, random){
+    let t = Math.floor(n / 10), u = n % 10;
+    const items = [];
+    let fives = 0;
+    if (t > 1 && random && Math.random() < .35) { t -= 1; fives += 2; }
+    if (u >= 5 && random && Math.random() < .6) { fives += 1; u -= 5; }
+    for (let i = 0; i < t; i++) items.push(10);
+    for (let i = 0; i < fives; i++) items.push(5);
+    let twos = Math.floor(u / 2); if (twos && random && Math.random() < .3) twos--;
+    const ones = u - twos * 2;
+    const coins = [...Array(twos).fill(2), ...Array(ones).fill(1)];
+    const notes = items;
+    if (notes.length > 10 || coins.length > 7) return null;
+    const nw = 41, nh = 26, gap = 5;
+    let s = '';
+    const noteRows = [];
+    for (let i = 0; i < notes.length; i += 5) noteRows.push(notes.slice(i, i + 5));
+    const totalH = noteRows.length * (nh + gap) + (coins.length ? 32 : 0);
+    let y = (H - totalH) / 2;
+    noteRows.forEach(row => {
+      const x0 = (W - row.length * nw - (row.length - 1) * gap) / 2;
+      row.forEach((v, i) => {
+        const x = x0 + i * (nw + gap);
+        s += `<rect x="${x}" y="${y}" width="${nw}" height="${nh}" rx="2" fill="${v === 10 ? '#f1e3e0' : '#e8eef0'}" stroke="${INK}" stroke-width="1"/>`;
+        s += `<rect x="${x + 3}" y="${y + 3}" width="${nw - 6}" height="${nh - 6}" rx="1" fill="none" stroke="${GREY}" stroke-width=".6"/>`;
+        s += txt(x + nw / 2, y + nh / 2 + .5, `${v} €`, 12, 'font-weight="600"');
+      });
+      y += nh + gap;
+    });
+    if (coins.length) {
+      const cr = 14, cg = 6, x0 = (W - coins.length * 2 * cr - (coins.length - 1) * cg) / 2;
+      coins.forEach((v, i) => {
+        const cx = x0 + cr + i * (2 * cr + cg), cy = y + 4 + cr;
+        s += `<circle cx="${cx}" cy="${cy}" r="${cr}" fill="${v === 2 ? '#e9dcb8' : '#ddd8cc'}" stroke="${INK}" stroke-width="1"/>`;
+        s += `<circle cx="${cx}" cy="${cy}" r="${cr - 3.5}" fill="none" stroke="${GREY}" stroke-width=".6"/>`;
+        s += txt(cx, cy + .5, `${v}€`, 10, 'font-weight="600"');
+      });
+    }
+    return svg(s);
+}
+
+const D = {
+  cifre: n => svg(txt(120, 92, n, n === 100 ? 84 : 96, 'font-weight="600"')),
+
+  parola: n => { const w = parola(n); const fs = Math.min(40, 205 / (0.56 * w.length)); return svg(txt(120, 92, w, fs.toFixed(1))); },
+
+  decUni: n => {
+    const t = Math.floor(n / 10), u = n % 10;
+    const dl = t === 1 ? '1 decina' : `${t} decine`, ul = u === 1 ? '1 unità' : `${u} unità`;
+    if (t === 0) return svg(txt(120, 90, ul, 34));
+    if (u === 0) return svg(txt(120, 90, dl, 34));
+    return svg(txt(120, 66, dl, 30) + txt(120, 116, 'e ' + ul, 30));
+  },
+
+  addizione: (n, max) => {
+    if (n < 3) return null;
+    const t = Math.floor(n / 10) * 10, u = n % 10;
+    let a, b;
+    if (t && u && n > 10 && Math.random() < .4) { a = t; b = u; }
+    else { a = rnd(1, n - 1); b = n - a; }
+    if (Math.random() < .5) [a, b] = [b, a];
+    return svg(txt(120, 92, `${a} + ${b}`, 50));
+  },
+
+  sottrazione: (n, max) => {
+    const top = Math.min(max, n + 20);
+    if (top <= n) return null;
+    const a = rnd(n + 1, top);
+    return svg(txt(120, 92, `${a} − ${a - n}`, 50));
+  },
+
+  moltiplicazione: n => {
+    const p = [];
+    for (let a = 2; a <= 10; a++) if (n % a === 0 && n / a >= 2 && n / a <= 10) p.push([a, n / a]);
+    if (!p.length) return null;
+    const [a, b] = pick(p);
+    return svg(txt(120, 92, `${a} × ${b}`, 50));
+  },
+
+  primaDopo: (n, max) => {
+    const opts = [];
+    if (n > 1) opts.push(['il numero dopo', n - 1]);
+    if (n < max) opts.push(['il numero prima di', n + 1]);
+    const [w, k] = pick(opts);
+    return svg(txt(120, 64, w, 24) + txt(120, 116, k, 50, 'font-weight="600"'));
+  },
+
+  doppio: (n, max) => {
+    const opts = [];
+    if (n % 2 === 0 && n >= 4) opts.push(['il doppio di', n / 2]);
+    if (2 * n <= max && n >= 2) opts.push(['la metà di', 2 * n]);
+    if (!opts.length) return null;
+    const [w, k] = pick(opts);
+    return svg(txt(120, 64, w, 24) + txt(120, 116, k, 50, 'font-weight="600"'));
+  },
+
+  cannucce: n => {
+    const t = Math.floor(n / 10), u = n % 10;
+    let s = '';
+    const bw = 24, bh = 62;
+    const singlesW = u ? 6 + u * 7.5 : 0;
+    const perRow = Math.min(t, 5), rows = Math.ceil(t / 5);
+    const bundlesW = perRow ? perRow * bw + (perRow - 1) * 5 : 0;
+    const gap = t && u ? 14 : 0;
+    let x0 = (W - bundlesW - gap - singlesW) / 2;
+    for (let i = 0; i < t; i++) {
+      const r = Math.floor(i / 5), c = i % 5;
+      const y = rows === 1 ? 59 : 22 + r * (bh + 12);
+      s += bundle(x0 + c * (bw + 5), y, bh);
+    }
+    const sx = x0 + bundlesW + gap;
+    for (let i = 0; i < u; i++) s += straw(sx + 2 + i * 7.5, 30 + (i % 2) * 4, 118);
+    return svg(s);
+  },
+
+  bam: n => {
+    let s = '';
+    const c = n < 20 ? 11 : 9, y0 = (H - 10 * c) / 2;
+    const cube = (x, y) => `<rect x="${x}" y="${y}" width="${c}" height="${c}" fill="#f3e3b0" stroke="#8a6d3b" stroke-width=".7"/>`;
+    if (n === 100) {
+      for (let r = 0; r < 10; r++) for (let k = 0; k < 10; k++) s += cube((W - 10 * c) / 2 + k * c, y0 + r * c);
+      return svg(s);
+    }
+    const t = Math.floor(n / 10), u = n % 10;
+    const longW = t ? t * (c + 5) - 5 : 0;
+    const unitsCols = u ? Math.min(u, 3) : 0;
+    const unitsW = unitsCols ? unitsCols * (c + 4) - 4 : 0;
+    const gap = t && u ? 18 : 0;
+    const x0 = (W - longW - gap - unitsW) / 2;
+    for (let i = 0; i < t; i++) for (let r = 0; r < 10; r++) s += cube(x0 + i * (c + 5), y0 + r * c);
+    const ux = x0 + longW + gap;
+    for (let i = 0; i < u; i++) s += cube(ux + (i % 3) * (c + 4), y0 + 10 * c - c - Math.floor(i / 3) * (c + 4));
+    return svg(s);
+  },
+
+  abaco: n => {
+    const pos = n === 100 ? [['h', 1], ['da', 0], ['u', 0]] : [['da', Math.floor(n / 10)], ['u', n % 10]];
+    const sp = 62, x0 = 120 - (pos.length - 1) * sp / 2;
+    let s = `<rect x="${x0 - 42}" y="150" width="${(pos.length - 1) * sp + 84}" height="10" rx="3" fill="#7a6a55"/>`;
+    pos.forEach(([lab, k], i) => {
+      const x = x0 + i * sp;
+      s += `<rect x="${x - 2}" y="22" width="4" height="128" fill="#8c8478"/>`;
+      for (let b = 0; b < k; b++) s += `<ellipse cx="${x}" cy="${143 - b * 11.6}" rx="15" ry="5.6" fill="#4b4b4b" stroke="#222" stroke-width=".8"/>`;
+      s += txt(x, 172, lab, 14);
+    });
+    return svg(s);
+  },
+
+  pallottoliere: (n, max) => {
+    const rowsN = max === 20 ? 2 : 10;
+    const rh = max === 20 ? 30 : 14.2, r = max === 20 ? 9 : 6.2;
+    const y0 = (H - rowsN * rh) / 2 + rh / 2;
+    let s = `<rect x="14" y="${y0 - rh / 2 - 4}" width="212" height="${rowsN * rh + 8}" rx="4" fill="none" stroke="#7a6a55" stroke-width="3"/>`;
+    const step = r * 2 + .6;
+    for (let row = 0; row < rowsN; row++) {
+      const y = y0 + row * rh;
+      s += `<line x1="16" y1="${y}" x2="224" y2="${y}" stroke="#8c8478" stroke-width="1.2"/>`;
+      const left = Math.max(0, Math.min(10, n - row * 10));
+      for (let k = 0; k < 10; k++) {
+        const x = k < left ? 24 + r + k * step : 216 - r - (9 - k) * step;
+        const col = k < 5 ? '#e58fa3' : '#7fbf8a';
+        s += `<circle cx="${x.toFixed(1)}" cy="${y}" r="${r}" fill="${col}" stroke="#333" stroke-width=".7"/>`;
+      }
+    }
+    return svg(s);
+  },
+
+  campo: (n, max) => {
+    const rowsN = max === 20 ? 2 : 10;
+    const d = max === 20 ? 17 : 13.4, r = max === 20 ? 6.5 : 5;
+    const w = 10 * d + 6, h = rowsN * d + (rowsN > 5 ? 6 : 0);
+    const x0 = (W - w) / 2, y0 = (H - h) / 2;
+    let s = `<rect x="${x0 - 6}" y="${y0 - 6}" width="${w + 12}" height="${h + 12}" fill="#f4f2ee" stroke="#cfc8bc"/>`;
+    for (let row = 0; row < rowsN; row++) for (let k = 0; k < 10; k++) {
+      const i = row * 10 + k;
+      const x = x0 + k * d + d / 2 + (k >= 5 ? 6 : 0), y = y0 + row * d + d / 2 + (row >= 5 ? 6 : 0);
+      s += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="${i < n ? '#c0392b' : '#fff'}" stroke="${i < n ? '#7d241b' : GREY}" stroke-width=".8"/>`;
+    }
+    return svg(s);
+  },
+
+  tabella: (n, max) => {
+    const rowsN = max === 20 ? 2 : 10;
+    const c = max === 20 ? 21 : 15.2;
+    const x0 = (W - 10 * c) / 2, y0 = (H - rowsN * c) / 2;
+    let s = '';
+    for (let row = 0; row < rowsN; row++) for (let k = 0; k < 10; k++) {
+      const i = row * 10 + k + 1;
+      s += `<rect x="${(x0 + k * c).toFixed(1)}" y="${(y0 + row * c).toFixed(1)}" width="${c}" height="${c}" fill="${i === n ? '#333' : '#fff'}" stroke="${GREY}" stroke-width=".8"/>`;
+    }
+    const fs = max === 20 ? 11 : 9;
+    if (n !== 1) s += txt(x0 + c / 2, y0 + c / 2, 1, fs);
+    const last = rowsN * 10;
+    if (n !== last) s += txt(x0 + 9.5 * c, y0 + (rowsN - .5) * c, last, fs * (last === 100 ? .85 : 1));
+    return svg(s);
+  },
+
+  linea: (n, max) => {
+    let a, b, labels;
+    if (max === 20) { a = 0; b = 20; labels = [0, 10, 20]; }
+    else if (n % 10 !== 0) { a = Math.floor(n / 10) * 10; b = a + 10; labels = [a, b]; }
+    else if (n === 100) { a = 80; b = 100; labels = [80]; }
+    else { a = n - 10; b = n + 10; labels = [a, b]; }
+    const x1 = 18, x2 = 222, y = 112, step = (x2 - x1) / (b - a);
+    let s = `<line x1="${x1 - 6}" y1="${y}" x2="${x2 + 6}" y2="${y}" stroke="${INK}" stroke-width="2"/>`;
+    for (let v = a; v <= b; v++) {
+      const x = x1 + (v - a) * step, big = v % 5 === 0;
+      s += `<line x1="${x.toFixed(1)}" y1="${y - (big ? 10 : 6)}" x2="${x.toFixed(1)}" y2="${y + (big ? 10 : 6)}" stroke="${INK}" stroke-width="${v % 10 === 0 ? 2 : 1.2}"/>`;
+    }
+    labels.forEach(v => s += txt(x1 + (v - a) * step, y + 28, v, 17));
+    const xn = x1 + (n - a) * step;
+    s += `<path d="M ${xn.toFixed(1)} ${y - 14} l -9 -18 h 6 v -26 h 6 v 26 h 6 z" fill="#c0392b"/>`;
+    return svg(s);
+  },
+
+  dadi: n => {
+    const p = [];
+    for (let f = 2; f <= 6; f++) if (n % f === 0 && n / f >= 2 && n / f <= 10) p.push(Array(n / f).fill(f));
+    if (!p.length && n >= 2 && n <= 18) {
+      const k = n <= 6 ? 2 : n <= 12 ? 2 : 3;
+      for (let tries = 0; tries < 200; tries++) {
+        const a = Array.from({ length: k }, () => rnd(1, 6));
+        if (a.reduce((x, y) => x + y) === n) { p.push(a); break; }
+      }
+    }
+    if (!p.length) return null;
+    const faces = pick(p);
+    const pips = { 1: [[1, 1]], 2: [[0, 0], [2, 2]], 3: [[0, 0], [1, 1], [2, 2]], 4: [[0, 0], [2, 0], [0, 2], [2, 2]], 5: [[0, 0], [2, 0], [1, 1], [0, 2], [2, 2]], 6: [[0, 0], [0, 1], [0, 2], [2, 0], [2, 1], [2, 2]] };
+    const sz = 34, g = 8, perRow = Math.min(faces.length, 5), rows = Math.ceil(faces.length / 5);
+    const x0 = (W - perRow * sz - (perRow - 1) * g) / 2, y0 = (H - rows * sz - (rows - 1) * g) / 2;
+    let s = '';
+    faces.forEach((f, i) => {
+      const x = x0 + (i % 5) * (sz + g), y = y0 + Math.floor(i / 5) * (sz + g);
+      s += `<rect x="${x}" y="${y}" width="${sz}" height="${sz}" rx="6" fill="#fff" stroke="${INK}" stroke-width="1.6"/>`;
+      pips[f].forEach(([cx, cy]) => s += `<circle cx="${x + 8 + cx * 9}" cy="${y + 8 + cy * 9}" r="3.2" fill="${INK}"/>`);
+    });
+    return svg(s);
+  },
+
+  schieramento: n => {
+    const p = [];
+    for (let a = 2; a <= 10; a++) if (n % a === 0 && n / a >= 2 && n / a <= 10) p.push([a, n / a]);
+    if (!p.length) return null;
+    const [rows, cols] = pick(p);
+    const d = Math.min(150 / rows, 200 / cols, 20), r = d * .32;
+    const x0 = (W - cols * d) / 2, y0 = (H - rows * d) / 2;
+    let s = '';
+    for (let i = 0; i < rows; i++) for (let k = 0; k < cols; k++)
+      s += `<circle cx="${(x0 + k * d + d / 2).toFixed(1)}" cy="${(y0 + i * d + d / 2).toFixed(1)}" r="${r.toFixed(1)}" fill="${INK}"/>`;
+    return svg(s);
+  },
+
+  soldi: n => {
+    for (let k = 0; k < 20; k++) { const r = soldiTry(n, k < 19); if (r) return r; }
+    return null;
+  },
+
+
+  tenframe: n => {
+    if (n > 40) return null;
+    const frames = Math.ceil(n / 10) || 1, c = frames > 2 ? 17 : 20;
+    const fw = 5 * c, fh = 2 * c;
+    const cols = frames > 2 ? 2 : frames, rows = Math.ceil(frames / 2);
+    const gx = 18, gy = 16;
+    const x0 = (W - cols * fw - (cols - 1) * gx) / 2, y0 = (H - rows * fh - (rows - 1) * gy) / 2;
+    let s = '';
+    for (let f = 0; f < frames; f++) {
+      const fx = x0 + (f % 2) * (fw + gx), fy = y0 + Math.floor(f / 2) * (fh + gy);
+      for (let i = 0; i < 10; i++) {
+        const x = fx + (i % 5) * c, y = fy + Math.floor(i / 5) * c;
+        s += `<rect x="${x}" y="${y}" width="${c}" height="${c}" fill="#fff" stroke="${INK}" stroke-width="1.1"/>`;
+        if (f * 10 + i < n) s += `<circle cx="${x + c / 2}" cy="${y + c / 2}" r="${c * .32}" fill="${INK}"/>`;
+      }
+    }
+    return svg(s);
+  },
+
+  stanghette: n => {
+    if (n > 30) return null;
+    const groups = Math.ceil(n / 5), gw = 46, perRow = Math.min(groups, 3), rows = Math.ceil(groups / 3);
+    const x0 = (W - perRow * gw - (perRow - 1) * 18) / 2, h = 46, y0 = (H - rows * h - (rows - 1) * 18) / 2;
+    let s = '';
+    for (let g = 0; g < groups; g++) {
+      const k = Math.min(5, n - g * 5);
+      const gx = x0 + (g % 3) * (gw + 18), gy = y0 + Math.floor(g / 3) * (h + 18);
+      for (let i = 0; i < Math.min(k, 4); i++) s += `<line x1="${gx + 6 + i * 11}" y1="${gy}" x2="${gx + 6 + i * 11}" y2="${gy + h}" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>`;
+      if (k === 5) s += `<line x1="${gx - 2}" y1="${gy + h - 8}" x2="${gx + 48}" y2="${gy + 8}" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>`;
+    }
+    return svg(s);
+  }
+};
+
+const TEXTUAL = new Set(['addizione', 'sottrazione', 'moltiplicazione', 'primaDopo', 'doppio']);
+const TYPES = Object.keys(D);
+
+function availableTypes(n, max){
+  return TYPES.filter(t => {
+    if (t === 'cannucce' || t === 'bam' || t === 'abaco' || t === 'soldi') return true;
+    return D[t](n, max) !== null;
+  });
+}
+
+/* numero "intruso": errori plausibili */
+function intruderFor(n, min, max){
+  const c = [];
+  const t = Math.floor(n / 10), u = n % 10;
+  const add = (m, w) => { if (m >= min && m <= max && m !== n) for (let i = 0; i < w; i++) c.push(m); };
+  if (t > 0 && u > 0 && t !== u && n < 100) add(u * 10 + t, 3);
+  add(n + 10, 2); add(n - 10, 2);
+  add(n + 1, 2); add(n - 1, 2);
+  add(n + 2, 1); add(n - 2, 1);
+  return pick(c);
+}
+
+function makeRound(k, max){
+  const min = max === 20 ? 3 : 11;
+  for (let tries = 0; tries < 200; tries++) {
+    const n = rnd(min, max);
+    const m = intruderFor(n, max === 20 ? 1 : 2, max);
+    const tn = shuffle(availableTypes(n, max));
+    const tm = shuffle(availableTypes(m, max));
+    const intrType = tm.find(t => tn.includes(t));
+    if (!intrType) continue;
+    let textCount = TEXTUAL.has(intrType) ? 1 : 0;
+    const chosen = [];
+    for (const t of tn) {
+      if (chosen.length === k - 1) break;
+      if (t === intrType) continue;
+      if (TEXTUAL.has(t)) { if (textCount >= 2) continue; textCount++; }
+      chosen.push(t);
+    }
+    if (chosen.length < k - 1) continue;
+    const cards = chosen.map(t => ({ type: t, value: n, svg: D[t](n, max) }));
+    cards.push({ type: intrType, value: m, svg: D[intrType](m, max), intruder: true });
+    if (cards.some(c => !c.svg)) continue;
+    return { n, m, cards: shuffle(cards) };
+  }
+}
+
+/* ---------- gioco ---------- */
+const grid = document.getElementById('grid'), table = document.getElementById('table');
+const msg = document.getElementById('msg'), countEl = document.getElementById('count');
+let round = null, solved = false, draws = 0, firstTry = 0, missed = false;
+const getMax = () => +document.querySelector('input[name=range]:checked').value;
+const getK = () => +document.querySelector('input[name=k]:checked').value;
+
+function layout(){
+  if (!round) return;
+  const k = round.cards.length;
+  const cs = getComputedStyle(table);
+  const Wt = table.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+  const Ht = table.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+  const gap = Math.max(8, Math.min(18, Math.min(Wt, Ht) * .03));
+  let best = { w: 0, cols: 1 };
+  for (let cols = 1; cols <= k; cols++) {
+    const rows = Math.ceil(k / cols);
+    const w = Math.min((Wt - gap * (cols - 1)) / cols, ((Ht - gap * (rows - 1)) / rows) * W / H);
+    if (w > best.w) best = { w, cols };
+  }
+  const cw = Math.floor(best.w), ch = Math.floor(best.w * H / W);
+  grid.style.setProperty('--gap', gap + 'px');
+  grid.style.gridTemplateColumns = `repeat(${best.cols}, ${cw}px)`;
+  grid.style.gridAutoRows = ch + 'px';
+}
+
+function deal(){
+  round = makeRound(getK(), getMax());
+  solved = false; missed = false; draws++;
+  msg.textContent = ''; msg.className = '';
+  grid.innerHTML = '';
+  round.cards.forEach((c, i) => {
+    const b = document.createElement('button');
+    b.className = 'card down';
+    b.setAttribute('aria-label', 'Carta ' + (i + 1));
+    b.innerHTML = `<div class="inner"><div class="face front">${c.svg}</div><div class="face back"></div></div>`;
+    b.addEventListener('click', () => choose(b, c));
+    grid.appendChild(b);
+    setTimeout(() => b.classList.remove('down'), 120 + i * 110);
+  });
+  layout();
+  updateCount();
+}
+
+function choose(el, c){
+  if (solved || el.classList.contains('down') || el.classList.contains('fine')) return;
+  if (c.intruder) {
+    solved = true;
+    if (!missed) firstTry++;
+    el.classList.add('ok');
+    msg.className = 'good';
+    msg.textContent = `Sì, era questa: mostra ${c.value}, le altre mostrano ${round.n}.`;
+    updateCount();
+    document.getElementById('deal').focus();
+  } else {
+    missed = true;
+    el.classList.add('fine', 'shake');
+    setTimeout(() => el.classList.remove('shake'), 400);
+    msg.className = '';
+    msg.textContent = 'Questa carta va bene. Cercate ancora.';
+  }
+}
+function updateCount(){ countEl.textContent = `Estrazione ${draws} · trovate al primo colpo: ${firstTry}`; }
+
+document.getElementById('deal').addEventListener('click', deal);
+document.querySelectorAll('input[name=range], input[name=k]').forEach(r => r.addEventListener('change', deal));
+window.addEventListener('resize', layout);
+document.addEventListener('keydown', e => {
+  if (e.code === 'Space' && !overlay.classList.contains('open') && !(e.target instanceof HTMLButtonElement)) { e.preventDefault(); deal(); }
+});
+
+/* ---------- mazzo da stampare ---------- */
+const overlay = document.getElementById('overlay'), numsInput = document.getElementById('nums'), pdfStatus = document.getElementById('pdfStatus');
+function suggestNumbers(){
+  const max = getMax(), out = new Set();
+  const min = max === 20 ? 3 : 11;
+  while (out.size < 6) {
+    const n = rnd(min, max);
+    out.add(n);
+    if (out.size < 6) out.add(intruderFor(n, min, max));
+  }
+  numsInput.value = [...out].join(', ');
+}
+document.getElementById('openPdf').addEventListener('click', () => { suggestNumbers(); pdfStatus.textContent = ''; overlay.classList.add('open'); numsInput.focus(); });
+document.getElementById('closePdf').addEventListener('click', () => overlay.classList.remove('open'));
+document.getElementById('suggest').addEventListener('click', suggestNumbers);
+overlay.addEventListener('click', e => { if (e.target === overlay) overlay.classList.remove('open'); });
+
+function loadImg(src, cross){
+  return new Promise((res, rej) => {
+    const im = new Image();
+    if (cross) im.crossOrigin = 'anonymous';
+    im.onload = () => res(im); im.onerror = rej; im.src = src;
+  });
+}
+async function svgToJpeg(svgStr, px = 520){
+  const im = await loadImg('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgStr));
+  const cv = document.createElement('canvas'); cv.width = px; cv.height = Math.round(px * H / W);
+  const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height);
+  g.drawImage(im, 0, 0, cv.width, cv.height);
+  return cv.toDataURL('image/jpeg', .82);
+}
+async function shrink(src, px, round){
+  try {
+    const im = await loadImg(src, true);
+    const cv = document.createElement('canvas'); cv.width = px; cv.height = Math.round(px * im.height / im.width);
+    const g = cv.getContext('2d');
+    if (round) { g.beginPath(); g.arc(px / 2, cv.height / 2, px / 2, 0, 7); g.clip(); }
+    g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height);
+    g.drawImage(im, 0, 0, cv.width, cv.height);
+    return cv.toDataURL('image/jpeg', .85);
+  } catch (e) { return null; }
+}
+
+document.getElementById('makePdf').addEventListener('click', async () => {
+  const max = 100;
+  const nums = [...new Set(numsInput.value.split(/[^0-9]+/).filter(Boolean).map(Number).filter(v => v >= 1 && v <= max))].slice(0, 12);
+  if (!nums.length) { pdfStatus.textContent = 'Scrivi almeno un numero da 1 a 100.'; return; }
+  pdfStatus.textContent = 'Preparo il PDF…';
+  const rangeMax = nums.every(v => v <= 20) && getMax() === 20 ? 20 : 100;
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+  const kal = await shrink('https://raw.githubusercontent.com/rdiianni-alt/matematichenonsinasce/main/logoconkalimba.png', 220, false);
+  const logo = await shrink('https://raw.githubusercontent.com/rdiianni-alt/matematichenonsinasce/main/logo.png', 120, true);
+  const CW = 90, CH = 60, GX = 6, GY = 4, X0 = (210 - 2 * CW - GX) / 2, Y0 = 16;
+
+  for (let p = 0; p < nums.length; p++) {
+    const n = nums[p];
+    if (p) doc.addPage();
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(120);
+    doc.text(`Carte del numero ${n}`, X0, 11);
+    const types = shuffle(availableTypes(n, rangeMax));
+    // al massimo 2 carte con operazioni o frasi
+    const sel = []; let txtc = 0;
+    for (const t of types) { if (sel.length === 8) break; if (TEXTUAL.has(t)) { if (txtc >= 2) continue; txtc++; } sel.push(t); }
+    for (const t of types) { if (sel.length === 8) break; if (!sel.includes(t)) sel.push(t); }
+    for (let i = 0; i < sel.length; i++) {
+      const x = X0 + (i % 2) * (CW + GX), y = Y0 + Math.floor(i / 2) * (CH + GY);
+      doc.setDrawColor(160); doc.setLineWidth(.25); doc.roundedRect(x, y, CW, CH, 3, 3);
+      const img = await svgToJpeg(D[sel[i]](n, rangeMax));
+      const ih = 48, iw = ih * W / H;
+      doc.addImage(img, 'JPEG', x + 9, y + 4, iw, ih, undefined, 'FAST');
+      if (kal) doc.addImage(kal, 'JPEG', x + CW - 14, y + CH - 19, 12, 12, 'kal', 'FAST');
+      doc.setFontSize(5.5); doc.setTextColor(90);
+      doc.text('matematichenonsinasce.com', x + CW - 3, y + CH - 3.5, { align: 'right' });
+    }
+    // piede con logo e firma
+    const fy = 280;
+    if (logo) doc.addImage(logo, 'JPEG', X0, fy - 5, 8, 8, 'logo', 'FAST');
+    doc.setFontSize(7.5); doc.setTextColor(90);
+    doc.text('© Rita Di Ianni · matematichenonsinasce · idee e materiali per la scuola primaria', X0 + 10, fy);
+  }
+  doc.save('trova-l-intruso-carte.pdf');
+  pdfStatus.textContent = `Fatto: ${nums.length} ${nums.length === 1 ? 'pagina' : 'pagine'}, una per numero.`;
+});
+
+deal();
+</script>
+</body>
+</html>
