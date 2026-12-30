@@ -60,6 +60,7 @@ h1{font-family:var(--display);font-weight:600;font-size:clamp(20px,3.6vh,32px);l
 .pedina.puo .fondo{stroke-width:5}
 .pedina.bruco.puo .fondo{stroke:var(--verde)}
 .pedina.mela.puo .fondo{stroke:var(--accent)}
+.pedina.fermo .fondo{fill:#CFCAC1;stroke-dasharray:3 5}
 .pedina.scelta-ped .fondo{fill:#FFE9A8;stroke:var(--ink);stroke-width:6}
 .pedina.preda .fondo{fill:#F8D5D0;stroke:var(--accent);stroke-width:5;stroke-dasharray:9 6}
 .pedina.via{opacity:0}
@@ -106,6 +107,10 @@ dialog li{margin-bottom:5px}
 .risposte button:disabled{cursor:default}
 .risposte .giusta{background:#DDEFD6;border-color:var(--verde)}
 .risposte .sbagliata{opacity:.35}
+.esempi{display:flex;gap:20px;justify-content:center;margin-bottom:10px}
+.esempi figure{margin:0;flex:1 1 0;max-width:270px}
+.esempi svg{display:block;width:100%;max-height:34vh}
+.esempi figcaption{line-height:1.25;text-align:center}
 #esito{min-height:2.8em}
 
 @media (max-aspect-ratio:1/1){
@@ -196,10 +201,21 @@ dialog li{margin-bottom:5px}
     <li>Bruchi e mele si spostano lungo una linea, fino all'incrocio vicino, se è libero.</li>
     <li>Un bruco mangia una mela saltandola in linea retta, se l'incrocio subito dopo è libero. Ne mangia una per turno e non è obbligato.</li>
     <li>Le mele non saltano e non mangiano. Se non possono spostarsi, il turno passa ai bruchi.</li>
-    <li><b>Vincono le mele</b> se bloccano tutti e quattro i bruchi.</li>
+    <li><b>Vincono le mele</b> se bloccano tutti e quattro i bruchi, cioè se nessun bruco può più spostarsi né mangiare. Un bruco bloccato diventa grigio.</li>
     <li><b>Vincono i bruchi</b> se mangiano 5 mele nella partita breve, tutte e 20 nella partita lunga.</li>
     <li>Se le mosse si ripetono sempre uguali, toccate «Fermiamoci»: con 5 o più mele mangiate vincono i bruchi, con meno di 5 vincono le mele.</li>
   </ul>
+  <div class="row"><button class="btn main" data-chiudi>Ho capito</button><button class="btn" id="bBlocco">Come si blocca un bruco</button></div>
+</dialog>
+
+<dialog id="dBlocco" aria-labelledby="tBlocco">
+  <h2 id="tBlocco">Come si blocca un bruco</h2>
+  <p>Non basta mettergli le mele vicino: se dietro una mela c'è un incrocio libero, il bruco la salta e la mangia. Serve una seconda mela dietro la prima.</p>
+  <div class="esempi">
+    <figure><svg viewBox="-40 -40 280 280" id="es1" role="img" aria-label="Il bruco è in un vertice, con tre mele vicine e una mela dietro a ciascuna."></svg><figcaption><b>Bloccato.</b> Dietro ogni mela vicina ce n'è un'altra.</figcaption></figure>
+    <figure><svg viewBox="-40 -40 280 280" id="es2" role="img" aria-label="Come prima, ma manca una mela dietro: il bruco può saltare."></svg><figcaption><b>Non è bloccato.</b> Dietro una mela è libero: salta e mangia.</figcaption></figure>
+  </div>
+  <p>Le mele vincono quando tutti e quattro i bruchi sono bloccati nello stesso momento. Un trucco: una mela su un vertice non può essere mangiata, e una mela sul bordo si può saltare solo lungo il bordo.</p>
   <button class="btn main" data-chiudi>Ho capito</button>
 </dialog>
 
@@ -356,7 +372,17 @@ function tocca(p){
   $('nodi').innerHTML = STRADE.map((_, p) => `<g class="nodo" data-p="${p}" role="button" tabindex="0" transform="translate(${col(p)*U} ${riga(p)*U})"><circle class="segno" r="7"/><circle class="tocco" r="46"/></g>`).join('');
   $('copertina').innerHTML = `<g transform="translate(5 5)">${disBruco()}</g><g transform="translate(125 24) scale(.8)">${disMela()}</g><g transform="translate(200 24) scale(.8)">${disMela()}</g><g transform="translate(275 58) scale(.45)">${disMela(true)}</g>`;
 })();
-const nodi = [...document.querySelectorAll('.nodo')];
+(function esempi(){                           // un angolo della scacchiera, 3 x 3 incroci
+  const ped = (p, bruco, cl) => `<g class="pedina ${cl}" transform="translate(${col(p)*U} ${riga(p)*U})"><circle class="fondo" r="35"/><g transform="translate(-28 -28) scale(.56)">${bruco ? disBruco() : disMela()}</g></g>`;
+  const dentro = p => riga(p) < 3 && col(p) < 3;
+  let base = `<g class="linee"><rect class="prato" width="${2*U}" height="${2*U}"/>`;
+  STRADE.forEach((st, p) => st.forEach(({vicino: v}) => { if (v > p && dentro(p) && dentro(v)) base += `<line x1="${col(p)*U}" y1="${riga(p)*U}" x2="${col(v)*U}" y2="${riga(v)*U}"/>`; }));
+  base += '</g>';
+  $('es1').innerHTML = base + [1,2,5,10,6,12].map(p => ped(p, false, 'mela')).join('') + ped(0, true, 'bruco fermo');
+  $('es2').innerHTML = base + [5,10,6,12].map(p => ped(p, false, 'mela')).join('') + ped(1, false, 'mela preda')
+    + `<g class="nodo mangia" transform="translate(${2*U} 0)"><circle class="segno" r="27"/></g>` + ped(0, true, 'bruco puo');
+})();
+const nodi = [...$('nodi').querySelectorAll('.nodo')];
 $('nodi').addEventListener('click', e => { const n = e.target.closest('.nodo'); if (n) tocca(+n.dataset.p); });
 $('nodi').addEventListener('keydown', e => {
   if (e.key !== 'Enter' && e.key !== ' ') return;
@@ -376,6 +402,7 @@ function metti(id, tipo, p){
   let cl = 'pedina ' + tipo;
   const mioTurno = !S.fine && S.turno === (tipo === 'bruco' ? 'bruchi' : 'mele') && !(tipo === 'mela' && S.posate < TOT);
   if (mioTurno && mosse(S, p).length) cl += ' puo';
+  if (tipo === 'bruco' && !mosse(S, p).length) cl += ' fermo';
   if (scelta === p) cl += ' scelta-ped';
   g.setAttribute('class', cl);
   return g;
@@ -479,6 +506,7 @@ $('bAncora').onclick = tornaAllInizio;
 /* ---------- finestre e schermo intero ---------- */
 document.querySelectorAll('[data-chiudi]').forEach(b => b.onclick = () => b.closest('dialog').close());
 $('bRegole').onclick = () => $('dRegole').showModal();
+$('bBlocco').onclick = () => { $('dRegole').close(); $('dBlocco').showModal(); };
 const R = document.documentElement, entra = R.requestFullscreen || R.webkitRequestFullscreen, esci = document.exitFullscreen || document.webkitExitFullscreen;
 const pieno = () => document.fullscreenElement || document.webkitFullscreenElement;
 if (!entra || !(document.fullscreenEnabled || document.webkitFullscreenEnabled)) $('bSchermo').hidden = true;
