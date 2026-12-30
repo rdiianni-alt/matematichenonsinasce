@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bruchi mangiamele | Matematiche non si nasce</title>
+<meta name="description" content="Un gioco di strategia a due squadre per la LIM: 4 bruchi contro 20 mele, su una scacchiera di triangoli. Con le frazioni delle mele mangiate e salve.">
+<meta property="og:title" content="Bruchi mangiamele">
+<meta property="og:description" content="4 bruchi contro 20 mele: un gioco di strategia per la LIM, con le frazioni.">
+<link rel="icon" href="https://raw.githubusercontent.com/rdiianni-alt/matematichenonsinasce/main/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&family=Source+Serif+4:wght@600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#1E1E1E; --muted:#4A4A4A; --line:#D9D4CC; --panel:#FAF8F5; --hover:#F5EFEC;
+  --accent:#B8352C; --accent-dark:#9E2B23; --verde:#3F7A3C; --prato:#F1F6EA;
+  --body:'Source Sans 3',Arial,sans-serif; --display:'Source Serif 4',Georgia,serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#fff;color:var(--ink);font-family:var(--body)}
+button{font-family:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+button:focus-visible,a:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+[hidden]{display:none!important}
+
+.app{height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden;padding:clamp(6px,1.2vh,14px) clamp(10px,2vw,28px);gap:clamp(5px,1.1vh,12px)}
+.logo{align-self:center;display:flex;flex-direction:column;align-items:center;gap:3px;text-decoration:none;flex:none}
+.logo img{width:clamp(38px,7.5vh,60px);height:clamp(38px,7.5vh,60px);object-fit:contain;border-radius:50%}
+.logo span{font-size:14px;line-height:1.1;color:#5f5e5a}
+.bar{flex:none;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 18px;border-top:3px double var(--ink);border-bottom:1px solid var(--line);padding:clamp(4px,.9vh,9px) 0}
+h1{font-family:var(--display);font-weight:600;font-size:clamp(20px,3.6vh,32px);line-height:1.1;margin:0}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.btn{border:2px solid var(--ink);background:#fff;min-height:clamp(42px,6vh,54px);padding:4px 18px;font-size:clamp(16px,2.3vh,20px);font-weight:600}
+.btn:hover{background:var(--hover)}
+.btn.main{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.main:hover{background:var(--accent-dark);border-color:var(--accent-dark)}
+.btn:disabled{opacity:.35;cursor:default}
+.btn.avviso{background:#FBE9E6;border-color:var(--accent);color:var(--accent-dark)}
+.bar .btn{min-height:42px;font-size:17px}
+.fonte{flex:none;margin:0;text-align:center;font-size:13px;line-height:1.25;color:#5f5e5a}
+.fonte a{color:inherit}
+
+/* schermata iniziale */
+.inizio{flex:1 1 auto;min-height:0;overflow:auto;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:clamp(10px,2.4vh,26px);text-align:center}
+.inizio svg{width:clamp(200px,42vh,440px);height:auto;flex:none}
+.inizio p{margin:0;font-size:clamp(18px,3vh,26px);line-height:1.35;max-width:36em}
+.scelte{display:flex;flex-wrap:wrap;justify-content:center;gap:16px;width:100%}
+.scelta{flex:1 1 260px;max-width:380px;border:2px solid var(--line);border-top:4px solid var(--accent);background:var(--panel);padding:clamp(10px,2.2vh,22px) 20px;font-size:clamp(16px,2.4vh,20px);line-height:1.35}
+.scelta:hover{background:var(--hover);border-color:var(--accent)}
+.scelta b{display:block;font-family:var(--display);font-weight:600;font-size:clamp(22px,3.6vh,30px);margin-bottom:4px}
+
+/* gioco */
+.play{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(320px,1fr);gap:clamp(10px,2vw,32px)}
+.stage{position:relative;min-height:0;min-width:0}
+.stage svg{position:absolute;inset:0;width:100%;height:100%;-webkit-user-select:none;user-select:none}
+.linee line,.linee rect{stroke:var(--ink);stroke-width:2.6;stroke-linecap:round;fill:none}
+.linee .prato{fill:var(--prato)}
+.pedina{transition:transform .32s ease-out,opacity .3s}
+.pedina .fondo{fill:#fff;stroke:var(--ink);stroke-width:2.4}
+.pedina.puo .fondo{stroke-width:5}
+.pedina.bruco.puo .fondo{stroke:var(--verde)}
+.pedina.mela.puo .fondo{stroke:var(--accent)}
+.pedina.scelta-ped .fondo{fill:#FFE9A8;stroke:var(--ink);stroke-width:6}
+.pedina.preda .fondo{fill:#F8D5D0;stroke:var(--accent);stroke-width:5;stroke-dasharray:9 6}
+.pedina.via{opacity:0}
+.nodo{cursor:pointer;touch-action:manipulation;outline:none}
+.nodo .tocco{fill:transparent}
+.nodo .segno{fill:none;stroke:none}
+.nodo.libero .segno{fill:var(--ink);r:7px}
+.nodo.va .segno{r:27px;fill:#BFE0B4;stroke:var(--verde);stroke-width:5}
+.nodo.mangia .segno{r:27px;fill:#F3A79E;stroke:var(--accent);stroke-width:5}
+.nodo.va .segno,.nodo.mangia .segno{animation:batti 1.1s ease-in-out infinite alternate}
+.nodo:focus-visible .tocco{stroke:var(--ink);stroke-width:4;stroke-dasharray:4 5}
+@keyframes batti{to{opacity:.6}}
+@media (prefers-reduced-motion:reduce){.pedina{transition:none}.nodo .segno{animation:none!important}}
+
+.side{min-height:0;min-width:0;overflow:auto;display:flex;flex-direction:column;justify-content:safe center;gap:clamp(7px,1.7vh,18px);background:var(--panel);border-top:4px solid var(--accent);padding:clamp(8px,1.6vh,20px) clamp(10px,1.6vw,26px)}
+.side.b{border-top-color:var(--verde)}
+.turno{display:flex;align-items:center;gap:12px;margin:0;font-family:var(--display);font-weight:600;font-size:clamp(23px,4.2vh,38px);line-height:1.1}
+.turno svg{width:clamp(44px,8.4vh,76px);height:clamp(44px,8.4vh,76px);flex:none}
+.msg{margin:0;font-size:clamp(16px,2.6vh,22px);line-height:1.3;min-height:2.6em}
+.conti{display:flex;gap:8px;margin:0}
+.conti div{flex:1;border-left:3px solid var(--line);padding-left:10px}
+.conti dt{font-size:clamp(14px,2vh,17px);line-height:1.15;color:var(--muted)}
+.conti dd{margin:0;font-size:clamp(22px,4vh,36px);font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+.cesta{display:grid;grid-template-columns:repeat(10,1fr);gap:2px;max-width:460px}
+.cesta svg{width:100%;height:auto;display:block}
+.cesta .mano{opacity:.32}
+.frazioni{display:flex;flex-wrap:wrap;gap:8px clamp(18px,3vw,44px)}
+.frazioni div{display:flex;align-items:center;gap:12px;font-size:clamp(16px,2.4vh,21px);font-weight:600}
+.fr{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;font-weight:700;font-size:clamp(23px,4.2vh,38px);line-height:1.08;font-variant-numeric:tabular-nums}
+.fr i{font-style:normal;padding:0 .18em}
+.fr i:first-child{border-bottom:3px solid currentColor}
+.m .fr{color:var(--accent)} .s .fr{color:var(--verde)}
+
+dialog{border:0;border-top:4px solid var(--accent);padding:clamp(14px,2.8vh,26px) 28px;width:min(680px,94vw);max-height:94vh;overflow:auto;color:var(--ink);font-size:clamp(17px,2.5vh,20px);line-height:1.4}
+dialog::backdrop{background:rgba(30,30,30,.45)}
+dialog h2{font-family:var(--display);font-weight:600;font-size:clamp(24px,4vh,32px);line-height:1.15;margin:0 0 10px}
+dialog p{margin:0 0 12px}
+dialog ul{margin:0 0 16px;padding-left:22px}
+dialog li{margin-bottom:5px}
+.somma{display:flex;align-items:center;justify-content:center;gap:14px;font-size:clamp(26px,5vh,42px);font-weight:700;margin:6px 0 12px}
+.risposte{display:flex;justify-content:center;gap:14px;margin-bottom:12px}
+.risposte button{border:2px solid var(--ink);background:#fff;padding:8px 26px;min-width:96px}
+.risposte button:hover{background:var(--hover)}
+.risposte button:disabled{cursor:default}
+.risposte .giusta{background:#DDEFD6;border-color:var(--verde)}
+.risposte .sbagliata{opacity:.35}
+#esito{min-height:2.8em}
+
+@media (max-aspect-ratio:1/1){
+  .app{height:auto;min-height:100vh;overflow:visible}
+  .play{display:flex;flex-direction:column}
+  .stage{width:100%;max-width:62vh;aspect-ratio:1;align-self:center;flex:none}
+  .side{gap:10px;overflow:visible}
+  .msg{min-height:1.3em}
+}
+@media (max-width:640px){
+  .bar{justify-content:center}
+  .btn,.bar .btn{padding:3px 11px;font-size:15px}
+  .frazioni div{gap:8px}
+  .risposte button{padding:6px 14px;min-width:76px}
+}
+@media (max-height:720px){
+  .logo{flex-direction:row;gap:8px}
+  .logo img{width:36px;height:36px}
+}
+@media (max-height:520px){
+  .app{gap:3px;padding-top:3px;padding-bottom:3px}
+  .logo img{width:26px;height:26px}
+  .bar{flex-wrap:nowrap;padding:0}
+  .bar .btn{min-height:34px;font-size:15px}
+  .cesta{display:none}
+}
+</style>
+</head>
+<body>
+<main class="app">
+  <a class="logo" href="https://matematichenonsinasce.com/" target="_blank" rel="noopener">
+    <img src="https://raw.githubusercontent.com/rdiianni-alt/matematichenonsinasce/main/logo.png" alt="Logo Matematiche non si nasce">
+    <span>Matematiche non si nasce</span>
+  </a>
+
+  <div class="bar">
+    <h1>Bruchi mangiamele</h1>
+    <div class="row">
+      <button class="btn" id="bRegole">Regole</button>
+      <button class="btn" id="bSchermo">Schermo intero</button>
+    </div>
+  </div>
+
+  <section class="inizio" id="inizio">
+    <svg viewBox="0 0 330 110" id="copertina" aria-hidden="true"></svg>
+    <p>Due squadre, 4 bruchi e 20 mele. I bruchi vogliono mangiare, le mele vogliono bloccarli. Dividete la classe e scegliete la partita.</p>
+    <div class="scelte">
+      <button class="scelta" data-gioco="breve"><b>Partita breve</b>I bruchi vincono appena hanno mangiato 5 mele.</button>
+      <button class="scelta" data-gioco="lunga"><b>Partita lunga</b>I bruchi vincono se mangiano tutte e 20 le mele.</button>
+    </div>
+  </section>
+
+  <section class="play" id="gioco" hidden>
+    <div class="stage">
+      <svg viewBox="-40 -40 480 480" id="scacchiera" role="group" aria-label="Scacchiera con 25 incroci">
+        <g class="linee" id="linee"></g><g id="pedine"></g><g id="nodi"></g>
+      </svg>
+    </div>
+    <div class="side" id="side">
+      <p class="turno"><svg viewBox="0 0 100 100" id="turnoFig" aria-hidden="true"></svg><span id="turno"></span></p>
+      <p class="msg" id="msg" aria-live="polite"></p>
+      <dl class="conti">
+        <div><dt>Mele da posare</dt><dd id="cPosare"></dd></div>
+        <div><dt>Mele mangiate</dt><dd id="cMangiate"></dd></div>
+        <div><dt>Bruchi bloccati</dt><dd id="cBloccati"></dd></div>
+      </dl>
+      <div class="cesta" id="cesta" aria-hidden="true"></div>
+      <div class="frazioni">
+        <div class="m"><span id="fMangiate"></span>mele mangiate</div>
+        <div class="s"><span id="fSalve"></span>mele salve</div>
+      </div>
+      <div class="row">
+        <button class="btn" id="bAnnulla">Annulla mossa</button>
+        <button class="btn" id="bFermi">Fermiamoci</button>
+        <button class="btn main" id="bNuova">Nuova partita</button>
+      </div>
+    </div>
+  </section>
+
+  <p class="fonte">Adattamento da «<a href="https://www.matematicando.supsi.ch/risorse-didattiche/bruchi-mangiamele/" target="_blank" rel="noopener">Bruchi mangiamele</a>» di Laura Prosdocimi (Matematicando, SUPSI), <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.it" target="_blank" rel="noopener">CC BY-SA 4.0</a></p>
+</main>
+
+<dialog id="dRegole" aria-labelledby="tRegole">
+  <h2 id="tRegole">Le regole</h2>
+  <ul>
+    <li>Cominciano le mele, poi si gioca un turno per uno.</li>
+    <li>A ogni turno le mele ne posano una su un incrocio libero. Solo quando sono state posate tutte e 20 si possono spostare.</li>
+    <li>Bruchi e mele si spostano lungo una linea, fino all'incrocio vicino, se è libero.</li>
+    <li>Un bruco mangia una mela saltandola in linea retta, se l'incrocio subito dopo è libero. Ne mangia una per turno e non è obbligato.</li>
+    <li>Le mele non saltano e non mangiano. Se non possono spostarsi, il turno passa ai bruchi.</li>
+    <li><b>Vincono le mele</b> se bloccano tutti e quattro i bruchi.</li>
+    <li><b>Vincono i bruchi</b> se mangiano 5 mele nella partita breve, tutte e 20 nella partita lunga.</li>
+    <li>Se le mosse si ripetono sempre uguali, toccate «Fermiamoci»: con 5 o più mele mangiate vincono i bruchi, con meno di 5 vincono le mele.</li>
+  </ul>
+  <button class="btn main" data-chiudi>Ho capito</button>
+</dialog>
+
+<dialog id="dConferma" aria-labelledby="tConferma">
+  <h2 id="tConferma"></h2>
+  <p id="pConferma"></p>
+  <div class="row"><button class="btn main" id="bSi"></button><button class="btn" data-chiudi>Continuiamo a giocare</button></div>
+</dialog>
+
+<dialog id="dFine" aria-labelledby="tFine">
+  <h2 id="tFine"></h2>
+  <p id="pFine"></p>
+  <p><b>Mele mangiate più mele salve: quanto fa?</b></p>
+  <div class="somma" id="somma"></div>
+  <div class="risposte" id="risposte"></div>
+  <p id="esito" aria-live="polite"></p>
+  <div class="row"><button class="btn main" id="bAncora">Nuova partita</button><button class="btn" data-chiudi>Guarda la scacchiera</button></div>
+</dialog>
+
+<script>
+/* =========================================================
+   Bruchi mangiamele
+   Gli incroci sono numerati da 0 a 24: riga * 5 + colonna.
+   ========================================================= */
+const $ = id => document.getElementById(id);
+const TOT = 20, BREVE = 5, U = 100;          // mele in tutto, mele per la partita breve, passo della scacchiera
+const INK = '#1E1E1E';
+
+/* ---------- disegni ---------- */
+function disBruco(){
+  const V1 = '#7DB46C', V2 = '#CFE5C0', c = (x,y,r,f,k=2.4) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" stroke="${INK}" stroke-width="${k}"/>`;
+  const corpo = [[14,64,12],[30,54,14],[49,60,15]];
+  return corpo.map(([a,d,r]) => `<path d="M${a-3} ${d+r-2}v9M${a+5} ${d+r-2}v9" stroke="${INK}" stroke-width="2.8" stroke-linecap="round"/>`).join('')
+    + corpo.map(([a,d,r],i) => c(a,d,r,i%2 ? V1 : V2)).join('')
+    + `<path d="M66 22Q60 10 52 9M80 21Q84 9 92 8" fill="none" stroke="${INK}" stroke-width="2.4" stroke-linecap="round"/>`
+    + c(51,9,3,INK,0) + c(93,8,3,INK,0) + c(73,43,23,V1) + c(66,38,6.5,'#fff',1.6) + c(82,38,6.5,'#fff',1.6)
+    + c(67.5,39,2.8,INK,0) + c(83.5,39,2.8,INK,0)
+    + `<path d="M64 51Q74 61 85 51" fill="none" stroke="${INK}" stroke-width="2.4" stroke-linecap="round"/>`;
+}
+function disMela(morso){
+  const p = morso
+    ? 'M50 32C38 20 12 24 12 52C12 76 30 94 42 92C47 91 50 89 50 89C50 89 53 91 58 92C66 93 78 84 84 71C76 71 72 65 74 59C66 57 66 48 73 45C70 38 75 32 81 32C71 23 58 24 50 32Z'
+    : 'M50 32C38 20 12 24 12 52C12 76 30 94 42 92C47 91 50 89 50 89C50 89 53 91 58 92C70 94 88 76 88 52C88 24 62 20 50 32Z';
+  return `<path d="${p}" fill="${morso ? '#fff' : '#D8463A'}" stroke="${INK}" stroke-width="2.6" stroke-linejoin="round"/>`
+    + `<path d="M50 34Q48 20 56 9" fill="none" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>`
+    + `<path d="M55 19Q64 5 80 11Q72 25 55 19Z" fill="${morso ? '#fff' : '#5E9A4F'}" stroke="${INK}" stroke-width="2.4" stroke-linejoin="round"/>`;
+}
+const frazione = (n, d) => `<span class="fr" role="img" aria-label="${n} su ${d}"><i>${n}</i><i>${d}</i></span>`;
+
+/* ---------- regole ---------- */
+const riga = p => Math.floor(p / 5), col = p => p % 5;
+const incrocio = (r, c) => r >= 0 && r < 5 && c >= 0 && c < 5 ? r * 5 + c : -1;
+// Per ogni incrocio: il vicino lungo ogni linea e l'incrocio subito dopo (-1 se si esce dalla scacchiera).
+// Le diagonali partono solo dagli incroci in cui riga + colonna è pari.
+const STRADE = Array.from({length: 25}, (_, p) => {
+  const r = riga(p), c = col(p), dir = [[0,1],[0,-1],[1,0],[-1,0]];
+  if ((r + c) % 2 === 0) dir.push([1,1],[1,-1],[-1,1],[-1,-1]);
+  return dir.map(([a, b]) => ({vicino: incrocio(r + a, c + b), dopo: incrocio(r + 2*a, c + 2*b)})).filter(s => s.vicino >= 0);
+});
+const VERTICI = [0, 4, 20, 24];
+
+let S = null;            // la partita in corso
+let storia = [];         // le posizioni precedenti, per «Annulla mossa»
+let scelta = null;       // la pedina toccata
+let avviso = '';         // messaggio per chi ha appena toccato
+
+const nuovoStato = gioco => ({gioco, turno: 'mele', bruchi: [...VERTICI], mele: [], posate: 0, mangiate: 0, fine: null, nota: ''});
+const copia = s => ({...s, bruchi: [...s.bruchi], mele: s.mele.map(m => ({...m}))});
+function chi(s, p){
+  const b = s.bruchi.indexOf(p);
+  if (b >= 0) return {tipo: 'bruco', i: b};
+  const m = s.mele.findIndex(x => x.p === p);
+  return m >= 0 ? {tipo: 'mela', i: m} : null;
+}
+function mosse(s, p){                         // mosse della pedina che sta su p
+  const q = chi(s, p), out = [];
+  if (!q) return out;
+  for (const {vicino, dopo} of STRADE[p]) {
+    const v = chi(s, vicino);
+    if (!v) out.push({a: vicino, preda: -1});
+    else if (q.tipo === 'bruco' && v.tipo === 'mela' && dopo >= 0 && !chi(s, dopo)) out.push({a: dopo, preda: vicino});
+  }
+  return out;
+}
+const bloccati = s => s.bruchi.filter(p => mosse(s, p).length === 0).length;
+const meleFerme = s => s.posate === TOT && !s.mele.some(m => mosse(s, m.p).length);
+const vinceChiSiFerma = s => s.mangiate >= BREVE ? 'bruchi' : 'mele';
+
+function dopoMossa(s){                        // controlla le vittorie e passa il turno
+  s.nota = '';
+  if (s.turno === 'mele') {
+    if (bloccati(s) === 4) { s.fine = {chi: 'mele', come: 'blocco'}; return; }
+    s.turno = 'bruchi';
+  } else {
+    const meta = s.gioco === 'breve' ? BREVE : TOT;
+    if (s.mangiate >= meta) { s.fine = {chi: 'bruchi', come: 'pancia'}; return; }
+    if (meleFerme(s)) s.nota = 'Le mele non possono spostarsi: giocano ancora i bruchi.';
+    else s.turno = 'mele';
+  }
+}
+const chiave = s => [s.turno, s.posate, s.mangiate, [...s.bruchi].sort((a,b) => a-b), s.mele.map(m => m.p).sort((a,b) => a-b)].join('|');
+const siRipete = () => S.posate === TOT && storia.filter(s => chiave(s) === chiave(S)).length >= 2;
+
+/* ---------- tocchi ---------- */
+function gioca(cambia){
+  storia.push(copia(S));
+  cambia(S);
+  dopoMossa(S);
+  scelta = null; avviso = '';
+  disegna();
+  if (S.fine) setTimeout(mostraFine, 700);
+}
+function tocca(p){
+  if (!S || S.fine) return;
+  avviso = '';
+  const q = chi(S, p), mio = S.turno === 'mele' ? 'mela' : 'bruco';
+
+  if (S.turno === 'mele' && S.posate < TOT) {
+    if (q) avviso = q.tipo === 'mela' ? 'Le mele si spostano solo dopo che le avete posate tutte e 20. Toccate un incrocio libero.' : 'Qui c\'è un bruco. Toccate un incrocio libero.';
+    else return gioca(s => { s.mele.push({id: s.posate, p}); s.posate++; });
+    return disegna();
+  }
+  if (q && q.tipo === mio) {
+    if (scelta === p) scelta = null;
+    else if (mosse(S, p).length) scelta = p;
+    else { scelta = null; avviso = mio === 'bruco' ? 'Questo bruco è bloccato. Sceglietene un altro.' : 'Questa mela non può spostarsi. Sceglietene un\'altra.'; }
+    return disegna();
+  }
+  if (scelta === null) {
+    avviso = mio === 'bruco' ? 'È il turno dei bruchi: toccate prima un bruco.' : 'È il turno delle mele: toccate prima una mela.';
+    return disegna();
+  }
+  const m = mosse(S, scelta).find(x => x.a === p);
+  if (!m) {
+    avviso = 'Lì non può andare. Toccate uno degli incroci colorati.';
+    return disegna();
+  }
+  const da = scelta;
+  gioca(s => {
+    if (mio === 'bruco') {
+      s.bruchi[s.bruchi.indexOf(da)] = p;
+      if (m.preda >= 0) { s.mele = s.mele.filter(x => x.p !== m.preda); s.mangiate++; }
+    } else s.mele.find(x => x.p === da).p = p;
+  });
+}
+
+/* ---------- disegno della scacchiera ---------- */
+(function linee(){
+  let o = `<rect class="prato" x="0" y="0" width="${4*U}" height="${4*U}"/>`;
+  STRADE.forEach((st, p) => st.forEach(({vicino: v}) => {
+    if (v > p) o += `<line x1="${col(p)*U}" y1="${riga(p)*U}" x2="${col(v)*U}" y2="${riga(v)*U}"/>`;
+  }));
+  $('linee').innerHTML = o;
+  $('nodi').innerHTML = STRADE.map((_, p) => `<g class="nodo" data-p="${p}" role="button" tabindex="0" transform="translate(${col(p)*U} ${riga(p)*U})"><circle class="segno" r="7"/><circle class="tocco" r="46"/></g>`).join('');
+  $('copertina').innerHTML = `<g transform="translate(5 5)">${disBruco()}</g><g transform="translate(125 24) scale(.8)">${disMela()}</g><g transform="translate(200 24) scale(.8)">${disMela()}</g><g transform="translate(275 58) scale(.45)">${disMela(true)}</g>`;
+})();
+const nodi = [...document.querySelectorAll('.nodo')];
+$('nodi').addEventListener('click', e => { const n = e.target.closest('.nodo'); if (n) tocca(+n.dataset.p); });
+$('nodi').addEventListener('keydown', e => {
+  if (e.key !== 'Enter' && e.key !== ' ') return;
+  const n = e.target.closest('.nodo'); if (n) { e.preventDefault(); tocca(+n.dataset.p); }
+});
+
+const pezzi = new Map();                      // le pedine già disegnate, così si muovono invece di saltare
+function metti(id, tipo, p){
+  let g = pezzi.get(id);
+  if (!g) {
+    g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    g.innerHTML = `<circle class="fondo" r="35"/><g transform="translate(-28 -28) scale(.56)">${tipo === 'bruco' ? disBruco() : disMela()}</g>`;
+    $('pedine').appendChild(g); pezzi.set(id, g);
+  }
+  g.style.transform = `translate(${col(p)*U}px,${riga(p)*U}px)`;
+  g.dataset.tipo = tipo; g.dataset.p = p;
+  let cl = 'pedina ' + tipo;
+  const mioTurno = !S.fine && S.turno === (tipo === 'bruco' ? 'bruchi' : 'mele') && !(tipo === 'mela' && S.posate < TOT);
+  if (mioTurno && mosse(S, p).length) cl += ' puo';
+  if (scelta === p) cl += ' scelta-ped';
+  g.setAttribute('class', cl);
+  return g;
+}
+function disegna(){
+  const vive = new Set();
+  S.bruchi.forEach((p, i) => { metti('b' + i, 'bruco', p); vive.add('b' + i); });
+  S.mele.forEach(m => { metti('m' + m.id, 'mela', m.p); vive.add('m' + m.id); });
+  for (const [id, g] of pezzi) if (!vive.has(id)) { g.classList.add('via'); delete g.dataset.tipo; pezzi.delete(id); setTimeout(() => g.remove(), 320); }
+
+  const va = scelta === null ? [] : mosse(S, scelta);
+  va.filter(m => m.preda >= 0).forEach(m => pezzi.get('m' + S.mele.find(x => x.p === m.preda).id).classList.add('preda'));
+  nodi.forEach((n, p) => {
+    const q = chi(S, p), m = va.find(x => x.a === p);
+    n.setAttribute('class', 'nodo' + (m ? (m.preda >= 0 ? ' mangia' : ' va') : !q && !S.fine && S.turno === 'mele' && S.posate < TOT ? ' libero' : ''));
+    n.setAttribute('aria-label', `riga ${riga(p)+1}, colonna ${col(p)+1}, ${q ? q.tipo : 'libero'}${m ? (m.preda >= 0 ? ', qui può mangiare' : ', qui può andare') : ''}`);
+  });
+
+  const b = S.fine ? S.fine.chi === 'bruchi' : S.turno === 'bruchi';
+  $('side').classList.toggle('b', b);
+  $('turnoFig').innerHTML = b ? disBruco() : disMela();
+  $('turno').textContent = S.fine ? (b ? 'Vincono i bruchi!' : 'Vincono le mele!') : b ? 'Turno dei bruchi' : 'Turno delle mele';
+  const ripete = !S.fine && siRipete();
+  $('msg').textContent = avviso || (S.fine ? 'Partita finita.'
+    : scelta !== null ? (va.some(m => m.preda >= 0) ? 'Sul rosso il bruco mangia la mela' + (va.some(m => m.preda < 0) ? ', sul verde si sposta.' : '.') : 'Toccate un incrocio verde per spostarvi.')
+    : ripete ? 'Questa posizione è già uscita tre volte. Se le mosse si ripetono, potete fermarvi.'
+    : S.nota ? S.nota
+    : b ? 'Toccate un bruco, poi l\'incrocio dove mandarlo.'
+    : S.posate < TOT ? 'Toccate un incrocio libero per posare una mela.' : 'Le mele sono tutte posate: ora si spostano. Toccate una mela, poi l\'incrocio.');
+  $('bFermi').classList.toggle('avviso', ripete);
+  $('cPosare').textContent = TOT - S.posate;
+  $('cMangiate').textContent = S.mangiate;
+  $('cBloccati').textContent = bloccati(S) + ' su 4';
+  $('fMangiate').innerHTML = frazione(S.mangiate, TOT);
+  $('fSalve').innerHTML = frazione(TOT - S.mangiate, TOT);
+  $('cesta').innerHTML = Array.from({length: TOT}, (_, i) => {
+    const morsa = i < S.mangiate, mano = i >= S.posate;
+    return `<svg viewBox="4 0 92 98" class="${morsa ? 'morsa' : mano ? 'mano' : 'prato'}">${disMela(morsa)}</svg>`;
+  }).join('');
+  $('bAnnulla').disabled = !storia.length;
+  $('bFermi').disabled = !storia.length || !!S.fine;
+}
+
+/* ---------- partita ---------- */
+function inizia(gioco){
+  S = nuovoStato(gioco); storia = []; scelta = null; avviso = '';
+  $('inizio').hidden = true; $('gioco').hidden = false;
+  disegna();
+}
+function tornaAllInizio(){
+  document.querySelectorAll('dialog[open]').forEach(d => d.close());
+  S = null; $('gioco').hidden = true; $('inizio').hidden = false;
+}
+document.querySelectorAll('[data-gioco]').forEach(b => b.onclick = () => inizia(b.dataset.gioco));
+$('bAnnulla').onclick = () => { if (storia.length) { S = storia.pop(); scelta = null; avviso = ''; disegna(); } };
+
+let seSi = null;
+function chiedi(titolo, testo, si, azione){
+  $('tConferma').textContent = titolo; $('pConferma').textContent = testo; $('bSi').textContent = si;
+  seSi = azione; $('dConferma').showModal();
+}
+$('bSi').onclick = () => { $('dConferma').close(); seSi(); };
+$('bNuova').onclick = () => S.fine || !storia.length ? tornaAllInizio()
+  : chiedi('Cominciare una nuova partita?', 'La partita che state giocando si chiude qui.', 'Nuova partita', tornaAllInizio);
+$('bFermi').onclick = () => chiedi('Ci fermiamo qui?',
+  `${mangiateTesto()} Con 5 o più vincono i bruchi, con meno di 5 vincono le mele.`,
+  'Fermiamoci', () => { storia.push(copia(S)); S.fine = {chi: vinceChiSiFerma(S), come: 'fermi'}; scelta = null; avviso = ''; disegna(); mostraFine(); });
+const mangiateTesto = () => S.mangiate === 0 ? 'I bruchi non hanno mangiato nessuna mela.' : S.mangiate === 1 ? 'I bruchi hanno mangiato 1 mela.' : `I bruchi hanno mangiato ${S.mangiate} mele.`;
+
+/* ---------- fine e somma delle frazioni ---------- */
+function mostraFine(){
+  if (!S || !S.fine || $('dFine').open) return;
+  const m = S.mangiate, s = TOT - m;
+  $('tFine').textContent = S.fine.chi === 'bruchi' ? 'Vincono i bruchi!' : 'Vincono le mele!';
+  $('pFine').textContent = (S.fine.come === 'blocco' ? 'Tutti e quattro i bruchi sono bloccati. ' : S.fine.come === 'fermi' ? 'Vi siete fermati qui. ' : '') + mangiateTesto();
+  $('somma').innerHTML = `${frazione(m, TOT)}<span>+</span>${frazione(s, TOT)}<span>=</span><span id="ris">?</span>`;
+  $('esito').textContent = '';
+  // risposta giusta, errore tipico (sommare anche i denominatori) e differenza
+  const diff = Math.abs(s - m), terza = diff === TOT ? [TOT * 2, TOT] : [diff, TOT];
+  const opz = [[TOT, TOT], [TOT, TOT * 2], terza].map(o => [Math.random(), o]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+  $('risposte').innerHTML = opz.map(([n, d]) => `<button data-n="${n}" data-d="${d}">${frazione(n, d)}</button>`).join('');
+  $('dFine').showModal();
+}
+$('risposte').onclick = e => {
+  const b = e.target.closest('button'); if (!b || b.disabled) return;
+  const n = +b.dataset.n, d = +b.dataset.d;
+  if (n === TOT && d === TOT) {
+    b.classList.add('giusta');
+    $('risposte').querySelectorAll('button').forEach(x => x.disabled = true);
+    $('ris').innerHTML = frazione(TOT, TOT);
+    $('esito').textContent = 'Esatto! Venti ventesimi sono l\'intero, cioè 1: tutte le mele del gioco.';
+  } else {
+    b.classList.add('sbagliata'); b.disabled = true;
+    $('esito').textContent = d !== TOT
+      ? 'Attenzione al denominatore: le mele del gioco sono sempre 20, quindi restano ventesimi. Riprovate.'
+      : 'Contate i ventesimi: quelli delle mele mangiate insieme a quelli delle mele salve. Riprovate.';
+  }
+};
+$('bAncora').onclick = tornaAllInizio;
+
+/* ---------- finestre e schermo intero ---------- */
+document.querySelectorAll('[data-chiudi]').forEach(b => b.onclick = () => b.closest('dialog').close());
+$('bRegole').onclick = () => $('dRegole').showModal();
+const R = document.documentElement, entra = R.requestFullscreen || R.webkitRequestFullscreen, esci = document.exitFullscreen || document.webkitExitFullscreen;
+const pieno = () => document.fullscreenElement || document.webkitFullscreenElement;
+if (!entra || !(document.fullscreenEnabled || document.webkitFullscreenEnabled)) $('bSchermo').hidden = true;
+$('bSchermo').onclick = () => { const r = pieno() ? esci.call(document) : entra.call(R); if (r && r.catch) r.catch(() => {}); };
+['fullscreenchange', 'webkitfullscreenchange'].forEach(ev => document.addEventListener(ev, () => $('bSchermo').textContent = pieno() ? 'Esci da schermo intero' : 'Schermo intero'));
+</script>
+</body>
+</html>
